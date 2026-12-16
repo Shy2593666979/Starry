@@ -1,3 +1,5 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:bingo/features/auth/presentation/role_edit_summary.dart';
 import 'package:bingo/features/voices/data/voice_gateway.dart';
 import 'package:bingo/features/voices/models/voice_option.dart';
 import 'package:bingo/features/voices/presentation/voice_cover.dart';
@@ -13,7 +15,6 @@ import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/auth/presentation/avatar_crop_page.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/roles/role_traits.dart';
 import 'package:bingo/shared/widgets/assistant_avatar.dart';
 import 'package:bingo/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
@@ -44,10 +45,19 @@ class _RoleEditorPageState extends State<RoleEditorPage>
     '温柔体贴',
     '理性严谨',
     '幽默风趣',
-    '尖酸刻薄',
     '积极活泼',
-    '沉稳克制'
+    '沉稳克制',
+    '尖酸刻薄'
   ];
+  static const _styleMeta = <String, ({String subtitle, IconData icon})>{
+    '温柔体贴': (subtitle: '愿意先听你说完', icon: Icons.favorite_border_rounded),
+    '理性严谨': (subtitle: '把复杂的事说明白', icon: Icons.article_outlined),
+    '幽默风趣': (subtitle: '让聊天多一点笑意', icon: Icons.chat_bubble_outline_rounded),
+    '积极活泼': (subtitle: '分享新鲜事和好心情', icon: Icons.auto_awesome_outlined),
+    '沉稳克制': (subtitle: '有条理，也有耐心', icon: Icons.schedule_rounded),
+    '尖酸刻薄': (subtitle: '说话直接，偶尔犀利', icon: Icons.volume_up_outlined),
+  };
+  bool _showCustomStyle = false;
   RoleOption? _role;
   String? _avatarData;
   String? _voiceId;
@@ -87,42 +97,28 @@ class _RoleEditorPageState extends State<RoleEditorPage>
   }
 
   Widget _stepHeader() => Column(children: [
+        LinearProgressIndicator(
+            value: (_step + 1) / 5,
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(8),
+            backgroundColor: ApricotScaffold.progressTrack,
+            color: ApricotScaffold.accent),
+        const SizedBox(height: 22),
         Row(children: [
-          for (var i = 0; i < 5; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(
-                child: Container(
-                    height: 4,
-                    decoration: BoxDecoration(
-                        color: i <= _step
-                            ? BingoPalette.primary
-                            : BingoPalette.line,
-                        borderRadius: BorderRadius.circular(3)))),
-          ]
-        ]),
-        const SizedBox(height: 14),
-        Row(children: [
+          ClipOval(
+              child: _avatarData != null
+                  ? Image.memory(base64Decode(_avatarData!),
+                      width: 54,
+                      height: 54,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true)
+                  : Image.asset('assets/avatars_square/girlfriend.webp',
+                      width: 54, height: 54, fit: BoxFit.cover)),
+          const SizedBox(width: 12),
           Expanded(
-              child: Text(_steps[_step],
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w500))),
-          Text('${_step + 1} / 5',
-              style: const TextStyle(fontSize: 12, color: BingoPalette.muted)),
+              child: Text(_steps[_step], style: ApricotScaffold.h2Style)),
         ]),
-        const SizedBox(height: 6),
-        Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-                const [
-                  '从一个名字开始，认识你的新搭子。',
-                  '选择你喜欢的表达方式，也可以自由描述。',
-                  '选出最能代表 TA 的 2～3 个标签。',
-                  '写下 TA 的经历、喜好，以及你们的相处方式。',
-                  '选一个喜欢的声音，让陪伴更有温度。',
-                ][_step],
-                style: const TextStyle(
-                    fontSize: 13, height: 1.6, color: BingoPalette.muted))),
-        const SizedBox(height: 12),
+        const SizedBox(height: 12)
       ]);
   bool _playing = false;
   int _templateGeneration = 0;
@@ -414,44 +410,34 @@ class _RoleEditorPageState extends State<RoleEditorPage>
   Widget _voicePicker(String voiceLabel) {
     final chosen = _voices.where((v) => v.id == _voiceId).firstOrNull;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Material(
-          color: BingoPalette.surface,
-          borderRadius: BorderRadius.circular(22),
-          child: ListTile(
-              key: const ValueKey('voice-selector'),
-              contentPadding: const EdgeInsets.all(16),
-              onTap: _pickVoice,
-              leading: chosen == null
-                  ? const Icon(Icons.graphic_eq_rounded,
-                      color: BingoPalette.primary, size: 32)
-                  : VoiceCover(id: chosen.id, size: 48),
-              title: Text('当前音色：$voiceLabel',
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w500, height: 1.4)),
-              subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 5),
-                  child: Text(
-                      chosen?.description.isNotEmpty == true
-                          ? chosen!.description
-                          : '从音色库中挑选喜欢的声音',
-                      style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: BingoPalette.muted))),
-              trailing: const Icon(Icons.chevron_right_rounded,
-                  color: BingoPalette.muted))),
+      ApricotPanel(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+          child: Column(children: [
+            ApricotRow(
+                key: const ValueKey('voice-selector'),
+                title: '当前音色：$voiceLabel',
+                subtitle: chosen?.description.isNotEmpty == true
+                    ? chosen!.description
+                    : '从音色库中选择',
+                leading: chosen == null
+                    ? const ApricotCircleIcon(Icons.mic_none_rounded)
+                    : ClipOval(child: VoiceCover(id: chosen.id, size: 42)),
+                showDivider: false,
+                onTap: _pickVoice),
+            const SizedBox(height: 4),
+            VoiceSummary(
+                label: voiceLabel,
+                playing: _playing,
+                preview:
+                    _voiceId == null || _voiceGateway == null ? null : _preview,
+                select: null),
+          ])),
       const SizedBox(height: 12),
-      Wrap(spacing: 10, runSpacing: 8, children: [
-        OutlinedButton.icon(
-            onPressed: _voiceId == null ? null : _preview,
-            icon: Icon(_playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                size: 19),
-            label: Text(_playing ? '停止试听' : '试听')),
-        TextButton.icon(
-            onPressed: _record,
-            icon: const Icon(Icons.add_rounded, size: 19),
-            label: const Text('创建新音色')),
-      ]),
+      ApricotPanel(
+          child: ApricotRow(
+              title: '创建新音色',
+              showDivider: false,
+              onTap: _record)),
       if (_voices.isEmpty && _voiceGateway != null)
         Align(
             alignment: Alignment.centerLeft,
@@ -461,14 +447,6 @@ class _RoleEditorPageState extends State<RoleEditorPage>
                 label: const Text('重新加载音色'))),
     ]);
   }
-
-  Widget _label(String title) => Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 10),
-      child: Text(title,
-          style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: BingoPalette.ink)));
 
   Widget _field(
           {required String keyName,
@@ -486,239 +464,357 @@ class _RoleEditorPageState extends State<RoleEditorPage>
           maxLines: lines + (lines > 1 ? 2 : 0),
           maxLength: limit,
           style: const TextStyle(
-              fontSize: 15, height: 1.55, color: BingoPalette.ink),
+              fontSize: 15,
+              height: 1.6,
+              fontWeight: FontWeight.w400,
+              color: ApricotScaffold.fieldText),
           decoration: InputDecoration(
               hintText: hint,
               counterText: '',
-              filled: true,
-              fillColor: const Color(0xFFFFFDFA),
+              filled: false,
+              isDense: true,
               hintStyle: const TextStyle(
-                  fontSize: 14, height: 1.55, color: BingoPalette.muted),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(color: BingoPalette.line)),
-              enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(color: BingoPalette.line)),
-              focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(
-                      color: BingoPalette.primary, width: 1.4))),
+                  fontSize: 14,
+                  height: 1.6,
+                  color: ApricotScaffold.searchHint),
+              contentPadding: EdgeInsets.zero,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none),
           validator: requiredValue && editable
               ? (value) => (value?.trim().isEmpty ?? true) ? '请填写此项人物资料' : null
               : null);
 
-  Widget _card(List<Widget> children) => Material(
-      color: BingoPalette.surface,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: BingoPalette.line)),
-      child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 18),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children)));
-
   Widget _avatarPicker() =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Semantics(
-              button: !_builtin,
-              label: '选择人物头像',
-              child: InkWell(
-                  onTap: _builtin ? null : _chooseAvatar,
-                  borderRadius: BorderRadius.circular(24),
-                  child: Container(
-                      width: 88,
-                      height: 88,
-                      decoration: BoxDecoration(
-                          color: BingoPalette.blush,
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: BingoPalette.line)),
-                      child: ClipRRect(
-                          borderRadius: BorderRadius.circular(23),
+        const SizedBox(height: 4),
+        Center(
+            child: Semantics(
+                button: !_builtin,
+                label: '选择人物头像',
+                child: InkWell(
+                    onTap: _builtin ? null : _chooseAvatar,
+                    borderRadius: BorderRadius.circular(56),
+                    child: Column(children: [
+                      Container(
+                          width: 110,
+                          height: 110,
+                          decoration: const BoxDecoration(
+                              color: ApricotScaffold.softApricot,
+                              shape: BoxShape.circle),
+                          clipBehavior: Clip.antiAlias,
                           child: _builtin
                               ? AssistantAvatar(
-                                  role: widget.role!.name, size: 88)
+                                  role: widget.role!.name,
+                                  size: 110,
+                                  cornerRadius: 55)
                               : _avatarData != null
                                   ? UserAvatar(
-                                      avatarData: _avatarData, size: 88)
+                                      avatarData: _avatarData, size: 110)
                                   : const Icon(
                                       Icons.add_photo_alternate_outlined,
-                                      size: 28,
-                                      color: BingoPalette.primary))))),
-          const SizedBox(width: 16),
-          Expanded(
-              child: Column(
+                                      size: 32,
+                                      color: ApricotScaffold.accent)),
+                      const SizedBox(height: 9),
+                      if (!_builtin)
+                        Text(_avatarData == null ? '上传头像' : '更换头像',
+                            style: ApricotScaffold.smallStyle),
+                    ])))),
+        if (!_builtin) ...[
+          const SizedBox(height: 14),
+          SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                const Text('人物头像',
-                    style:
-                        TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 5),
-                const Text('选一张喜欢的面孔',
-                    style: TextStyle(fontSize: 12, color: BingoPalette.muted)),
-                if (!_builtin)
-                  TextButton(
-                      onPressed: _chooseAvatar,
-                      style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          alignment: Alignment.centerLeft),
-                      child: Text(_avatarData == null ? '上传头像' : '更换头像')),
-              ])),
-        ]),
-        if (!_builtin) ...[
-          const SizedBox(height: 18),
-          const Text('也可以从这里选一个',
-              style: TextStyle(fontSize: 12, color: BingoPalette.muted)),
-          const SizedBox(height: 10),
-          SizedBox(
-              height: 92,
-              child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _standeeTemplates.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 9),
-                  itemBuilder: (_, index) {
-                    final (key, label) = _standeeTemplates[index];
-                    final selected = _selectedTemplate == key;
-                    return Semantics(
-                        key: ValueKey('avatar-template-$key'),
-                        button: true,
-                        selected: selected,
-                        label: '选用$label透明立绘',
-                        child: InkWell(
-                            onTap: () => _selectStandeeTemplate(key),
-                            borderRadius: BorderRadius.circular(17),
-                            child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                width: 68,
-                                padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
-                                decoration: BoxDecoration(
-                                    color: selected
-                                        ? const Color(0xFFFAE6DC)
-                                        : const Color(0xFFFFFDFA),
-                                    borderRadius: BorderRadius.circular(17),
-                                    border: Border.all(
-                                        color: selected
-                                            ? BingoPalette.primary
-                                            : BingoPalette.line,
-                                        width: selected ? 1.4 : 1)),
-                                child: Column(children: [
-                                  Expanded(
-                                      child: Image.asset(
-                                          'assets/avatars_square/$key.webp',
-                                          fit: BoxFit.contain,
-                                          cacheWidth: 160)),
-                                  const SizedBox(height: 4),
-                                  Text(label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontSize: 10,
-                                          color: selected
-                                              ? BingoPalette.primaryText
-                                              : BingoPalette.muted)),
-                                ]))));
-                  })),
+                    for (var index = 0;
+                        index < _standeeTemplates.length;
+                        index++) ...[
+                      if (index > 0) const SizedBox(width: 10),
+                      Builder(builder: (_) {
+                        final (key, label) = _standeeTemplates[index];
+                        final selected = _selectedTemplate == key;
+                        return Semantics(
+                            key: ValueKey('avatar-template-$key'),
+                            button: true,
+                            selected: selected,
+                            label: '选用$label透明立绘',
+                            child: InkWell(
+                                onTap: () => _selectStandeeTemplate(key),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 160),
+                                          width: 54,
+                                          height: 54,
+                                          decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color:
+                                                  ApricotScaffold.softApricot,
+                                              border: Border.all(
+                                                  color: selected
+                                                      ? ApricotScaffold.accent
+                                                      : Colors.white,
+                                                  width: 2)),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: Image.asset(
+                                              'assets/avatars_square/$key.webp',
+                                              fit: BoxFit.cover,
+                                              cacheWidth: 160)),
+                                      const SizedBox(height: 4),
+                                      Text(label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              fontSize: 11,
+                                              color: selected
+                                                  ? ApricotScaffold.accent
+                                                  : ApricotScaffold.muted)),
+                                    ])));
+                      }),
+                    ],
+                  ])),
         ],
       ]);
 
   List<Widget> _identityFields() => [
-        const SizedBox(height: 18),
         _avatarPicker(),
-        _label('人物名称'),
-        _field(
-            keyName: 'role-name',
-            controller: _name,
-            hint: '给 TA 起一个亲切的名字',
-            limit: 30,
-            editable: !_builtin),
-        _label('人物关系'),
-        _field(
-            keyName: 'role-relationship',
-            controller: _roleType,
-            hint: '例如：朋友、学姐、一起运动的搭子',
-            limit: 30,
-            editable: !_builtin),
+        const SizedBox(height: 14),
+        ApricotFieldBox(
+            label: '人物名称',
+            child: _field(
+                keyName: 'role-name',
+                controller: _name,
+                hint: '给 TA 起一个亲切的名字',
+                limit: 30,
+                editable: !_builtin)),
+        const SizedBox(height: 12),
+        ApricotFieldBox(
+            label: '人物关系',
+            child: _field(
+                keyName: 'role-relationship',
+                controller: _roleType,
+                hint: '例如：朋友、学姐、一起运动的搭子',
+                limit: 30,
+                editable: !_builtin)),
         if (!_builtin) ...[
-          const SizedBox(height: 10),
-          Wrap(spacing: 7, runSpacing: 6, children: [
+          const ApricotLabel('常用关系', top: 18, bottom: 10),
+          Wrap(spacing: 9, runSpacing: 9, children: [
             for (final relation in ['陪伴伙伴', '朋友', '闺蜜', '好兄弟', '学姐', '同事'])
-              ChoiceChip(
-                  label: Text(relation, style: const TextStyle(fontSize: 12)),
+              ApricotChip(
+                  label: relation,
                   selected: _roleType.text == relation,
-                  showCheckmark: false,
-                  selectedColor: BingoPalette.blush,
-                  onSelected: (_) => setState(() => _roleType.text = relation))
+                  onTap: () => setState(() => _roleType.text = relation))
           ])
         ],
       ];
 
   List<Widget> _styleFields() => [
-        _label('说话风格'),
-        EditorChoiceGrid(children: [
-          for (final style in _personalities)
-            EditorChoiceCard(
-                label: style,
-                selected: _speakingStyle.text == style,
-                subtitle: const {
-                  '温柔体贴': '语气柔和，认真接住你的感受',
-                  '理性严谨': '清晰有条理，帮你理顺问题',
-                  '幽默风趣': '自然接梗，轻松聊生活',
-                  '尖酸刻薄': '犀利直白，带一点吐槽感',
-                  '积极活泼': '有活力，愿意分享新鲜事',
-                  '沉稳克制': '不急不躁，表达简洁可靠'
-                }[style],
-                onTap: () => setState(() => _speakingStyle.text = style))
-        ]),
-        const SizedBox(height: 18),
-        const Text('也可以写下你喜欢的表达方式',
-            style: TextStyle(fontSize: 12, color: BingoPalette.muted)),
-        const SizedBox(height: 10),
-        _field(
-            keyName: 'role-speaking-style',
-            controller: _speakingStyle,
-            hint: '例如：口语自然、简洁幽默，先倾听再给建议',
-            limit: 1000,
-            lines: 3),
+        ApricotPanel(
+            child: Column(children: [
+          for (var i = 0; i < _personalities.length; i++)
+            Builder(builder: (context) {
+              final style = _personalities[i];
+              final meta = _styleMeta[style]!;
+              final selected = _speakingStyle.text == style;
+              return ApricotRow(
+                  title: style,
+                  subtitle: meta.subtitle,
+                  leading: ApricotCircleIcon(meta.icon),
+                  trailing: ApricotRadioIndicator(
+                      selected: selected, checkmark: true),
+                  showChevron: false,
+                  showDivider: i < _personalities.length - 1,
+                  onTap: () => setState(() {
+                        _speakingStyle.text = style;
+                        _showCustomStyle = false;
+                      }));
+            })
+        ])),
+        if (_showCustomStyle || !_personalities.contains(_speakingStyle.text))
+          Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: ApricotFieldBox(
+                  label: '自定义表达方式',
+                  child: _field(
+                      keyName: 'role-speaking-style',
+                      controller: _speakingStyle,
+                      hint: '例如：口语自然、简洁幽默，先倾听再给建议',
+                      limit: 1000,
+                      lines: 2)))
+        else
+          Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: TextButton(
+                      onPressed: () => setState(() => _showCustomStyle = true),
+                      child: const Text('自定义表达方式',
+                          style: TextStyle(
+                              fontSize: 13, color: ApricotScaffold.muted))))),
         if (_builtin)
           const Padding(
-              padding: EdgeInsets.only(top: 12),
+              padding: EdgeInsets.only(top: 8),
               child: Text('说话风格仅对你生效，共享搭子的其他人物资料保持一致。',
-                  style: TextStyle(
-                      fontSize: 12, height: 1.5, color: BingoPalette.muted))),
+                  style: ApricotScaffold.smallStyle)),
       ];
 
   List<Widget> _traitFields() => [
-        _label('性格标签'),
+        if (_builtin) const ApricotLabel('性格标签', top: 8, bottom: 10),
         if (_builtin)
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final label in _traits) TraitBadge(label, outlined: true)
+          Wrap(spacing: 9, runSpacing: 9, children: [
+            for (final label in _traits) ApricotChip(label: label, selected: true)
           ])
         else
           _traitPicker()
       ];
 
   List<Widget> _backgroundFields() => [
-        _label('人物背景'),
-        const Text('TA 经历过什么，喜欢什么，又会怎样和你相处？',
-            style: TextStyle(
-                fontSize: 12, height: 1.6, color: BingoPalette.muted)),
-        const SizedBox(height: 12),
-        _field(
-            keyName: 'role-background',
-            controller: _background,
-            hint: '可以从一件小事开始：\n喜欢的生活、熟悉的领域，或你们认识的故事。',
-            limit: 2000,
-            lines: 6,
-            editable: !_builtin),
+        ApricotFieldBox(
+            label: '人物背景',
+            child: _field(
+                keyName: 'role-background',
+                controller: _background,
+                hint: '喜欢听你说生活里的小事，周末会去逛花市，也愿意陪你慢慢把烦恼理清楚。',
+                limit: 2000,
+                lines: 6,
+                editable: !_builtin)),
+        const SizedBox(height: 10),
+        const Text('可以写下你们怎么认识、TA 的习惯和喜欢的话题。',
+            style: ApricotScaffold.paragraphStyle),
       ];
 
   List<Widget> _voiceFields(String voiceLabel) => [
-        _label('人物声音'),
         _voicePicker(voiceLabel),
+      ];
+
+  Future<void> _editField(String title, TextEditingController field, int limit,
+      {List<String> options = const []}) async {
+    final result = await showRoleSheet<String>(context, title,
+        RoleFieldSheet(initial: field.text, limit: limit, options: options));
+    if (mounted && result != null) setState(() => field.text = result);
+  }
+
+  Future<void> _editTags() async {
+    final result = await showRoleSheet<List<String>>(
+        context, '性格标签', RoleTagsSheet(_traits));
+    if (mounted && result != null) setState(() => _traits = result);
+  }
+
+  Future<void> _editAvatar() async {
+    final key = await showRoleSheet<String>(
+        context,
+        '人物头像',
+        Builder(
+            builder: (context) => Column(children: [
+                  Wrap(spacing: 10, runSpacing: 10, children: [
+                    for (final (key, label) in _standeeTemplates)
+                      InkWell(
+                          onTap: () => Navigator.pop(context, key),
+                          child:
+                              Column(mainAxisSize: MainAxisSize.min, children: [
+                            Image.asset('assets/avatars_square/$key.webp',
+                                width: 68, height: 68),
+                            Text(label, style: const TextStyle(fontSize: 12))
+                          ]))
+                  ]),
+                  const SizedBox(height: 16),
+                  OutlinedButton(
+                      onPressed: () => Navigator.pop(context, 'upload'),
+                      child: const Text('从相册选择'))
+                ])));
+    if (!mounted || key == null) return;
+    if (key == 'upload') {
+      await _chooseAvatar();
+    } else {
+      await _selectStandeeTemplate(key);
+    }
+  }
+
+  List<Widget> _summary(String voiceLabel) => [
+        ApricotPanel(
+            featured: true,
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Semantics(
+                  label: '人物头像',
+                  button: !_builtin,
+                  child: InkWell(
+                      onTap: _builtin ? null : _editAvatar,
+                      borderRadius: BorderRadius.circular(46),
+                      child: ClipOval(
+                          child: _avatarData == null || _builtin
+                              ? AssistantAvatar(
+                                  role: widget.role!.name,
+                                  size: 91,
+                                  cornerRadius: 46)
+                              : UserAvatar(
+                                  avatarData: _avatarData, size: 91)))),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(_builtin ? '官方搭子' : _name.text,
+                        style: ApricotScaffold.h1Style),
+                    const SizedBox(height: 4),
+                    Text(_builtin ? _roleType.text : '轻触头像更换照片',
+                        style: ApricotScaffold.smallStyle)
+                  ]))
+            ])),
+        const SizedBox(height: 12),
+        ApricotPanel(
+            child: Column(children: [
+          RoleSummaryRow('人物名称', Text(_name.text),
+              onTap: _builtin ? null : () => _editField('人物名称', _name, 30)),
+          RoleSummaryRow('人物关系', Text(_roleType.text),
+              onTap: _builtin
+                  ? null
+                  : () => _editField('人物关系', _roleType, 30,
+                      options: const ['陪伴伙伴', '朋友', '闺蜜', '好兄弟', '学姐', '同事'])),
+          RoleSummaryRow(
+              '说话风格',
+              Text(_speakingStyle.text,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              showDivider: false,
+              onTap: () => _editField('说话风格', _speakingStyle, 1000,
+                  options: _personalities)),
+        ])),
+        ApricotSplitHeader('性格标签',
+            action: _builtin ? null : '编辑',
+            onAction: _builtin ? null : _editTags),
+        Wrap(spacing: 9, runSpacing: 9, children: [
+          for (final tag in _traits)
+            ApricotChip(
+                label: tag,
+                selected: true,
+                onTap: _builtin ? null : _editTags)
+        ]),
+        const SizedBox(height: 12),
+        RoleSummaryRow(
+            '人物背景',
+            Text(_background.text.isEmpty ? '未填写' : _background.text,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            showDivider: false,
+            onTap: _builtin
+                ? () =>
+                    showRoleSheet<void>(context, '人物背景', Text(_background.text))
+                : () => _editField('人物背景', _background, 2000)),
+        const SizedBox(height: 12),
+        VoiceSummary(
+            label: voiceLabel,
+            playing: _playing,
+            preview:
+                _voiceId == null || _voiceGateway == null ? null : _preview,
+            select: _voiceGateway == null ? null : _pickVoice),
+        if (_builtin)
+          const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text('共享搭子的身份资料不可修改，偏好仅对你生效。',
+                  style: ApricotScaffold.smallStyle)),
       ];
 
   @override
@@ -739,17 +835,26 @@ class _RoleEditorPageState extends State<RoleEditorPage>
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop && !_busy && _wizard && _step > 0) _changeStep(_step - 1);
         },
-        child: Scaffold(
-          backgroundColor: BingoPalette.ice,
+        child: ApricotScaffold(
           appBar: AppBar(
-              backgroundColor: BingoPalette.ice,
+              backgroundColor: Colors.transparent,
               surfaceTintColor: Colors.transparent,
               centerTitle: true,
+              actions: [
+                if (_wizard)
+                  Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: Center(
+                          child: Text('${_step + 1} / 5',
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  color: ApricotScaffold.accent))))
+              ],
               leading: _wizard && _step > 0
                   ? IconButton(
                       tooltip: '上一步',
                       onPressed: _busy ? null : () => _changeStep(_step - 1),
-                      icon: const Icon(Icons.arrow_back_rounded))
+                      icon: const Icon(Icons.chevron_left_rounded))
                   : null,
               title: Text(widget.role == null ? '创建搭子' : '编辑搭子',
                   style: const TextStyle(
@@ -762,7 +867,9 @@ class _RoleEditorPageState extends State<RoleEditorPage>
                       key: _form,
                       child: ListView(
                           controller: _editorScroll,
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                          padding: _wizard
+                              ? const EdgeInsets.fromLTRB(16, 16, 16, 24)
+                              : const EdgeInsets.fromLTRB(16, 20, 16, 24),
                           children: [
                             if (_wizard) ...[
                               _stepHeader(),
@@ -791,17 +898,10 @@ class _RoleEditorPageState extends State<RoleEditorPage>
                                                     color: BingoPalette
                                                         .primaryText)))
                                       ])),
-                            if (_wizard && _step == 2)
-                              ..._traitFields()
-                            else if (_wizard)
-                              _card(sections[_step]())
+                            if (_wizard)
+                              ...sections[_step]()
                             else
-                              Column(children: [
-                                for (var i = 0; i < sections.length; i++) ...[
-                                  _card(sections[i]()),
-                                  const SizedBox(height: 14)
-                                ]
-                              ]),
+                              ..._summary(voiceLabel),
                             if (_busy)
                               Padding(
                                   padding: const EdgeInsets.all(14),
@@ -811,50 +911,28 @@ class _RoleEditorPageState extends State<RoleEditorPage>
                                           fontSize: 13,
                                           color: BingoPalette.muted))),
                           ])))),
-          bottomNavigationBar: DecoratedBox(
-              decoration: const BoxDecoration(
-                  color: BingoPalette.ice,
-                  border: Border(top: BorderSide(color: BingoPalette.line))),
-              child: SafeArea(
-                  top: false,
-                  child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Row(children: [
-                        if (_wizard && _step > 0) ...[
-                          OutlinedButton(
-                              onPressed:
-                                  _busy ? null : () => _changeStep(_step - 1),
-                              style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(74, 50),
-                                  side: const BorderSide(
-                                      color: BingoPalette.accentBorder)),
-                              child: const Text('上一步')),
-                          const SizedBox(width: 12)
-                        ],
-                        Expanded(
-                            child: FilledButton(
-                                onPressed: _busy
-                                    ? null
-                                    : _wizard
-                                        ? _advance
-                                        : _save,
-                                style: FilledButton.styleFrom(
-                                    backgroundColor: BingoPalette.primary,
-                                    foregroundColor: Colors.white,
-                                    minimumSize: const Size(0, 50),
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(18))),
-                                child: Text(
-                                    _busy
-                                        ? '请稍候…'
-                                        : _wizard
-                                            ? (_step < 4 ? '下一步' : '创建搭子')
-                                            : '保存修改',
-                                    style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w500)))),
-                      ])))),
+          bottomNavigationBar: ApricotFooter(
+              child: Row(children: [
+            Expanded(
+                child: FilledButton(
+                    onPressed: _busy
+                        ? null
+                        : _wizard
+                            ? _advance
+                            : _save,
+                    style: FilledButton.styleFrom(
+                        backgroundColor: BingoPalette.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 51),
+                        shape: const StadiumBorder()),
+                    child: Text(
+                        _busy
+                            ? '请稍候…'
+                            : _wizard
+                                ? (_step < 4 ? '下一步' : '创建搭子')
+                                : '保存修改',
+                        style: ApricotScaffold.buttonTextStyle))),
+          ])),
         ));
   }
 }

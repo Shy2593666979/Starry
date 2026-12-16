@@ -33,6 +33,8 @@ class ChatController extends ChangeNotifier {
         _engagement = engagement;
 
   final ChatGateway _gateway;
+  Future<Uint8List> Function(String)? get loadVoiceClip =>
+      _gateway is HttpApiGateway ? _gateway.loadVoiceClip : null;
   final BubblePacer _bubblePacer;
   final Set<String> _hiddenBubbleIds = {};
   final Set<String> _pacedActionIds = {};
@@ -529,7 +531,8 @@ class ChatController extends ChangeNotifier {
     final account = _userId ?? 'local';
     _resetBubblePacing();
     await stopSpeech();
-    _acceptAudio = (spoken || _readAloudEnabled) && _speechActive;
+    _acceptAudio =
+        voice == null && (spoken || _readAloudEnabled) && _speechActive;
     final legacyAudio = <ChatAudio>[];
     lastAudioSeconds = 0;
     lastAudioStartedAt = null;
@@ -628,13 +631,20 @@ class ChatController extends ChangeNotifier {
                   location: location,
                   runId: runId,
                   supersedesRunId: supersededRunId)
-              : _gateway.send(
-                  conversationId: _conversationId,
-                  content: voice?.modelQuery ?? content,
-                  runId: runId,
-                  supersedesRunId: supersededRunId,
-                  images: image == null ? const [] : [image],
-                );
+              : voice != null && _gateway is HttpApiGateway
+                  ? _gateway.send(
+                      conversationId: _conversationId,
+                      content: voice.modelQuery,
+                      runId: runId,
+                      supersedesRunId: supersededRunId,
+                      voiceReply: true)
+                  : _gateway.send(
+                      conversationId: _conversationId,
+                      content: voice?.modelQuery ?? content,
+                      runId: runId,
+                      supersedesRunId: supersededRunId,
+                      images: image == null ? const [] : [image],
+                    );
       await for (final event in events) {
         if (binding != _bindingSequence) return;
         if (generation != _runSequence && event is! ChatStarted) continue;
@@ -682,6 +692,7 @@ class ChatController extends ChangeNotifier {
           case ChatSegment():
             final message = ChatMessage(
               id: 'segment-$timestamp-${segmentIndex++}',
+              voiceClip: event.voiceClip,
               role: ChatRole.assistant,
               content: event.content,
               createdAt: DateTime.now(),

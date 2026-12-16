@@ -4,28 +4,36 @@ enum ProfileMenuSymbol { me, group, waveform, share, star, shirt, settings }
 
 /// Menu artwork drawn in logical coordinates; no screenshot or bitmap assets.
 class ProfileMenuIcon extends StatelessWidget {
-  const ProfileMenuIcon(this.symbol, {super.key});
+  const ProfileMenuIcon(
+    this.symbol, {
+    this.size = 32,
+    this.color = const Color(0xFF2B2623),
+    super.key,
+  });
   final ProfileMenuSymbol symbol;
+  final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-        dimension: 32,
-        child: CustomPaint(painter: _ProfileMenuPainter(symbol)),
+        dimension: size,
+        child: CustomPaint(painter: _ProfileMenuPainter(symbol, color)),
       );
 }
 
 class _ProfileMenuPainter extends CustomPainter {
-  const _ProfileMenuPainter(this.symbol);
+  const _ProfileMenuPainter(this.symbol, this.color);
   final ProfileMenuSymbol symbol;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 32, size.height / 32);
     final paint = Paint()
-      ..color = const Color(0xFF2B2623)
+      ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.1
+      ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     switch (symbol) {
@@ -202,5 +210,5 @@ class _ProfileMenuPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ProfileMenuPainter oldDelegate) =>
-      oldDelegate.symbol != symbol;
+      oldDelegate.symbol != symbol || oldDelegate.color != color;
 }

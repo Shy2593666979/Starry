@@ -83,7 +83,7 @@ class AsrSettings(BaseModel):
 class RealtimeCallSettings(BaseModel):
     api_key: str = ""
     url: str = ""
-    model: str = "qwen-audio-3.1-realtime-plus"
+    model: str = "qwen-audio-3.1-realtime-flash"
     voice: str = "longanqian_v3.1"
     turn_detection: Literal["server_vad", "smart_turn"] = "smart_turn"
     max_history_turns: int = Field(default=20, ge=1, le=50)

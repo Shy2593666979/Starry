@@ -3,6 +3,7 @@ import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/features/entertainment/domain/game_setup.dart';
 import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
+import 'package:bingo/features/entertainment/presentation/doudizhu_page.dart';
 import 'package:bingo/features/entertainment/presentation/party_game_room_page.dart';
 import 'package:bingo/features/entertainment/presentation/game_setup_page.dart';
 import 'package:bingo/features/entertainment/presentation/party_home.dart';
@@ -122,7 +123,7 @@ class EntertainmentPageState extends State<EntertainmentPage> {
 
   Future<void> _start(CompanionGame game) async {
     if (_loading || _starting) return;
-    if (games == null) {
+    if (game != CompanionGame.doudizhu && games == null) {
       showCenterToast(context, '游戏服务尚未连接，请更新客户端配置');
       return;
     }
@@ -139,6 +140,20 @@ class EntertainmentPageState extends State<EntertainmentPage> {
             groupsFailed: _groupsFailed,
             onCreateRole: widget.onCreateRole)));
     if (setup == null || !mounted) return;
+    if (setup.game == CompanionGame.doudizhu) {
+      await Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => DoudizhuPage(
+                decisions: widget.roles is CardDecisionGateway
+                    ? widget.roles as CardDecisionGateway
+                    : null,
+                speech: widget.roles is DoudizhuSpeechGateway
+                    ? widget.roles as DoudizhuSpeechGateway
+                    : null,
+                companions: setup.companions,
+                profile: widget.profile,
+              )));
+      return;
+    }
     if (_session != null && _session!['phase'] != 'finished') {
       final replace = await showDialog<bool>(
           context: context,

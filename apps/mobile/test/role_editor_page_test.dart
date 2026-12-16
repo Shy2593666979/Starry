@@ -285,8 +285,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final gateway = _RoleGateway();
-    await tester.pumpWidget(MaterialApp(
-        home: RoleEditorPage(gateway: gateway, roles: const [])));
+    await tester.pumpWidget(
+        MaterialApp(home: RoleEditorPage(gateway: gateway, roles: const [])));
     expect(find.text('1 / 5'), findsOneWidget);
     await _nextStep(tester);
     expect(find.text('1 / 5'), findsOneWidget);
@@ -394,7 +394,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         home:
             RoleEditorPage(gateway: gateway, roles: const [role], role: role)));
-    expect(find.text('当前音色：社区声音'), findsOneWidget);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('社区声音'), 150);
+    expect(find.text('社区声音'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, '保存修改'));
     await tester.pumpAndSettle();
     expect(gateway.savedName, '老雷');
@@ -419,26 +421,15 @@ void main() {
     expect(find.text('删除搭子'), findsNothing);
     expect(find.text('清空'), findsNothing);
     expect(find.text('选填'), findsNothing);
-    for (final key in ['role-name', 'role-relationship', 'role-background']) {
-      expect(
-          tester
-              .widget<TextField>(find.descendant(
-                  of: find.byKey(ValueKey(key)),
-                  matching: find.byType(TextField)))
-              .readOnly,
-          isTrue);
-    }
-    expect(
-        tester
-            .widget<TextField>(find.descendant(
-                of: find.byKey(const ValueKey('role-speaking-style')),
-                matching: find.byType(TextField)))
-            .readOnly,
-        isFalse);
-    await Scrollable.ensureVisible(tester.element(find.text('幽默风趣')),
-        alignment: .3);
+    await tester.tap(find.text('甜甜'));
     await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text('说话风格'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isFalse);
     await tester.tap(find.text('幽默风趣'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确定'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '保存修改'));
     await tester.pumpAndSettle();

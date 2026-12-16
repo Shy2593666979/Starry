@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:bingo/app.dart';
 import 'package:bingo/core/design/bingo_wordmark.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   binding.deferFirstFrame();
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   runApp(const BingoApp());
 
   // Decode the mascot before the first frame replaces the native splash.

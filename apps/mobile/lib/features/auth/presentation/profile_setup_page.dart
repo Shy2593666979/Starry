@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/design/bingo_icon.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
@@ -168,14 +169,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) widget.onCancel?.call();
       },
-      child: Scaffold(
-        backgroundColor: BingoPalette.ice,
+      child: ApricotScaffold(
         body: Stack(
           children: [
             const Positioned.fill(
-                child: DecoratedBox(
-                    decoration:
-                        BoxDecoration(gradient: BingoPalette.softGradient))),
+                child: DecoratedBox(decoration: ApricotScaffold.wash)),
             const Positioned(
                 top: 70, right: -90, child: _SoftCircle(size: 210)),
             const Positioned(
@@ -202,11 +200,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                         ),
                         if (widget.gateway is AccountGateway) ...[
                           const SizedBox(height: 14),
-                          Container(
-                              decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: BingoPalette.line)),
+                          ApricotPanel(
+                              padding: EdgeInsets.zero,
                               child: ListTile(
                                   leading: const Icon(Icons.cake_outlined,
                                       color: BingoPalette.blue),
@@ -252,7 +247,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                         key: ValueKey('role-$_role'),
                         label: '助手角色',
                         icon: const _RoleIcon(),
-                        iconBackgroundColor: BingoPalette.softSurface,
+                        iconBackgroundColor: ApricotScaffold.paper,
                         value: _role,
                         options: options.roles,
                         roleDetails: options.roleDetails,
@@ -458,7 +453,7 @@ class _SoftCircle extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: BingoPalette.softSurface.withValues(alpha: 0.62),
+          color: ApricotScaffold.paper.withValues(alpha: 0.62),
         ),
       );
 }
@@ -554,7 +549,7 @@ class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.icon,
     required this.child,
-    this.iconBackgroundColor = BingoPalette.softSurface,
+    this.iconBackgroundColor = ApricotScaffold.paper,
   });
 
   final Widget icon;
@@ -658,7 +653,7 @@ class _ProfileDropdown extends StatefulWidget {
     this.roleDetails = const [],
     this.onCreate,
     this.onEdit,
-    this.iconBackgroundColor = BingoPalette.softSurface,
+    this.iconBackgroundColor = ApricotScaffold.paper,
     super.key,
   });
 

@@ -32,6 +32,15 @@ class CommunityShare {
   final String title;
   final List<String> shareTags;
   final String id, name, introduction, authorName, status, avatarAsset;
+  String? get displayAuthor {
+    final name = authorName.trim();
+    final key = name
+        .replaceAll(RegExp(r'\s+'), '')
+        .toLowerCase()
+        .replaceFirst(RegExp(r'^[@＠]'), '');
+    return key.isEmpty || key == 'bingo社区' || key == 'bingo官方' ? null : name;
+  }
+
   final DateTime createdAt;
   final bool hasAvatar, hasImages, mine, favorite, liked;
   final String? installedRoleId, parentShareId, roleType, personality;

@@ -1,5 +1,4 @@
-import 'package:bingo/core/design/bingo_page.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
@@ -18,12 +17,20 @@ class PersonalityPage extends StatefulWidget {
 
 class _PersonalityPageState extends State<PersonalityPage> {
   static const _descriptions = {
-    '温柔体贴': '先听你说完，再给你一点温暖和支持。',
-    '理性严谨': '认真梳理问题，用清晰、有依据的建议帮助你。',
-    '幽默风趣': '用轻松有趣的表达，让日常聊天多一点笑意。',
-    '尖酸刻薄': '表达直接，偶尔犀利吐槽，但尊重你的感受。',
-    '积极活泼': '带着热情和好奇心，陪你发现生活里的小快乐。',
-    '沉稳克制': '不急着下结论，用平和、稳重的回应陪你思考。',
+    '温柔体贴': '愿意先听你说完',
+    '理性严谨': '把复杂的事说明白',
+    '幽默风趣': '让聊天多一点笑意',
+    '积极活泼': '分享新鲜事和好心情',
+    '沉稳克制': '有条理，也有耐心',
+    '尖酸刻薄': '说话直接，偶尔犀利',
+  };
+  static const _icons = {
+    '温柔体贴': Icons.favorite_border_rounded,
+    '理性严谨': Icons.article_outlined,
+    '幽默风趣': Icons.chat_bubble_outline_rounded,
+    '积极活泼': Icons.auto_awesome_outlined,
+    '沉稳克制': Icons.schedule_rounded,
+    '尖酸刻薄': Icons.volume_up_outlined,
   };
   String? _selected;
   bool _busy = false;
@@ -55,68 +62,50 @@ class _PersonalityPageState extends State<PersonalityPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-      data: buildMintTheme(context),
-      child: PopScope(
-          canPop: !_busy,
-          child: Scaffold(
-            appBar: AppBar(title: const Text('聊天性格'), centerTitle: true),
-            body: ListView(padding: const EdgeInsets.all(24), children: [
-              const SizedBox(height: 18),
-              const Text('你喜欢怎样的回应？',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
-              const SizedBox(height: 12),
-              const Text('这是默认性格。每位搭子也可以拥有自己的性格。',
-                  style: TextStyle(color: BingoPalette.muted, height: 1.7)),
-              const SizedBox(height: 24),
-              Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                      color: BingoPalette.softSurface,
-                      borderRadius: BorderRadius.circular(16)),
-                  child: Wrap(spacing: 9, runSpacing: 10, children: [
-                    for (final option in widget.options)
-                      ChoiceChip(
-                          label: Text(option),
-                          showCheckmark: false,
-                          selected: option == _selected,
-                          selectedColor: BingoPalette.mintTint,
-                          backgroundColor: Colors.white,
-                          labelStyle: TextStyle(
-                              color: option == _selected
-                                  ? BingoPalette.mintPrimary
-                                  : BingoPalette.ink),
-                          side: const BorderSide(color: BingoPalette.line),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
-                          onSelected: _busy
-                              ? null
-                              : (_) => setState(() => _selected = option)),
+  Widget build(BuildContext context) => PopScope(
+      canPop: !_busy,
+      child: ApricotScaffold(
+        appBar: AppBar(title: const Text('性格与偏好'), centerTitle: true),
+        body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+            children: [
+              const ApricotPanel(
+                  featured: true,
+                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 21),
+                  child: Column(children: [
+                    Text('说话风格',
+                        textAlign: TextAlign.center,
+                        style: ApricotScaffold.h1Style),
+                    SizedBox(height: 4),
+                    Text('选择你更喜欢的表达方式',
+                        textAlign: TextAlign.center,
+                        style: ApricotScaffold.smallStyle),
                   ])),
-              const SizedBox(height: 16),
-              Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                      color: BingoPalette.softSurface,
-                      borderRadius: BorderRadius.circular(16)),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_selected ?? '暂无可选性格',
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w500)),
-                        const SizedBox(height: 12),
-                        Text(_descriptions[_selected] ?? '选择你喜欢的回应方式。',
-                            style: const TextStyle(
-                                color: BingoPalette.muted, height: 1.8)),
-                        const Text('不同角色依然保留自己的身份与表达方式。',
-                            style: TextStyle(
-                                color: BingoPalette.muted, height: 1.8)),
-                      ])),
+              const SizedBox(height: 12),
+              ApricotPanel(
+                  child: Column(children: [
+                for (var i = 0; i < widget.options.length; i++)
+                  Builder(builder: (context) {
+                    final option = widget.options[i];
+                    final selected = option == _selected;
+                    return ApricotRow(
+                        title: option,
+                        subtitle: _descriptions[option] ?? '选择你喜欢的回应方式',
+                        leading: ApricotCircleIcon(
+                            _icons[option] ?? Icons.auto_awesome_outlined),
+                        trailing: ApricotRadioIndicator(
+                            selected: selected, checkmark: true),
+                        showChevron: false,
+                        showDivider: i < widget.options.length - 1,
+                        onTap: _busy
+                            ? null
+                            : () => setState(() => _selected = option));
+                  }),
+              ])),
             ]),
-            bottomNavigationBar: BingoActionBar(
-                child: FilledButton(
-                    onPressed: _busy || _selected == null ? null : _save,
-                    child: Text(_busy ? '正在保存…' : '保存性格'))),
-          )));
+        bottomNavigationBar: ApricotFooter(
+            child: FilledButton(
+                onPressed: _busy || _selected == null ? null : _save,
+                child: Text(_busy ? '正在保存…' : '保存'))),
+      ));
 }

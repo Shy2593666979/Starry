@@ -3,9 +3,11 @@ from typing import Literal
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import Response
 
-from bingo.api.dependencies import CurrentUserDependency, get_service_context
+from bingo.api.dependencies import CurrentUserDependency, SessionDependency, get_service_context
 from bingo.api.response import EnvelopeRoute
 from bingo.schemas.maps import LocationResults
+from bingo.services.routes import Mode, load_route_snapshot, plan
+from bingo.tools.nearby_search import load_place_snapshot
 
 router = APIRouter(tags=["maps"], route_class=EnvelopeRoute)
 
@@ -47,3 +49,31 @@ async def location_map(
         user.id, longitude, latitude, zoom, height, marker
     )
     return Response(data, media_type="image/png", headers={"Cache-Control": "private, max-age=600"})
+
+
+@router.get("/locations/routes/{route_id}")
+async def route_snapshot(
+    request: Request,
+    route_id: str,
+    user: CurrentUserDependency,
+    session: SessionDependency,
+    mode: Mode | None = None,
+    refresh: bool = False,
+):
+    data = await load_route_snapshot(session, route_id, user.id)
+    if refresh or (mode and mode != data["mode"]):
+        return await plan(
+            get_service_context(request).maps,
+            user.id,
+            data["origin"],
+            data["destination"],
+            mode or data["mode"],
+        )
+    return data
+
+
+@router.get("/locations/places/{place_id}")
+async def place_snapshot(
+    place_id: str, user: CurrentUserDependency, session: SessionDependency
+) -> dict:
+    return await load_place_snapshot(session, place_id, user.id)

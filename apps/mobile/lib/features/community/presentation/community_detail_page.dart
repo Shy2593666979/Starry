@@ -1,4 +1,4 @@
-import 'package:bingo/core/design/bingo_page.dart';
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/features/roles/presentation/recent_conversation_preview.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
@@ -271,7 +271,7 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
   Widget build(BuildContext context) {
     final share = _share;
     if (share == null || _failed) {
-      return Scaffold(
+      return ApricotScaffold(
           appBar: AppBar(title: const Text('搭子分享')),
           body: Center(
               child: _failed
@@ -285,50 +285,32 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
         : share.persona?['background'] as String? ??
             share.persona?['prompt'] as String? ??
             share.introduction;
-    return Scaffold(
-        backgroundColor: BingoPalette.ice,
+    return ApricotScaffold(
         appBar: AppBar(
             title: const Text('搭子分享'),
             centerTitle: true,
-            backgroundColor: BingoPalette.ice,
+            backgroundColor: Colors.transparent,
             actions: [
               IconButton(
                   tooltip: '更多选项',
                   onPressed: _more,
                   icon: const Icon(Icons.more_horiz_rounded))
             ]),
-        bottomNavigationBar: BingoActionBar(
+        bottomNavigationBar: ApricotFooter(
             child: Row(children: [
-          OutlinedButton.icon(
-              onPressed: published ? () => _reaction(false) : null,
-              style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 46),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12))),
-              icon: Icon(
-                  share.favorite
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  size: 18),
-              label: const Text('收藏', style: TextStyle(fontSize: 13))),
-          const SizedBox(width: 12),
           Expanded(
-              child: FilledButton.icon(
+              flex: 55,
+              child: ApricotAltButton(
+                  label: share.favorite ? '已收藏' : '收藏',
+                  onPressed: published ? () => _reaction(false) : null)),
+          const SizedBox(width: 10),
+          Expanded(
+              flex: 100,
+              child: FilledButton(
                   onPressed: _busy || (!published && _installedId == null)
                       ? null
                       : _install,
-                  style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 46),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      textStyle: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w600)),
-                  icon: Icon(
-                      _installedId == null
-                          ? Icons.add_rounded
-                          : Icons.arrow_forward_rounded,
-                      size: 18),
-                  label: Text(_busy
+                  child: Text(_busy
                       ? '正在添加…'
                       : _installedId == null
                           ? '添加为我的搭子'
@@ -338,108 +320,67 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
             bottom: false,
             child: ListView(
                 controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                 children: [
-                  Row(children: [
-                    UserAvatar(username: share.authorName, size: 34),
-                    const SizedBox(width: 10),
-                    Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          Text(share.authorName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 3),
-                          const Text('分享了一位 AI 搭子',
-                              style: TextStyle(
-                                  fontSize: 10, color: BingoPalette.muted)),
-                        ])),
-                    Text('${share.createdAt.month}/${share.createdAt.day}',
-                        style: const TextStyle(
-                            fontSize: 10, color: BingoPalette.muted)),
+                  ApricotPanel(
+                      featured: true,
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 21, horizontal: 14),
+                      child: Column(children: [
+                        ClipOval(
+                            child: SharedCompanionAvatar(
+                                share: share,
+                                gateway: widget.gateway,
+                                size: 91)),
+                        const SizedBox(height: 10),
+                        Text(share.name, style: ApricotScaffold.h1Style),
+                        if (share.displayAuthor case final author?) ...[
+                          const SizedBox(height: 4),
+                          Text('来自社区 · $author分享',
+                              style: ApricotScaffold.smallStyle),
+                        ]
+                      ])),
+                  const SizedBox(height: 12),
+                  ApricotPanel(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (share.title.isNotEmpty) ...[
+                              Text(share.title, style: ApricotScaffold.h2Style),
+                              const SizedBox(height: 8),
+                            ],
+                            Text(
+                                description.isEmpty
+                                    ? share.introduction
+                                    : description,
+                                style: const TextStyle(
+                                    fontSize: 15,
+                                    height: 1.8,
+                                    color: ApricotScaffold.ink)),
+                            if (description.isNotEmpty &&
+                                share.introduction.isNotEmpty &&
+                                share.introduction != description) ...[
+                              const SizedBox(height: 8),
+                              Text(share.introduction,
+                                  style: ApricotScaffold.paragraphStyle),
+                            ],
+                          ])),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 9, runSpacing: 9, children: [
+                    for (final tag in (share.shareTags.isEmpty
+                            ? share.traits
+                            : share.shareTags)
+                        .take(4))
+                      ApricotChip(label: tag, selected: true),
                   ]),
-                  const SizedBox(height: 24),
-                  Text(
-                      share.title.isEmpty
-                          ? '分享我的搭子 · ${share.name}'
-                          : share.title,
-                      style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          height: 1.5)),
-                  const SizedBox(height: 14),
-                  Text(share.introduction,
-                      style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.9,
-                          color: BingoPalette.muted)),
                   if (_recentRole != null && widget.gateway is RoleGateway) ...[
-                    const SizedBox(height: 24),
-                    const Text('最近对话',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 12),
+                    const ApricotSplitHeader('最近对话'),
                     RecentConversationPreview(
                         role: _recentRole!,
                         gateway: widget.gateway as RoleGateway),
                   ],
-                  const SizedBox(height: 26),
-                  Text('认识一下 ${share.name}',
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 12),
-                  Container(
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                          color: BingoPalette.ice,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: BingoPalette.line)),
-                      child: Row(children: [
-                        SharedCompanionAvatar(
-                            share: share, gateway: widget.gateway, size: 64),
-                        const SizedBox(width: 13),
-                        Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              Text(share.name,
-                                  style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 5),
-                              Text(share.roleType ?? '陪伴搭子',
-                                  style: const TextStyle(
-                                      fontSize: 12, color: BingoPalette.muted)),
-                              if ((share.speakingStyle ?? share.personality)
-                                      ?.isNotEmpty ??
-                                  false) ...[
-                                const SizedBox(height: 5),
-                                Text(
-                                    '说话风格：${share.speakingStyle ?? share.personality}',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 11,
-                                        color: BingoPalette.muted)),
-                              ],
-                            ])),
-                      ])),
-                  const SizedBox(height: 12),
-                  CommunityTags(
-                      (share.shareTags.isEmpty ? share.traits : share.shareTags)
-                          .take(4)
-                          .toList()),
-                  _section(
-                      '关于这个搭子',
-                      Text(description,
-                          style: const TextStyle(
-                              fontSize: 13,
-                              height: 1.8,
-                              color: BingoPalette.muted))),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   Wrap(
                       spacing: 20,
                       runSpacing: 8,
@@ -462,20 +403,17 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
                                 : Icons.bookmark_border_rounded,
                             share.favoriteCount,
                             published ? () => _reaction(false) : null,
-                            BingoPalette.primaryText,
+                            ApricotScaffold.accent,
                             '收藏'),
                       ]),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                          color: BingoPalette.ice,
-                          borderRadius: BorderRadius.circular(9)),
+                          color: ApricotScaffold.paper,
+                          borderRadius: BorderRadius.circular(14)),
                       child: const Text('添加后，TA 会成为你的独立搭子，和你开启新的聊天。',
-                          style: TextStyle(
-                              fontSize: 11,
-                              height: 1.8,
-                              color: BingoPalette.muted))),
+                          style: ApricotScaffold.smallStyle)),
                   if (share.hasImages)
                     _section(
                         '展示图片',

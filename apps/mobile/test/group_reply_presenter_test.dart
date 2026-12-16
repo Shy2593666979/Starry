@@ -9,10 +9,12 @@ GroupChatMessage row(int seq,
         {String status = 'completed',
         String type = 'assistant',
         String run = 'run',
+        bool voiceReply = false,
         String? client,
         String? id,
         String? content}) =>
     GroupChatMessage.fromJson({
+      'voice_reply': voiceReply,
       'id': id ?? 'm$seq',
       'seq': seq,
       'run_id': run,
@@ -86,6 +88,18 @@ Future<void> flush() async {
 }
 
 void main() {
+  test('voice replies and TTS fallbacks never start realtime reading',
+      () async {
+    final gateway = Gateway(), audio = Audio();
+    final view = presenter(gateway, audio);
+    view.update([], sound: true);
+    view.update([row(1, voiceReply: true), row(2)], sound: true);
+    await flush();
+    await view.idle;
+    expect(view.messages.length, 2);
+    expect(gateway.played, ['m2']);
+    view.dispose();
+  });
   test(
       'image-only replies stay visible but skip speech without reporting an error',
       () async {

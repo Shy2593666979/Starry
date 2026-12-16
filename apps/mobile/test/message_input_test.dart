@@ -328,7 +328,14 @@ void main() {
       // Interacting inside the panel must still allow sending several stickers.
       await tester.tap(find.bySemanticsLabel(RegExp('发送表情：.*')).first);
       await tester.pumpAndSettle();
-      expect(sent, hasLength(1));
+      expect(sent, isEmpty);
+      await tester.tap(find.bySemanticsLabel('发送表情：笑哭'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('退格'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('发送消息'));
+      await tester.pumpAndSettle();
+      expect(sent, ['[表情：微笑]']);
       expect(find.byType(StickerPanel), findsOneWidget);
       await tester.tap(find.text('聊天区域'));
       await tester.pumpAndSettle();

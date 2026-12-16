@@ -1,3 +1,4 @@
+import 'package:bingo/features/chat/presentation/widgets/voice_playback_queue.dart';
 import 'dart:async';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/features/chat/data/message_presentation_store.dart';
@@ -128,6 +129,148 @@ void main() {
       messenger.setMockMethodCallHandler(channel, null);
     }
     calls.clear();
+  });
+
+  testWidgets('plays consecutive incoming clips until a boundary, stops on tap',
+      (tester) async {
+    final queue =
+        VoicePlaybackQueue(timeline: () => ['a', 'b', 'c', null, 'd']);
+    final played = <String>[];
+    final downloads = <String>[];
+    queue.addListener(() {
+      if (queue.value != null) played.add(queue.value!.substring(5));
+    });
+    final store = MessagePresentationStore.forAccount('auto-play');
+    await store.load();
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Column(children: [
+      for (final (i, id) in ['a', 'b', 'c', 'd'].indexed)
+        LocalMessageView(
+            account: 'auto-play',
+            messageKey: 'clip:$id',
+            text: id,
+            isUser: false,
+            queue: queue,
+            voiceClip: {'id': id, 'duration_ms': (i + 1) * 1000},
+            loadVoiceClip: (id) async {
+              downloads.add(id);
+              return Uint8List(50);
+            },
+            builder: (voice) => voice!),
+    ]))));
+    await tester.pumpAndSettle();
+    expect(played, isEmpty);
+    await tester.tap(find.text('1″'));
+    await tester.pump();
+    expect(played, ['a']);
+    playback!.complete();
+    await tester.pump();
+    expect(played, ['a', 'b']);
+    expect(store.item('clip:a')['heard'], true);
+    await tester.tap(find.text('2″'));
+    await tester.pumpAndSettle();
+    expect(store.item('clip:b')['heard'], isNot(true));
+    expect(played, ['a', 'b']);
+    await tester.tap(find.text('2″'));
+    await tester.pump();
+    playback!.complete();
+    await tester.pump();
+    expect(queue.value, 'clip:c');
+    playback!.complete();
+    await tester.pumpAndSettle();
+    expect(queue.value, isNull);
+    expect(played, ['a', 'b', 'b', 'c']);
+    expect(downloads, unorderedEquals(['a', 'b', 'c', 'd']));
+    expect(store.item('clip:d')['heard'], isNot(true));
+    expect(store.item('clip:c')['heard'], true);
+    await tester.pumpWidget(const SizedBox.shrink());
+    queue.dispose();
+  });
+
+  testWidgets(
+      'native interruption leaves the clip unheard and cancels the queue',
+      (tester) async {
+    final queue = VoicePlaybackQueue(timeline: () => ['first', 'next']);
+    final store = MessagePresentationStore.forAccount('audio-focus-test');
+    await store.load();
+    final played = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(device, (call) async => false);
+    await queue.toggle(
+        store: store,
+        key: 'clip:first',
+        clipId: 'first',
+        incoming: true,
+        load: (id) async {
+          played.add(id);
+          return Uint8List(50);
+        },
+        before: null,
+        onError: fail);
+    expect(played, ['first']);
+    expect(store.item('clip:first')['heard'], isNot(true));
+    expect(queue.value, isNull);
+    queue.dispose();
+  });
+
+  testWidgets(
+      'AI voice is silent until tapped, cached, and reveals original text',
+      (tester) async {
+    var loads = 0;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Center(
+                child: LocalMessageView(
+      account: 'reply-test',
+      messageKey: 'clip:xyz',
+      isUser: false,
+      text: '我们去散步吧。',
+      voiceClip: const {'id': 'xyz', 'duration_ms': 3500},
+      loadVoiceClip: (id) async {
+        loads++;
+        return Uint8List(100);
+      },
+      builder: (voice) =>
+          VoiceBar.decorate(voice, voice ?? const Text('fallback')),
+    )))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('voice-unheard')), findsOneWidget);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(loads, 0);
+    expect(find.text('我们去散步吧。'), findsNothing);
+    expect(find.text('4″'), findsOneWidget);
+    await tester.tap(find.text('4″'));
+    await tester.pump();
+    playback!.completeError(PlatformException(code: 'audio_play_failed'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('voice-unheard')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    calls.clear();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('4″'));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('voice-unheard')), findsNothing);
+      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+      expect(loads, 1);
+      expect(calls.where((c) => c.method == 'playPreviewAudio').length, i + 1);
+      playback!.complete();
+      await tester.pumpAndSettle();
+    }
+    expect(
+        MessagePresentationStore.forAccount('reply-test')
+            .item('clip:xyz')['heard'],
+        isTrue);
+    await tester.longPress(find.text('4″'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('转文字'));
+    await tester.pumpAndSettle();
+    expect(find.text('我们去散步吧。'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    MessagePresentationStore.resetMemory();
+    final reopened = MessagePresentationStore.forAccount('reply-test');
+    await reopened.load();
+    expect(reopened.item('clip:xyz')['heard'], isTrue);
   });
 
   test('voice sends only transcript and survives server ID replacement',

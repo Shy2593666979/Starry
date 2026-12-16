@@ -20,6 +20,15 @@ class VoiceCover extends StatelessWidget {
   ];
   @override
   Widget build(BuildContext context) {
+    if (showPlay && size <= 40) {
+      return Container(
+          width: size,
+          height: size,
+          decoration: const BoxDecoration(
+              shape: BoxShape.circle, color: Color(0xffd65c36)),
+          child: Icon(playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              color: Colors.white, size: 22));
+    }
     final seed = id.codeUnits.fold<int>(0, (a, b) => a * 31 + b) & 0x7fffffff;
     final colors = _tones[seed % _tones.length];
     return Container(

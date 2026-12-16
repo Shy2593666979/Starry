@@ -1,35 +1,91 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
 import 'dart:math' as math;
+import 'package:bingo/core/appearance/chat_appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:bingo/shared/widgets/assistant_avatar.dart';
 import 'package:bingo/shared/widgets/avatar_frame.dart';
 
-/// A: a temporary row after the latest message, with text beside the AI avatar.
-class ChatTypingHint extends StatefulWidget {
+class ChatTypingHint extends StatelessWidget {
   const ChatTypingHint(
       {required this.name,
       required this.role,
+      this.group = false,
       this.onAvatarTap,
       this.onAvatarLongPress,
       super.key});
   final String name;
   final String? role;
   final VoidCallback? onAvatarTap, onAvatarLongPress;
+
+  final bool group;
   @override
-  State<ChatTypingHint> createState() => _ChatTypingHintState();
+  Widget build(BuildContext context) {
+    final size =
+        !group && AppearanceScope.of(context).bubble == 'mint' ? 32.0 : 36.0;
+    return Align(
+        alignment: Alignment.centerLeft,
+        child: Semantics(
+            label: '$name正在输入',
+            liveRegion: true,
+            child: ExcludeSemantics(
+                child: Padding(
+                    key: const ValueKey('chat-typing-hint'),
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: group
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.end,
+                        children: [
+                          ChatPortrait(
+                              size: size,
+                              onTap: onAvatarTap,
+                              onLongPress: onAvatarLongPress,
+                              child: AssistantAvatar(role: role, size: size)),
+                          SizedBox(width: size == 32 ? 8 : 6),
+                          Flexible(
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                if (group)
+                                  Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Text(name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xff88786e)))),
+                                const DecoratedBox(
+                                    decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.all(
+                                            Radius.circular(16))),
+                                    child: Padding(
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 15, vertical: 15),
+                                        child: TypingDots()))
+                              ]))
+                        ])))));
+  }
 }
 
-class _ChatTypingHintState extends State<ChatTypingHint>
+class TypingDots extends StatefulWidget {
+  const TypingDots({super.key});
+  @override
+  State<TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<TypingDots>
     with SingleTickerProviderStateMixin {
   late final _animation = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1400));
+      vsync: this, duration: const Duration(milliseconds: 1200));
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       _animation.stop();
-    } else {
+    } else if (!_animation.isAnimating) {
       _animation.repeat();
     }
   }
@@ -41,57 +97,25 @@ class _ChatTypingHintState extends State<ChatTypingHint>
   }
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-      child: Semantics(
-          label: '${widget.name}正在输入',
-          liveRegion: true,
-          child: ExcludeSemantics(
-              child: Padding(
-                  key: const ValueKey('chat-typing-hint'),
-                  padding: const EdgeInsets.only(top: 5, bottom: 4),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    ChatPortrait(
-                        size: AppearanceScope.of(context).bubble == 'mint'
-                            ? 32
-                            : 36,
-                        onTap: widget.onAvatarTap,
-                        onLongPress: widget.onAvatarLongPress,
-                        child: AssistantAvatar(
-                            role: widget.role,
-                            size: AppearanceScope.of(context).bubble == 'mint'
-                                ? 32
-                                : 36)),
-                    const SizedBox(width: 6),
-                    Flexible(
-                        child: Text('正在输入',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 11, color: BingoPalette.muted))),
-                    const SizedBox(width: 7),
-                    AnimatedBuilder(
-                        animation: _animation,
-                        builder: (context, _) =>
-                            Row(mainAxisSize: MainAxisSize.min, children: [
-                              for (var i = 0; i < 3; i++)
-                                Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 1.5),
-                                    child: Opacity(
-                                        opacity: .3 +
-                                            .7 *
-                                                ((math.sin((_animation.value -
-                                                                i * .16) *
-                                                            math.pi *
-                                                            2) +
-                                                        1) /
-                                                    2),
-                                        child: const DecoratedBox(
-                                            decoration: BoxDecoration(
-                                                color: BingoPalette.muted,
-                                                shape: BoxShape.circle),
-                                            child:
-                                                SizedBox.square(dimension: 3))))
-                            ])),
-                  ])))));
+  Widget build(BuildContext context) => AnimatedBuilder(
+      animation: _animation,
+      builder: (context, _) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final wave = math
+                .pow(
+                    (1 + math.cos((_animation.value - i * .23) * 2 * math.pi)) /
+                        2,
+                    2)
+                .toDouble();
+            return Container(
+                key: ValueKey('typing-dot-$i'),
+                width: 8,
+                height: 8,
+                margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color.lerp(const Color(0xffe1e1e1),
+                        const Color(0xff999999), wave)));
+          })));
 }

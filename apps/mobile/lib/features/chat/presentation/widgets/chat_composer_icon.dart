@@ -33,11 +33,14 @@ class _ComposerIconPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     switch (symbol) {
       case ChatComposerSymbol.voice:
+        const source = Offset(10.5, 14);
+        stroke.strokeWidth = 1.75;
         canvas.drawCircle(const Offset(14, 14), 10.8, stroke);
-        canvas.drawLine(const Offset(8.6, 12), const Offset(8.6, 16), stroke);
-        canvas.drawLine(const Offset(14, 8.3), const Offset(14, 19.7), stroke);
-        canvas.drawLine(
-            const Offset(19.4, 10.4), const Offset(19.4, 17.6), stroke);
+        canvas.drawCircle(source, 1.18, Paint()..color = color);
+        for (final radius in const [3.8, 7.6]) {
+          canvas.drawArc(Rect.fromCircle(center: source, radius: radius), -.79,
+              1.58, false, stroke);
+        }
       case ChatComposerSymbol.keyboard:
         canvas.drawRRect(
             RRect.fromRectAndRadius(const Rect.fromLTWH(2.7, 5.5, 22.6, 17),

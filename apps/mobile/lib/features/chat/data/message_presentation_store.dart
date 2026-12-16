@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -108,6 +109,47 @@ class MessagePresentationStore extends ChangeNotifier {
         'transcript': voice.text,
         'transcription_pending': false,
       });
+
+  final _pendingAudio = <String, Future<Uint8List>>{};
+  final _warmAudio = <String, Uint8List>{};
+
+  Future<Uint8List> replyAudio(
+      String id, Future<Uint8List> Function(String) load) {
+    final warm = _warmAudio[id];
+    if (warm != null) return SynchronousFuture(warm);
+    return _pendingAudio.putIfAbsent(
+        id,
+        () => _loadAudio(id, load).then((bytes) {
+              if (bytes.isNotEmpty && bytes.length <= 1024 * 1024) {
+                if (_warmAudio.length >= 6) {
+                  _warmAudio.remove(_warmAudio.keys.first);
+                }
+                _warmAudio[id] = bytes;
+              }
+              return bytes;
+            }).whenComplete(() {
+              _pendingAudio.remove(id);
+            }));
+  }
+
+  Future<Uint8List> _loadAudio(
+      String id, Future<Uint8List> Function(String) load) async {
+    final key = 'clip:$id';
+    final cached = await readVoice(key);
+    if (cached != null && cached.isNotEmpty) return cached;
+    final bytes = await load(id);
+    unawaited(_saveAudio(key, bytes));
+    return bytes;
+  }
+
+  Future<void> _saveAudio(String key, Uint8List bytes) async {
+    try {
+      await channel.invokeMethod<void>(
+          'writeVoice', {'account': account, 'key': key, 'bytes': bytes});
+    } on Exception {
+      // A cache miss or full disk must not prevent playback.
+    }
+  }
 
   Future<Uint8List?> readVoice(String key) => channel.invokeMethod<Uint8List>(
       'readVoice', {'account': account, 'key': _canonical(key)});

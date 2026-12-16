@@ -65,7 +65,7 @@ asr:
 realtime_call:
   api_key: ""
   url: ""
-  model: qwen-audio-3.1-realtime-plus
+  model: qwen-audio-3.1-realtime-flash
   voice: longanqian_v3.1
   turn_detection: smart_turn
   max_history_turns: 20

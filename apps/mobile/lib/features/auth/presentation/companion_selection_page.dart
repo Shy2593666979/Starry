@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -429,9 +430,7 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
                                         ),
                                         SizedBox(width: 5 * s),
                                         Text(
-                                          selected
-                                              ? '已添加，再点取消'
-                                              : '添加为我的搭子',
+                                          selected ? '已添加，再点取消' : '添加为我的搭子',
                                           style: TextStyle(
                                             fontSize: 12 * s,
                                             fontWeight: FontWeight.w700,
@@ -485,8 +484,7 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
       label: '移除${role.displayName}',
       button: true,
       child: InkWell(
-        onTap:
-            _saving ? null : () => setState(() => _selected.remove(role.id)),
+        onTap: _saving ? null : () => setState(() => _selected.remove(role.id)),
         customBorder: const CircleBorder(),
         child: Container(
           width: size,
@@ -500,7 +498,8 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
           child: Transform.scale(
             scale: 1.12,
             alignment: const Alignment(0, -0.35),
-            child: _portrait(role, fit: BoxFit.cover, alignment: Alignment.topCenter),
+            child: _portrait(role,
+                fit: BoxFit.cover, alignment: Alignment.topCenter),
           ),
         ),
       ),
@@ -510,14 +509,13 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: const SystemUiOverlayStyle(
-          statusBarColor: HomePalette.canvas,
+          statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.dark,
           statusBarBrightness: Brightness.light,
           systemNavigationBarColor: HomePalette.canvas,
           systemNavigationBarIconBrightness: Brightness.dark,
         ),
-        child: Scaffold(
-          backgroundColor: HomePalette.canvas,
+        child: ApricotScaffold(
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -713,8 +711,8 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
                     Padding(
                       padding: EdgeInsets.fromLTRB(16, 8 * s, 16, 14 * s),
                       child: Container(
-                        padding: EdgeInsets.fromLTRB(
-                            14 * s, 9 * s, 9 * s, 9 * s),
+                        padding:
+                            EdgeInsets.fromLTRB(14 * s, 9 * s, 9 * s, 9 * s),
                         decoration: BoxDecoration(
                           color: HomePalette.action,
                           borderRadius: BorderRadius.circular(34),
@@ -731,9 +729,10 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
                             if (pickedRoles.isNotEmpty) ...[
                               SizedBox(
                                 height: 34 * s,
-                                width:
-                                    (34 + (pickedRoles.length.clamp(1, 3) - 1) * 20) *
-                                        s,
+                                width: (34 +
+                                        (pickedRoles.length.clamp(1, 3) - 1) *
+                                            20) *
+                                    s,
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
@@ -780,9 +779,8 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
                             ),
                             SizedBox(width: 8 * s),
                             FilledButton(
-                              onPressed: _selected.isEmpty || _saving
-                                  ? null
-                                  : _submit,
+                              onPressed:
+                                  _selected.isEmpty || _saving ? null : _submit,
                               style: FilledButton.styleFrom(
                                 backgroundColor: HomePalette.accent,
                                 foregroundColor: Colors.white,

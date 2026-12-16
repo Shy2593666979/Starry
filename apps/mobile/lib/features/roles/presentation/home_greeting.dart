@@ -1,4 +1,3 @@
-import 'package:bingo/core/theme/home_palette.dart';
 import 'package:bingo/features/roles/presentation/home_editorial_art.dart';
 import 'package:flutter/material.dart';
 
@@ -17,7 +16,7 @@ class HomeGreeting extends StatelessWidget {
     return Semantics(
       header: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(2, 6, 2, 0),
+        padding: const EdgeInsets.fromLTRB(2, 8, 2, 0),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -34,7 +33,7 @@ class HomeGreeting extends StatelessWidget {
             if (onCreateRole != null) ...[
               const SizedBox(width: 8),
               Material(
-                color: HomePalette.action,
+                color: const Color(0xFF2D231E),
                 borderRadius: BorderRadius.circular(999),
                 elevation: 0,
                 child: InkWell(
@@ -42,16 +41,16 @@ class HomeGreeting extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                   child: const Padding(
                     padding:
-                        EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        EdgeInsets.symmetric(horizontal: 15, vertical: 8.5),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.add_rounded, size: 16, color: Colors.white),
-                        SizedBox(width: 3),
+                        SizedBox(width: 4),
                         Text(
                           '创建搭子',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),

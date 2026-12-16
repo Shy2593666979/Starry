@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -31,11 +32,9 @@ class BingoSection extends StatelessWidget {
             ],
             const SizedBox(height: 12),
           ],
-          Material(
-            color: BingoPalette.softSurface,
-            borderRadius: BorderRadius.circular(16),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(padding: padding, child: child),
+          ApricotPanel(
+            padding: padding,
+            child: child,
           ),
         ],
       );
@@ -47,19 +46,7 @@ class BingoActionBar extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: BingoPalette.line)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            child: child,
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => ApricotFooter(child: child);
 }
 
 class BingoEmptyState extends StatelessWidget {
@@ -84,7 +71,7 @@ class BingoEmptyState extends StatelessWidget {
                 width: 64,
                 height: 64,
                 decoration: const BoxDecoration(
-                    color: BingoPalette.softSurface, shape: BoxShape.circle),
+                    color: ApricotScaffold.paper, shape: BoxShape.circle),
                 child: Icon(icon, size: 28, color: BingoPalette.muted),
               ),
               const SizedBox(height: 18),

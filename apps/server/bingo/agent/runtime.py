@@ -25,7 +25,7 @@ from bingo.services.logging import log_event
 from bingo.tools import ToolRegistry
 from bingo.tools.base import ToolContext
 from bingo.utils.assistant_text import AssistantTextCleaner, clean_assistant_text
-from bingo.utils.reply_images import ReplyImageReferences
+from bingo.utils.reply_images import PLACE_REPLY_GUIDANCE, ReplyImageReferences
 from bingo.utils.segments import split_complete_segments
 
 MAX_TOOL_TURNS = 8
@@ -370,13 +370,21 @@ class AgentRuntime:
                     )
                     yield {"type": "interrupted", "run_id": run_handle.run_id}
                     raise
+                if call.name in {"route_planning", "nearby_search"}:
+                    await repository.commit()
                 if result.client_event:
                     yield result.client_event
                 tool_content = (
                     image_references.register(result.content)
                     if call.name == "web_search"
+                    else image_references.register_places(result.content)
+                    if call.name == "nearby_search"
+                    else image_references.register_route(result.content)
+                    if call.name == "route_planning"
                     else result.content
                 )
+                if call.name == "nearby_search" and image_references.has_places:
+                    history.insert(1, ModelMessage(role="system", content=PLACE_REPLY_GUIDANCE))
                 history.append(
                     ModelMessage(
                         role="tool",

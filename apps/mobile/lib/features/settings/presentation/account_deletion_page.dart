@@ -1,11 +1,8 @@
-import 'package:bingo/core/design/bingo_page.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/core/design/bingo_icon.dart';
-import 'package:flutter/material.dart';
-
 import 'package:bingo/features/settings/presentation/account_deletion_icon.dart';
+import 'package:flutter/material.dart';
 
 class AccountDeletionPage extends StatefulWidget {
   const AccountDeletionPage(
@@ -67,103 +64,75 @@ class _AccountDeletionPageState extends State<AccountDeletionPage> {
   @override
   Widget build(BuildContext context) => PopScope(
       canPop: !_deleting,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFFBFDFB),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFFFBFDFB),
-          surfaceTintColor: Colors.transparent,
-          centerTitle: true,
-          title: const Text('注销账号', style: TextStyle(fontSize: 18)),
-        ),
-        body: ListView(padding: const EdgeInsets.all(24), children: [
-          Center(
-              child: Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-                color: const Color(0xFFF8ECE8),
-                borderRadius: BorderRadius.circular(24)),
-            child: const Center(child: AccountDeletionIcon(size: 34)),
-          )),
-          const SizedBox(height: 22),
-          const Text('准备和 Bingo 告别吗？',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 12),
-          const Text('这不是退出登录。注销处理完成后，原账号与相关内容将无法继续使用或恢复。',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 14, height: 1.8, color: BingoPalette.muted)),
-          const SizedBox(height: 24),
-          for (final impact in _impacts)
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(17),
-              decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: BingoPalette.softSurface),
-                  borderRadius: BorderRadius.circular(16)),
-              child:
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (impact.$1 == Icons.chat_bubble_outline_rounded)
-                  const BingoIcon(BingoSymbol.chat,
-                      size: 22, color: BingoPalette.muted)
-                else
-                  Icon(impact.$1, size: 22, color: BingoPalette.muted),
-                const SizedBox(width: 13),
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text(impact.$2,
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 7),
-                      Text(impact.$3,
-                          style: const TextStyle(
-                              fontSize: 13,
-                              height: 1.8,
-                              color: BingoPalette.muted)),
-                    ])),
-              ]),
-            ),
-          const SizedBox(height: 8),
-          const Text('确认后将直接注销当前登录的账号，此操作无法撤销。',
-              style: TextStyle(
-                  fontSize: 13, height: 1.8, color: BingoPalette.muted)),
-          if (_error != null)
-            Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(_error!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error))),
-          CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _acknowledged,
-              onChanged: _deleting
-                  ? null
-                  : (value) => setState(() => _acknowledged = value ?? false),
-              title: const Text('我已了解注销后的影响', style: TextStyle(fontSize: 13))),
-        ]),
-        bottomNavigationBar: BingoActionBar(
+      child: ApricotScaffold(
+        appBar: AppBar(title: const Text('注销账号'), centerTitle: true),
+        body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            children: [
+              ApricotPanel(
+                  featured: true,
+                  padding: const EdgeInsets.symmetric(
+                      vertical: 21, horizontal: 16),
+                  child: Column(children: [
+                    Container(
+                        width: 60,
+                        height: 60,
+                        decoration: const BoxDecoration(
+                            color: ApricotScaffold.softApricot,
+                            shape: BoxShape.circle),
+                        child: const Center(child: AccountDeletionIcon(size: 28))),
+                    const SizedBox(height: 12),
+                    const Text('确定要注销吗？', style: ApricotScaffold.h1Style),
+                    const SizedBox(height: 6),
+                    const Text('这不是退出登录。注销处理完成后，原账号与相关内容将无法恢复。',
+                        textAlign: TextAlign.center,
+                        style: ApricotScaffold.smallStyle),
+                  ])),
+              const SizedBox(height: 12),
+              ApricotPanel(
+                  child: Column(children: [
+                for (var i = 0; i < _impacts.length; i++)
+                  ApricotRow(
+                      title: _impacts[i].$2,
+                      subtitle: _impacts[i].$3,
+                      leading: ApricotCircleIcon(_impacts[i].$1),
+                      showChevron: false,
+                      showDivider: i < _impacts.length - 1),
+              ])),
+              const SizedBox(height: 12),
+              if (_error != null)
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(_error!,
+                        style: const TextStyle(color: ApricotScaffold.danger))),
+              CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  activeColor: ApricotScaffold.accent,
+                  value: _acknowledged,
+                  onChanged: _deleting
+                      ? null
+                      : (value) =>
+                          setState(() => _acknowledged = value ?? false),
+                  title: const Text('我已了解注销后的影响',
+                      style: ApricotScaffold.smallStyle)),
+            ]),
+        bottomNavigationBar: ApricotFooter(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(
               width: double.infinity,
               child: FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFF0D9D3),
-                      foregroundColor: const Color(0xFFA6645C),
-                      padding: const EdgeInsets.symmetric(vertical: 15)),
                   onPressed: _acknowledged && !_deleting ? _delete : null,
                   child: _deleting
                       ? const SizedBox.square(
                           dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2))
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
                       : const Text('注销账号'))),
+          const SizedBox(height: 4),
           TextButton(
               onPressed: _deleting ? null : () => Navigator.of(context).pop(),
-              child: const Text('保留账号，返回')),
+              child: const Text('保留账号，返回', style: ApricotScaffold.smallStyle)),
         ])),
       ));
 }

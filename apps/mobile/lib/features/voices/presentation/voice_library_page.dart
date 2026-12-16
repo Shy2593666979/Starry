@@ -1,7 +1,6 @@
-import 'package:bingo/core/design/bingo_page.dart';
-import 'package:bingo/core/theme/app_theme.dart';
 import 'dart:async';
-import 'package:bingo/core/design/companion_launch_ui.dart';
+
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
@@ -40,6 +39,7 @@ class _VoiceLibraryPageState extends State<VoiceLibraryPage>
   int _tab = 0, _generation = 0;
   bool _applying = false;
   Timer? _refresh;
+
   @override
   void initState() {
     super.initState();
@@ -106,13 +106,16 @@ class _VoiceLibraryPageState extends State<VoiceLibraryPage>
       : scope == 'community'
           ? 2
           : 0;
+
   List<VoiceOption> get _visible => (_voices ?? [])
       .where((voice) =>
           _scopeIndex(voice.scope) == _tab &&
           (_gender == null || voice.gender == _gender))
       .toList();
+
   VoiceOption? get _chosen =>
       (_voices ?? []).where((voice) => voice.id == _selected).firstOrNull;
+
   Future<void> _preview(VoiceOption voice) async {
     final generation = ++_generation;
     final stop = _playing == voice.id;
@@ -217,29 +220,40 @@ class _VoiceLibraryPageState extends State<VoiceLibraryPage>
       final roleId = await showModalBottomSheet<String>(
           context: context,
           showDragHandle: true,
-          backgroundColor: Colors.white,
+          backgroundColor: ApricotScaffold.canvas,
           isScrollControlled: true,
           builder: (sheet) => SafeArea(
               child: SizedBox(
                   height: MediaQuery.sizeOf(sheet).height * .6,
                   child: Column(children: [
-                    Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text('给哪位搭子使用？',
-                            style: CompanionLaunch.text(18,
-                                weight: FontWeight.w500))),
+                    const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('给哪位搭子使用？', style: ApricotScaffold.h2Style)),
                     Expanded(
-                        child: ListView(children: [
-                      for (final role in choices)
-                        ListTile(
-                            leading: AssistantAvatar(role: role.name, size: 42),
-                            title: Text(role.displayName),
-                            subtitle: Text(role.voiceName ?? '尚未选择音色'),
-                            trailing: role.voiceId == voice.id
-                                ? const Icon(Icons.check_rounded)
-                                : null,
-                            onTap: () => Navigator.pop(sheet, role.id)),
-                    ])),
+                        child: ListView(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            children: [
+                          ApricotPanel(
+                              child: Column(children: [
+                            for (var i = 0; i < choices.length; i++)
+                              ApricotRow(
+                                  title: choices[i].displayName,
+                                  subtitle: choices[i].voiceName ?? '尚未选择音色',
+                                  leading: AssistantAvatar(
+                                      role: choices[i].name,
+                                      size: 42,
+                                      cornerRadius: 21),
+                                  trailing: choices[i].voiceId == voice.id
+                                      ? const Icon(Icons.check_rounded,
+                                          size: 18,
+                                          color: ApricotScaffold.accent)
+                                      : null,
+                                  showChevron: false,
+                                  showDivider: i < choices.length - 1,
+                                  onTap: () =>
+                                      Navigator.pop(sheet, choices[i].id)),
+                          ])),
+                        ])),
                   ]))));
       if (roleId == null || !mounted) return;
       await widget.gateway.assignRoleVoice(roleId, voice.id);
@@ -255,210 +269,235 @@ class _VoiceLibraryPageState extends State<VoiceLibraryPage>
     }
   }
 
-  Widget _tile(VoiceOption voice) => Padding(
-      key: ValueKey('voice-asset-${voice.id}'),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: Material(
-          color: BingoPalette.voiceSurface,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-              onTap: voice.ready
-                  ? () => setState(() => _selected = voice.id)
-                  : voice.editable
-                      ? () => _edit(voice)
-                      : null,
-              child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(children: [
-                    Semantics(
-                        label: '试听${voice.name}',
-                        button: true,
-                        child: GestureDetector(
-                            onTap:
-                                voice.hasAudio ? () => _preview(voice) : null,
-                            child: VoiceCover(
-                                id: voice.id,
-                                showPlay: voice.hasAudio,
-                                playing: _playing == voice.id))),
-                    const SizedBox(width: 14),
-                    Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          Text(voice.name,
-                              style: CompanionLaunch.text(16,
-                                  weight: FontWeight.w600)),
-                          const SizedBox(height: 7),
-                          Text(voice.statusLabel,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: CompanionLaunch.text(13,
-                                  color: const Color(0xFF666666))),
-                        ])),
-                    const SizedBox(width: 10),
-                    Icon(
-                        _selected == voice.id
-                            ? Icons.radio_button_checked_rounded
-                            : Icons.radio_button_unchecked_rounded,
-                        color: _selected == voice.id
-                            ? CompanionLaunch.primary
-                            : const Color(0xFFAAAAAA),
-                        size: 22),
-                    if (voice.editable)
-                      PopupMenuButton<String>(
-                          tooltip: '管理${voice.name}',
-                          onSelected: (action) =>
-                              action == 'edit' ? _edit(voice) : _delete(voice),
-                          itemBuilder: (_) => [
-                                const PopupMenuItem(
-                                    value: 'edit', child: Text('编辑音色')),
-                                const PopupMenuItem(
-                                    value: 'delete', child: Text('删除音色'))
-                              ]),
-                  ])))));
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-            title: Text(widget.picking ? '选择音色' : '我的音色'), centerTitle: true),
-        body: RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 24),
-                children: [
-                  Container(
-                      margin: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-                      constraints: const BoxConstraints(minHeight: 84),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 18),
-                      decoration: BoxDecoration(
-                          color: BingoPalette.blush,
-                          borderRadius: BorderRadius.circular(16)),
-                      child: Row(children: [
-                        const Icon(Icons.graphic_eq_rounded,
-                            size: 26, color: BingoPalette.primary),
-                        const SizedBox(width: 16),
-                        Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              Text(
-                                  '我的音色 ${(_voices ?? []).where((v) => v.scope == 'private').length} 个',
-                                  style: CompanionLaunch.text(15,
-                                      weight: FontWeight.w600)),
-                              const SizedBox(height: 8),
-                              Text('为搭子添加专属声音',
-                                  style: CompanionLaunch.text(14,
-                                      color: const Color(0xFF666666))),
-                            ])),
-                        const SizedBox(width: 6),
-                        TextButton(
-                            onPressed: _edit,
-                            child: const Text('录制',
-                                style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600))),
-                      ])),
-                  CompanionLaunchTabs(
-                      tabs: [
-                        (value: 0, label: '我的音色'),
-                        (value: 1, label: '系统音色'),
-                        (value: 2, label: '社区音色'),
-                      ],
-                      selected: _tab,
-                      onSelected: (tab) => setState(() {
-                            _tab = tab;
-                            _gender = null;
-                          })),
-                  if (_tab == 0)
-                    Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
-                        child: OutlinedButton.icon(
-                            key: const ValueKey('create-voice'),
-                            onPressed: _edit,
-                            style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(double.infinity, 48),
-                                side:
-                                    const BorderSide(color: Color(0xFFF0F0F0)),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(20))),
-                            icon: const Icon(Icons.add_rounded),
-                            label: const Text('创建新音色',
-                                style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600)))),
-                  if (_tab != 0)
-                    Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 2),
-                        child: Wrap(spacing: 8, runSpacing: 8, children: [
-                          for (final item in [
-                            (null, '全部'),
-                            ('male', '男声'),
-                            ('female', '女声')
-                          ])
-                            ChoiceChip(
-                                label: Text(item.$2),
-                                backgroundColor: BingoPalette.softSurface,
-                                selectedColor: const Color(0xFFF7ECE7),
-                                labelStyle: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: BingoPalette.ink),
-                                side: const BorderSide(
-                                    color: BingoPalette.accentBorder),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8)),
-                                selected: _gender == item.$1,
-                                onSelected: (_) =>
-                                    setState(() => _gender = item.$1)),
-                        ])),
-                  if (_error != null)
-                    Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(children: [
-                          Text(_error!,
-                              style: const TextStyle(color: Colors.red)),
-                          TextButton(
-                              onPressed: _load, child: const Text('重新加载'))
-                        ])),
-                  if (_voices == null && _error == null)
-                    const Padding(
-                        padding: EdgeInsets.all(30),
-                        child: Center(child: CircularProgressIndicator())),
-                  if (_voices != null && _visible.isEmpty)
-                    Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: Text(_tab == 0 ? '创建一个属于自己的声音吧。' : '暂无符合条件的音色。',
-                            style: CompanionLaunch.text(14,
-                                color: CompanionLaunch.muted))),
-                  for (final voice in _visible) _tile(voice),
-                ])),
-        bottomNavigationBar: BingoActionBar(
+  Widget _playBadge(VoiceOption voice) => Semantics(
+      label: '试听${voice.name}',
+      button: true,
+      child: GestureDetector(
+          onTap: voice.hasAudio ? () => _preview(voice) : null,
+          child: ClipOval(
+              child: VoiceCover(
+                  id: voice.id,
+                  size: 36,
+                  showPlay: voice.hasAudio,
+                  playing: _playing == voice.id))));
+
+  Widget _featuredHero(VoiceOption voice) {
+    final selected = _selected == voice.id;
+    return ApricotPanel(
+        key: ValueKey('voice-asset-${voice.id}'),
+        featured: true,
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+        onTap: voice.ready
+            ? () => setState(() => _selected = voice.id)
+            : voice.editable
+                ? () => _edit(voice)
+                : null,
+        child: Column(children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Flexible(
+                child: Text(voice.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ApricotScaffold.h2Style)),
+            if (selected) ...[
+              const SizedBox(width: 6),
+              const Icon(Icons.check_rounded,
+                  size: 18, color: ApricotScaffold.accent),
+            ],
+            if (voice.editable)
+              PopupMenuButton<String>(
+                  tooltip: '管理${voice.name}',
+                  padding: EdgeInsets.zero,
+                  iconSize: 18,
+                  onSelected: (action) =>
+                      action == 'edit' ? _edit(voice) : _delete(voice),
+                  itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('编辑音色')),
+                        PopupMenuItem(value: 'delete', child: Text('删除音色'))
+                      ]),
+          ]),
+          const SizedBox(height: 12),
+          Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: ApricotScaffold.playerBg,
+                  borderRadius: BorderRadius.circular(18)),
+              child: Row(children: [
+                _playBadge(voice),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: voice.hasAudio
+                        ? GestureDetector(
+                            onTap: () => _preview(voice),
+                            child: const ApricotWaveform(barCount: 28))
+                        : Text(voice.statusLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ApricotScaffold.smallStyle)),
+                const SizedBox(width: 10),
+                Text(voice.hasAudio ? '0:12' : '',
+                    style: ApricotScaffold.smallStyle),
+              ])),
+        ]));
+  }
+
+  Widget _voiceRow(VoiceOption voice, {required bool showDivider}) {
+    final selected = _selected == voice.id;
+    return InkWell(
+        key: ValueKey('voice-asset-${voice.id}'),
+        onTap: voice.ready
+            ? () => setState(() => _selected = voice.id)
+            : voice.editable
+                ? () => _edit(voice)
+                : null,
+        child: Container(
+            constraints: const BoxConstraints(minHeight: 62),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: showDivider
+                ? const BoxDecoration(
+                    border:
+                        Border(bottom: BorderSide(color: ApricotScaffold.line)))
+                : null,
             child: Row(children: [
-          Expanded(
-              child: Text(_chosen?.name ?? '选择一个喜欢的声音',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: CompanionLaunch.text(14,
-                      color: const Color(0xFF737373)))),
-          const SizedBox(width: 12),
-          FilledButton(
-              style: FilledButton.styleFrom(
-                  minimumSize: const Size(116, 48),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                  disabledBackgroundColor: const Color(0xFFE5E5E5),
-                  disabledForegroundColor: const Color(0xFF999999),
-                  textStyle: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w600)),
-              onPressed: _chosen?.ready == true && !_applying ? _apply : null,
-              child: Text(_applying
-                  ? '正在设置…'
-                  : widget.picking
-                      ? '使用此音色'
-                      : '给搭子使用')),
-        ])),
-      );
+              _playBadge(voice),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                    Text(voice.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ApricotScaffold.rowTitleStyle),
+                    const SizedBox(height: 6),
+                    if (voice.hasAudio)
+                      GestureDetector(
+                          onTap: () => _preview(voice),
+                          child: const ApricotWaveform(
+                              barCount: 22, height: 22))
+                    else
+                      Text(voice.statusLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ApricotScaffold.smallStyle),
+                  ])),
+              const SizedBox(width: 8),
+              ApricotRadioIndicator(selected: selected, checkmark: true),
+              if (voice.editable)
+                PopupMenuButton<String>(
+                    tooltip: '管理${voice.name}',
+                    padding: EdgeInsets.zero,
+                    iconSize: 18,
+                    onSelected: (action) =>
+                        action == 'edit' ? _edit(voice) : _delete(voice),
+                    itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'edit', child: Text('编辑音色')),
+                          PopupMenuItem(value: 'delete', child: Text('删除音色'))
+                        ]),
+            ])));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _visible;
+    return ApricotScaffold(
+      appBar: AppBar(
+          title: Text(widget.picking ? '选择音色' : '我的音色'),
+          centerTitle: true,
+          actions: [
+            TextButton(
+                key: const ValueKey('create-voice'),
+                onPressed: _edit,
+                child: const Text('录制'))
+          ]),
+      body: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+              children: [
+                ApricotTabs(
+                    padding: EdgeInsets.zero,
+                    tabs: const [
+                      (value: 0, label: '我的音色'),
+                      (value: 1, label: '系统音色'),
+                      (value: 2, label: '社区音色'),
+                    ],
+                    selected: _tab,
+                    onSelected: (tab) => setState(() {
+                          _tab = tab;
+                          _gender = null;
+                        })),
+                if (_tab != 0) ...[
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 9, runSpacing: 9, children: [
+                    for (final item in [
+                      (null, '全部'),
+                      ('male', '男声'),
+                      ('female', '女声')
+                    ])
+                      ApricotChip(
+                          label: item.$2,
+                          selected: _gender == item.$1,
+                          onTap: () => setState(() => _gender = item.$1)),
+                  ]),
+                ],
+                if (_error != null)
+                  Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(children: [
+                        Text(_error!,
+                            style:
+                                const TextStyle(color: ApricotScaffold.danger)),
+                        TextButton(onPressed: _load, child: const Text('重新加载'))
+                      ])),
+                if (_voices == null && _error == null)
+                  const Padding(
+                      padding: EdgeInsets.all(30),
+                      child: Center(child: CircularProgressIndicator())),
+                if (_voices != null && visible.isEmpty)
+                  Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
+                      child: Center(
+                          child: Text(
+                              _tab == 0 ? '创建一个属于自己的声音吧。' : '暂无符合条件的音色。',
+                              style: ApricotScaffold.smallStyle))),
+                if (visible.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _featuredHero(visible.first),
+                  if (visible.length > 1) ...[
+                    const SizedBox(height: 12),
+                    ApricotPanel(
+                        child: Column(children: [
+                      for (var i = 1; i < visible.length; i++)
+                        _voiceRow(visible[i],
+                            showDivider: i < visible.length - 1),
+                    ])),
+                  ],
+                ],
+                if (_tab == 0) ...[
+                  const SizedBox(height: 12),
+                  ApricotPanel(
+                      child: ApricotRow(
+                          title: '创建新音色',
+                          leading: const ApricotCircleIcon(Icons.add_rounded,
+                              size: 36, iconSize: 18),
+                          showDivider: false,
+                          onTap: _edit)),
+                ],
+              ])),
+      bottomNavigationBar: ApricotFooter(
+          child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                  onPressed:
+                      _chosen?.ready == true && !_applying ? _apply : null,
+                  child: Text(_applying
+                      ? '正在设置…'
+                      : widget.picking
+                          ? '使用此音色'
+                          : '给搭子使用')))),
+    );
+  }
 }

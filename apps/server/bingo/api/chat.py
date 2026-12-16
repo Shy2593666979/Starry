@@ -32,6 +32,11 @@ async def get_chat_image(
     return FileResponse(path, media_type=mime)
 
 
+@router.get("/chat/voice-clips/{clip_id}")
+async def voice_clip(clip_id: str, session: SessionDependency, user: CurrentUserDependency):
+    return await chat_service.get_voice_clip(clip_id, session, user)
+
+
 @router.post("/chat/stream")
 async def stream_chat(
     payload: ChatRequest, request: Request, user: CurrentUserDependency

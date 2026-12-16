@@ -18,7 +18,6 @@ import 'package:bingo/features/community/presentation/favorites_page.dart';
 import 'package:bingo/features/community/presentation/community_detail_page.dart';
 import 'package:bingo/features/community/presentation/publish_companion_page.dart';
 import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/group_chat/presentation/create_center_page.dart';
 import 'package:bingo/features/settings/presentation/reference_my_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -42,13 +41,14 @@ const _role = RoleOption(
 CommunityShare _share(
         {String id = 'share-one',
         String name = '星野',
+        String author = '小林',
         String? installed,
         bool mine = false}) =>
     CommunityShare(
         id: id,
         name: name,
         introduction: '一起看星星，聊聊今天的小事。',
-        authorName: '小林',
+        authorName: author,
         createdAt: DateTime(2026, 10, 29),
         avatarAsset: 'boyfriend.png',
         installedRoleId: installed,
@@ -64,9 +64,10 @@ class _OrderingGateway extends _Gateway {
           String sort = 'latest',
           int offset = 0}) async =>
       CommunityPageResult([
-        _share(id: 'old', name: '已添加', installed: 'old-role'),
+        _share(
+            id: 'old', name: '已添加', installed: 'old-role', author: 'Bingo 官方'),
         _share(),
-        _share(id: 'second', name: '未添加'),
+        _share(id: 'second', name: '未添加', author: 'Bingo 社区'),
       ], null);
 }
 
@@ -337,6 +338,8 @@ void main() {
       onOpenCopy: (_) async {},
     ))));
     await tester.pumpAndSettle();
+    expect(find.textContaining('@Bingo'), findsNothing);
+    expect(find.textContaining('@小林'), findsOneWidget);
     CommunityScene scene() =>
         tester.widget<CommunityScene>(find.byType(CommunityScene));
     expect(
@@ -390,15 +393,15 @@ void main() {
                   onPartners: () {}))));
       await tester.pumpAndSettle();
       expect(find.text('我的搭子'), findsOneWidget);
-      expect(find.text('我的内容'), findsOneWidget);
-      await tester.tap(find.text('我的AI陪伴空间'));
+      expect(find.text('我的音色'), findsNothing);
+      await tester.tap(find.text('小林'));
       await tester.pumpAndSettle();
       expect(profileEdits, 1);
       await tester.tap(find.text('我的群聊'));
       expect(groupOpens, 1);
       expect(find.text('我的收藏'), findsOneWidget);
       await tester.ensureVisible(find.text('外观设置'));
-      expect(find.text('应用设置'), findsOneWidget);
+      expect(find.text('设置'), findsOneWidget);
       expect(find.text('属于你的陪伴空间'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -463,14 +466,13 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     expect(find.widgetWithText(TextField, '搜索搭子'), findsOneWidget);
     expect(find.byTooltip('分享搭子'), findsOneWidget);
-    expect(find.byTooltip('我的社区'), findsOneWidget);
     expect(find.text('最新'), findsOneWidget);
     expect(find.text('最热'), findsOneWidget);
     expect(find.text('群聊模板'), findsNothing);
     expect(find.text('加入群聊'), findsNothing);
     expect(find.text('一起看星星，聊聊今天的小事。'), findsWidgets);
     expect(find.textContaining('@小林'), findsWidgets);
-    await tester.tap(find.byTooltip('我的社区'));
+    await tester.longPress(find.byTooltip('分享搭子'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('我的收藏'));
     await tester.pumpAndSettle();
@@ -507,7 +509,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('搜索聊天'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextField, '搜索搭子或聊天记录'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '搜索聊天内容、搭子或群聊'), findsOneWidget);
     expect(find.byTooltip('新建'), findsOneWidget);
     expect(find.text('创建'), findsNothing);
     await tester.enterText(find.byType(TextField), '旧搜索');
@@ -524,15 +526,10 @@ void main() {
     await tester.tap(find.text('社区').last);
     await tester.pumpAndSettle();
     expect(find.text('最新'), findsOneWidget);
-    expect(find.byTooltip('我的社区'), findsOneWidget);
+    expect(find.byTooltip('分享搭子'), findsOneWidget);
     expect(find.text('发现更多有趣的 AI 搭子～'), findsNothing);
     expect(find.text('发现搭子'), findsNothing);
     await tester.tap(find.text('娱乐').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('创建搭子或群聊'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CreateCenterPage), findsOneWidget);
-    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(
         tester
@@ -540,6 +537,7 @@ void main() {
             .selected,
         2);
     expect(find.byType(EntertainmentPage), findsOneWidget);
+    expect(find.text('斗地主'), findsOneWidget);
     await tester.tap(find.text('社区').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('我的').last);
@@ -579,7 +577,7 @@ void main() {
             onProfileSaved: (_) {},
             onLogout: () {})));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('和星野聊聊'));
+    await tester.tap(find.text('和我聊聊').first);
     await tester.pumpAndSettle();
     final chat = tester.state(find.byType(ChatPage));
     await tester.tap(find.byKey(const ValueKey('chat-header-title')));

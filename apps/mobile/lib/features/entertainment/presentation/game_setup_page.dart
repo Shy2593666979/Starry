@@ -1,7 +1,9 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:bingo/features/entertainment/presentation/party_decoration.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/entertainment/domain/game_setup.dart';
 import 'package:bingo/features/entertainment/presentation/game_widgets.dart';
-import 'package:bingo/features/entertainment/presentation/party_table.dart';
+
 import 'package:bingo/features/group_chat/data/group_gateway.dart';
 import 'package:flutter/material.dart';
 
@@ -31,7 +33,16 @@ class _GameSetupPageState extends State<GameSetupPage> {
   String _mood = '朋友派对';
   String? _identity;
   final _selected = <String>{};
-  int get _max => widget.game == CompanionGame.truth ? 5 : _seats - 1;
+  int get _max => switch (widget.game) {
+        CompanionGame.truth => 5,
+        CompanionGame.doudizhu => 2,
+        CompanionGame.wolf => _seats - 1,
+      };
+  PartyDecorationKind get _decorationKind => switch (widget.game) {
+        CompanionGame.truth => PartyDecorationKind.truth,
+        CompanionGame.wolf => PartyDecorationKind.wolf,
+        CompanionGame.doudizhu => PartyDecorationKind.doudizhu,
+      };
   String get _username => widget.profile.username?.trim().isNotEmpty == true
       ? widget.profile.username!
       : '我';
@@ -80,124 +91,108 @@ class _GameSetupPageState extends State<GameSetupPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: Scaffold(
-          backgroundColor: const Color(0xFFF5EDE3),
+      child: ApricotScaffold(
           appBar: AppBar(
-              backgroundColor: const Color(0xFFF5EDE3),
+              backgroundColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
               centerTitle: true,
               actions: [
                 if (_step == 0)
-                  Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                              foregroundColor: gameRose,
-                              backgroundColor: const Color(0xFFFCF7F0),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
-                              minimumSize: const Size(0, 32),
-                              side: const BorderSide(color: gameLine),
-                              shape: const StadiumBorder()),
-                          onPressed: () => setState(() => _step = 1),
-                          icon: const Icon(Icons.tune_rounded, size: 16),
-                          label: const Text('设置',
-                              style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w600))))
+                  TextButton(
+                      onPressed: () => setState(() => _step = 1),
+                      child: const Text('设置', style: ApricotScaffold.emStyle))
               ],
               leading: IconButton(
                   onPressed: _back,
                   icon: const Icon(Icons.chevron_left_rounded,
                       size: 28, color: gameInk)),
-              title: Text(widget.game.title,
+              title: Text(['邀请搭子', '选择玩法', '准备开场'][_step],
                   style: const TextStyle(
                       fontSize: 17,
                       color: gameInk,
                       fontWeight: FontWeight.w700))),
           body: Column(children: [
-            if (_step > 0)
-              Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 35, vertical: 14),
-                  child: Row(children: [
-                    for (var i = 0; i < 3; i++) ...[
-                      if (i > 0)
-                        Expanded(
-                            child: Container(
-                                height: 1,
-                                color: i <= _step ? gameRose : gameLine)),
-                      Column(children: [
-                        Container(
-                            width: 28,
-                            height: 28,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: i <= _step
-                                    ? gameRose
-                                    : const Color(0xFFF0E6ED)),
-                            child: Text('${i + 1}',
-                                style: TextStyle(
-                                    fontSize: 13,
-                                    color: i <= _step
-                                        ? Colors.white
-                                        : gameMuted))),
-                        const SizedBox(height: 6),
-                        Text(['邀请谁', '选玩法', '准备开场'][i],
-                            style: TextStyle(
-                                fontSize: 11,
-                                color: i == _step ? gameRose : gameMuted))
-                      ])
-                    ]
-                  ])),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                child: LinearProgressIndicator(
+                    value: (_step + 1) / 3,
+                    backgroundColor: ApricotScaffold.line,
+                    color: ApricotScaffold.accent,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(8))),
             Expanded(
                 child: ListView(
+                    key: ValueKey(_step),
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
-                    children: _step == 0
-                        ? _pick()
-                        : _step == 1
-                            ? _configure()
-                            : _confirm())),
-            Container(
-                decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(top: BorderSide(color: Color(0xFFF1EBF0))),
-                    boxShadow: [
-                      BoxShadow(
-                          color: Color(0x0A000000),
-                          blurRadius: 14,
-                          offset: Offset(0, -4))
-                    ]),
-                child: SafeArea(
-                    top: false,
-                    child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-                        child:
-                            Column(mainAxisSize: MainAxisSize.min, children: [
-                          if (_step == 0) _selectionSummary(),
-                          if (_draft.validationError != null)
-                            Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Text(_draft.validationError!,
-                                    style: const TextStyle(
-                                        color: gameMuted, fontSize: 12))),
-                          GameButton(
-                              _step == 0
-                                  ? '开始小聚 ›'
-                                  : _step == 2
-                                      ? '开始体验小聚'
-                                      : '下一步',
-                              onPressed: _draft.validationError != null
-                                  ? null
-                                  : () {
-                                      if (_step == 1) {
-                                        setState(() => _step++);
-                                      } else {
-                                        Navigator.pop(context, _draft);
-                                      }
-                                    }),
-                        ])))),
+                    children: [
+                  ApricotPanel(
+                      featured: true,
+                      padding: EdgeInsets.all(_step == 0 ? 9 : 14),
+                      child: _step < 2
+                          ? Row(children: [
+                              PartyDecoration(
+                                  _decorationKind,
+                                  width: _step == 0 ? 115 : 132,
+                                  height: 92),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Text(widget.game.title,
+                                        style: ApricotScaffold.h2Style),
+                                    const SizedBox(height: 4),
+                                    Text(['邀请谁', '选玩法', '准备开场'][_step],
+                                        style: ApricotScaffold.smallStyle)
+                                  ]))
+                            ])
+                          : Column(children: [
+                              PartyDecoration(
+                                  _decorationKind,
+                                  width: 132,
+                                  height: 100),
+                              const SizedBox(height: 6),
+                              Text(widget.game.title,
+                                  style: ApricotScaffold.h2Style),
+                              const SizedBox(height: 4),
+                              Text(['邀请谁', '选玩法', '准备开场'][_step],
+                                  style: ApricotScaffold.smallStyle)
+                            ])),
+                  const SizedBox(height: 14),
+                  ...(_step == 0
+                      ? _pick()
+                      : _step == 1
+                          ? _configure()
+                          : _confirm())
+                ])),
+            ApricotFooter(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              if (_step == 0) _selectionSummary(),
+              if (_draft.validationError != null)
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(_draft.validationError!,
+                        style: ApricotScaffold.smallStyle)),
+              SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                      onPressed: _draft.validationError != null
+                          ? null
+                          : () {
+                              if (_step == 1) {
+                                setState(() => _step++);
+                              } else {
+                                Navigator.pop(context, _draft);
+                              }
+                            },
+                      child: Text(_step == 0
+                          ? '开始小聚 ›'
+                          : _step == 2
+                              ? '开始体验小聚'
+                              : '下一步'))),
+            ])),
           ])));
 
   List<Widget> _pick() => [
@@ -209,49 +204,22 @@ class _GameSetupPageState extends State<GameSetupPage> {
                 color: gameInk)),
         const SizedBox(height: 4),
         Text(
-            widget.game == CompanionGame.truth
-                ? '选 2～5 位搭子，开启轻松有趣的真心话小聚'
-                : '选好人数板子和搭子，马上开启一局推理',
-            style: const TextStyle(
-                fontSize: 13, height: 1.45, color: gameMuted)),
+            switch (widget.game) {
+              CompanionGame.truth => '选 2～5 位搭子，开启轻松有趣的真心话小聚',
+              CompanionGame.doudizhu => '选 2 位搭子，每人 17 张牌，先叫地主再抢地主',
+              CompanionGame.wolf => '选好人数板子和搭子，马上开启一局推理',
+            },
+            style:
+                const TextStyle(fontSize: 13, height: 1.45, color: gameMuted)),
         const SizedBox(height: 16),
-        Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-                color: const Color(0xFFF1ECF0),
-                borderRadius: BorderRadius.circular(14)),
-            child: Row(children: [
-              for (final from in [true, false])
-                Expanded(
-                    child: GestureDetector(
-                        onTap: () => _selectSource(from),
-                        child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            decoration: BoxDecoration(
-                                color: _fromGroup == from
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(11),
-                                boxShadow: _fromGroup == from
-                                    ? const [
-                                        BoxShadow(
-                                            color: Color(0x12000000),
-                                            blurRadius: 6,
-                                            offset: Offset(0, 2))
-                                      ]
-                                    : null),
-                            child: Text(from ? '已有群聊' : '我的搭子',
-                                style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: _fromGroup == from
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: _fromGroup == from
-                                        ? gameInk
-                                        : gameMuted)))))
-            ])),
+        ApricotTabs(
+            padding: EdgeInsets.zero,
+            tabs: const [
+              (value: 0, label: '我的搭子'),
+              (value: 1, label: '已有群聊'),
+            ],
+            selected: _fromGroup ? 1 : 0,
+            onSelected: (v) => _selectSource(v == 1)),
         const SizedBox(height: 14),
         if (widget.game == CompanionGame.wolf) ...[
           _seatChoices(),
@@ -333,8 +301,7 @@ class _GameSetupPageState extends State<GameSetupPage> {
               label: const Text('先创建我的搭子')),
         LayoutBuilder(builder: (context, constraints) {
           final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
-          final columns =
-              (constraints.maxWidth < 300 || largeText) ? 2 : 3;
+          final columns = (constraints.maxWidth < 300 || largeText) ? 2 : 3;
           const gap = 10.0;
           final itemWidth =
               (constraints.maxWidth - gap * (columns - 1)) / columns;
@@ -381,8 +348,7 @@ class _GameSetupPageState extends State<GameSetupPage> {
                                                       ? gameRose.withValues(
                                                           alpha: .12)
                                                       : const Color(0x07000000),
-                                                  blurRadius:
-                                                      selected ? 10 : 8,
+                                                  blurRadius: selected ? 10 : 8,
                                                   offset: const Offset(0, 3))
                                             ]),
                                         child: Column(children: [
@@ -565,9 +531,29 @@ class _GameSetupPageState extends State<GameSetupPage> {
 
   List<Widget> _configure() => [
         GameSectionTitle(
-            widget.game == CompanionGame.truth ? '选好玩法，就出发。' : '今晚，谁藏着秘密？',
+            switch (widget.game) {
+              CompanionGame.truth => '选好玩法，就出发。',
+              CompanionGame.doudizhu => '凑齐三人，这就发牌。',
+              CompanionGame.wolf => '今晚，谁藏着秘密？',
+            },
             subtitle: '玩法固定，聊天自由。每位搭子都是独立的参与者。'),
-        if (widget.game == CompanionGame.truth) ...[
+        if (widget.game == CompanionGame.doudizhu) ...[
+          GameSurface(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                const Text('经典三人斗地主',
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: gameInk)),
+                const SizedBox(height: 8),
+                const Text(
+                    '每人 17 张牌，你先叫地主。有人叫后，其余玩家依次决定是否抢地主。有人抢时，首叫者可再抢一次。无人叫则重新发牌。地主拿到 3 张底牌后先出牌。支持单张、对子、三带、顺子、连对、飞机、四带二、炸弹与王炸，炸弹/王炸倍数翻倍。',
+                    style: TextStyle(
+                        fontSize: 12.5, height: 1.75, color: gameMuted)),
+              ])),
+        ] else if (widget.game == CompanionGame.truth) ...[
           const Text('游戏轮次',
               style: TextStyle(
                   fontSize: 16, fontWeight: FontWeight.w600, color: gameInk)),
@@ -673,44 +659,35 @@ class _GameSetupPageState extends State<GameSetupPage> {
       ];
 
   List<Widget> _confirm() => [
-        const GameSectionTitle('位置留好了，准备开场。', subtitle: '你只管参与，主持人会带着大家聊下去。'),
-        GameSurface(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(
-                widget.game == CompanionGame.truth
-                    ? Icons.favorite_rounded
-                    : Icons.nights_stay_rounded,
-                color: gameRose,
-                size: 24),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(widget.game.title,
-                    style: const TextStyle(
-                        fontSize: 18,
-                        color: gameInk,
-                        fontWeight: FontWeight.w600)))
-          ]),
-          const SizedBox(height: 8),
-          Text(
-              widget.game == CompanionGame.truth
-                  ? '$_mood · $_rounds 轮'
-                  : '$_seats 人局 · 随机身份',
-              style: const TextStyle(color: gameMuted, fontSize: 12)),
-          const SizedBox(height: 16),
-          PartyTable(
-              caption: '这场，一起玩',
-              people: _chosen,
-              username: _username,
-              userAvatarData: widget.profile.userAvatarData),
-          const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Divider(color: gameLine)),
-          _detail('游戏群聊', _draft.roomName),
-          _detail('参与人数', '你和 ${_chosen.length} 位搭子'),
-          _detail('预计时长', widget.game.duration),
-        ])),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('参与成员',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+          TextButton(
+              onPressed: () => setState(() => _step = 0),
+              child: const Text('更换'))
+        ]),
+        ApricotPanel(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            child: GameRoster(
+                people: _chosen,
+                username: _username,
+                userAvatarData: widget.profile.userAvatarData)),
+        const SizedBox(height: 12),
+        ApricotPanel(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Column(children: [
+              _detail(
+                  '玩法',
+                  switch (widget.game) {
+                    CompanionGame.truth => '$_mood · $_rounds 轮',
+                    CompanionGame.doudizhu =>
+                      '叫抢地主 · 3 人局',
+                    CompanionGame.wolf => '$_seats 人局',
+                  }),
+              _detail('房间名称', _draft.roomName),
+              _detail('参与人数', '你和 ${_chosen.length} 位搭子'),
+              _detail('预计时长', widget.game.duration),
+            ])),
         const SizedBox(height: 17),
         const ExpansionTile(
             tilePadding: EdgeInsets.symmetric(horizontal: 4),

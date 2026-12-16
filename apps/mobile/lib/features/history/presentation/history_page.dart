@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/core/design/bingo_icon.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
@@ -24,6 +25,7 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
+  String _query = '';
   late Future<List<_ConversationEntry>> _conversations;
 
   @override
@@ -96,7 +98,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return ApricotScaffold(
       appBar: AppBar(
         title: const Text('会话记录'),
         actions: [
@@ -108,62 +110,81 @@ class _HistoryPageState extends State<HistoryPage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          _refresh();
-          await _conversations;
-        },
-        child: FutureBuilder<List<_ConversationEntry>>(
-          future: _conversations,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return _HistoryState(
-                icon: Icons.storage_outlined,
-                title: '无法读取本地记录',
-                subtitle: '请稍后重试',
-                onRetry: _refresh,
-              );
-            }
-            final conversations = snapshot.data ?? const [];
-            if (conversations.isEmpty) {
-              return const _HistoryState(
-                icon: Icons.forum_outlined,
-                title: '暂无会话',
-                subtitle: '开始对话后，记录会保存在手机中',
-              );
-            }
-            return ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              itemCount: conversations.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final item = conversations[index];
-                return ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                  leading: AvatarFrame(
-                    size: 40,
-                    child: Center(
-                        child: Text(item.title.characters.first.toUpperCase())),
-                  ),
-                  title: Text(
-                    item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(_formatDate(item.updatedAt)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _openConversation(item),
-                );
-              },
-            );
+      body: Column(children: [
+        Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: TextField(
+                onChanged: (value) =>
+                    setState(() => _query = value.trim().toLowerCase()),
+                decoration: const InputDecoration(
+                    hintText: '搜索最近的聊天',
+                    prefixIcon: Icon(Icons.search_rounded)))),
+        Expanded(
+            child: RefreshIndicator(
+          onRefresh: () async {
+            _refresh();
+            await _conversations;
           },
-        ),
-      ),
+          child: FutureBuilder<List<_ConversationEntry>>(
+            future: _conversations,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return _HistoryState(
+                  icon: Icons.storage_outlined,
+                  title: '无法读取本地记录',
+                  subtitle: '请稍后重试',
+                  onRetry: _refresh,
+                );
+              }
+              final conversations = (snapshot.data ??
+                      const <_ConversationEntry>[])
+                  .where((item) => item.title.toLowerCase().contains(_query))
+                  .toList();
+              if (conversations.isEmpty && _query.isNotEmpty) {
+                return const Center(child: Text('没有找到相关会话'));
+              }
+              if (conversations.isEmpty) {
+                return const _HistoryState(
+                  icon: Icons.forum_outlined,
+                  title: '暂无会话',
+                  subtitle: '开始对话后，记录会保存在手机中',
+                );
+              }
+              return ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                itemCount: conversations.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final item = conversations[index];
+                  return ApricotPanel(
+                      child: ListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    leading: AvatarFrame(
+                      size: 40,
+                      child: Center(
+                          child:
+                              Text(item.title.characters.first.toUpperCase())),
+                    ),
+                    title: Text(
+                      item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(_formatDate(item.updatedAt)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _openConversation(item),
+                  ));
+                },
+              );
+            },
+          ),
+        ))
+      ]),
     );
   }
 

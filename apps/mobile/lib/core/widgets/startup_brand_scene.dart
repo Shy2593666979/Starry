@@ -69,10 +69,10 @@ class _StartupBrandSceneState extends State<StartupBrandScene>
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     color: color,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w400,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
                     height: 1.65,
-                    letterSpacing: 1.2,
+                    letterSpacing: 0,
                     decoration: TextDecoration.none)),
           ),
         ),
@@ -83,7 +83,7 @@ class _StartupBrandSceneState extends State<StartupBrandScene>
     final reduced = MediaQuery.disableAnimationsOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.white,
+        statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
         systemNavigationBarColor: Colors.white,
@@ -91,8 +91,12 @@ class _StartupBrandSceneState extends State<StartupBrandScene>
         systemStatusBarContrastEnforced: false,
         systemNavigationBarContrastEnforced: false,
       ),
-      child: ColoredBox(
-        color: Colors.white,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+            gradient: RadialGradient(
+                center: Alignment(.65, -.38),
+                radius: 1.12,
+                colors: [Color(0xffffdbc1), Color(0xfff9f4ed), Colors.white])),
         child: AnimatedBuilder(
           animation: Listenable.merge([_intro, _pulse]),
           builder: (context, _) {
@@ -111,17 +115,17 @@ class _StartupBrandSceneState extends State<StartupBrandScene>
                             child: Semantics(
                               label: '每个人，都可以成为你的搭子。',
                               excludeSemantics: true,
-                              child: Column(
-                                  mainAxisSize: MainAxisSize.min,
+                              child: Wrap(
+                                  alignment: WrapAlignment.center,
                                   children: [
                                     _line(
                                         '每个人，',
-                                        HomePalette.muted,
+                                        HomePalette.ink,
                                         _progress(650, 2150),
                                         'startup-tagline-first'),
                                     _line(
                                         '都可以成为你的搭子。',
-                                        HomePalette.accent,
+                                        HomePalette.ink,
                                         _progress(1100, 2600),
                                         'startup-tagline-second'),
                                   ]),

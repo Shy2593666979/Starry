@@ -45,6 +45,7 @@ from bingo.services.group_chat import GroupChatService
 from bingo.services.location import LocationService
 from bingo.services.logging import configure_logging, log_event
 from bingo.services.maps import MapsService
+from bingo.services.reply_tts import ReplyTTS
 from bingo.services.voice_cloning import VoiceCloningService
 from bingo.tools import create_tool_registry
 
@@ -78,7 +79,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             location=location_service,
         )
     )
-    tool_registry = create_tool_registry()
+    maps_service = MapsService(resolved_settings.maps)
+    tool_registry = create_tool_registry(maps_service)
     runtime = AgentRuntime(
         model_client,
         tool_registry,
@@ -88,8 +90,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engagement=engagement_service,
         location=location_service,
     )
-    chat_runs = ChatRunService(database.session_factory, runtime)
     voice_cloning = VoiceCloningService(database, resolved_settings)
+    reply_tts = ReplyTTS(voice_cloning)
+    chat_runs = ChatRunService(database.session_factory, runtime, reply_tts)
     chat_speech = ChatSpeechService(voice_cloning)
     from bingo.agent.decision_model_client import DecisionModelClient
 
@@ -103,6 +106,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         create_group_model_client(resolved_settings),
         resolved_settings.social_agent_runtime,
         decision_model=decision,
+        route_tools=tool_registry if resolved_settings.maps.api_key else None,
+        reply_tts=reply_tts,
     )
     welcomes = CompanionWelcomeService(database, model_client, groups)
     from bingo.services.party_games import PartyGameService
@@ -132,7 +137,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             voice_cloning,
             engagement_service,
             location=location_service,
-            maps=MapsService(resolved_settings.maps),
+            maps=maps_service,
             chat_speech=chat_speech,
             group_chat=groups,
             companion_welcome=welcomes,
@@ -152,6 +157,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await groups.close()
         await chat_runs.close()
         await chat_speech.close()
+        await reply_tts.close()
         await voice_cloning.close()
         await application.state.services.maps.close()
         await location_service.close()

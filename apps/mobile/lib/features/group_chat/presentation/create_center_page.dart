@@ -1,14 +1,14 @@
-import 'package:bingo/core/design/approved_art.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/design/companion_launch_ui.dart';
 import 'package:bingo/core/design/reference_design.dart';
+import 'package:bingo/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 class CreateChoiceDialog extends StatelessWidget {
   const CreateChoiceDialog({super.key});
   @override
   Widget build(BuildContext context) => Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor: ApricotScaffold.paper,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -17,46 +17,32 @@ class CreateChoiceDialog extends StatelessWidget {
             child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('创建搭子',
-                      style: CompanionLaunch.text(18, weight: FontWeight.w600)),
-                  const SizedBox(height: 10),
-                  Text('选择创建方式',
-                      style: CompanionLaunch.text(14,
-                          color: const Color(0xFF777777))),
-                  const SizedBox(height: 22),
+                  const Text('创建搭子', style: ApricotScaffold.h2Style),
+                  const SizedBox(height: 8),
+                  const Text('选择创建方式', style: ApricotScaffold.smallStyle),
+                  const SizedBox(height: 20),
                   _choice(context, 'role', Icons.auto_fix_high_rounded, '创建搭子',
                       '从头像、设定和背景开始创建'),
                   _choice(context, 'group', Icons.group_add_outlined, '创建群聊',
                       '选择几位搭子，创建属于你们的群聊'),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 46),
-                              side:
-                                  const BorderSide(color: BingoPalette.primary),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20))),
-                          child: const Text('取消'))),
+                      child: ApricotAltButton(
+                          label: '取消',
+                          height: 46,
+                          onPressed: () => Navigator.pop(context))),
                 ]))),
       );
   Widget _choice(BuildContext context, String action, IconData icon,
           String title, String text) =>
       InkWell(
           onTap: () => Navigator.pop(context, action),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 18),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               child: Row(children: [
-                Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: BingoPalette.softSurface),
-                    child: Icon(icon, size: 23, color: BingoPalette.ink)),
+                ApricotCircleIcon(icon),
                 const SizedBox(width: 14),
                 Expanded(
                     child: Column(
@@ -64,15 +50,13 @@ class CreateChoiceDialog extends StatelessWidget {
                         children: [
                       Text(title,
                           style: CompanionLaunch.text(15,
-                              weight: FontWeight.w600)),
-                      const SizedBox(height: 7),
-                      Text(text,
-                          style: CompanionLaunch.text(14,
-                              color: const Color(0xFF999999))),
+                              weight: FontWeight.w500)),
+                      const SizedBox(height: 4),
+                      Text(text, style: ApricotScaffold.smallStyle),
                     ])),
                 const SizedBox(width: 8),
                 const Icon(Icons.chevron_right_rounded,
-                    size: 20, color: Color(0xFF999999)),
+                    size: 18, color: ApricotScaffold.muted),
               ])));
 }
 
@@ -90,9 +74,9 @@ class CreateCenterPage extends StatelessWidget {
   final VoidCallback? onManageRoles, onVoices;
   final ValueChanged<int>? onDestination;
   final bool entertainmentNavigation;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-      backgroundColor: Colors.white,
+  Widget build(BuildContext context) => ApricotScaffold(
       appBar: onDestination == null
           ? AppBar(title: const Text('创建'), centerTitle: true)
           : null,
@@ -108,71 +92,80 @@ class CreateCenterPage extends StatelessWidget {
           top: onDestination != null,
           bottom: false,
           child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               children: [
                 if (onDestination != null)
                   const SizedBox(
-                      height: 64,
+                      height: 48,
                       child: Center(
                           child: Text('创建',
                               style: TextStyle(
-                                  fontSize: 20, fontWeight: FontWeight.w600)))),
-                const SizedBox(height: 48),
-                _entry(Icons.person_add_alt_1_outlined, '创建搭子', '认识一个新的陪伴',
-                    onCreateRole),
-                const SizedBox(height: 23),
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w500,
+                                  color: BingoPalette.ink)))),
+                const SizedBox(height: 4),
+                const ApricotPanel(
+                    featured: true,
+                    padding: EdgeInsets.symmetric(vertical: 21, horizontal: 14),
+                    child: Column(children: [
+                      Text('想创建什么？', style: ApricotScaffold.h1Style),
+                      SizedBox(height: 4),
+                      Text('选择创建方式', style: ApricotScaffold.smallStyle),
+                    ])),
+                const SizedBox(height: 12),
                 _entry(
-                    Icons.groups_outlined, '创建群聊', '把喜欢的搭子聚在一起', onCreateGroup),
-                const SizedBox(height: 61),
-                const Divider(),
-                ListTile(
-                    onTap: onManageRoles,
-                    leading: const Icon(Icons.person_outline_rounded),
-                    title: const Text('我的搭子',
-                        style: TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w600)),
-                    trailing: const Icon(Icons.chevron_right_rounded)),
-                const Divider(),
-                ListTile(
-                    onTap: onVoices,
-                    leading: const Icon(Icons.graphic_eq_rounded),
-                    title: const Text('我的音色',
-                        style: TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w600)),
-                    trailing: const Icon(Icons.chevron_right_rounded)),
-                const Divider(),
+                    leading: ClipOval(
+                        child: Image.asset('assets/avatars_square/girlfriend.webp',
+                            width: 58, height: 58, fit: BoxFit.cover)),
+                    title: '创建搭子',
+                    subtitle: '从头像、性格和声音开始',
+                    onTap: onCreateRole),
+                const SizedBox(height: 12),
+                _entry(
+                    leading: ApricotAvatarStack(
+                        size: 36,
+                        overlap: 8,
+                        avatars: [
+                          Image.asset('assets/avatars_square/girlfriend.webp',
+                              width: 36, height: 36, fit: BoxFit.cover),
+                          Image.asset('assets/avatars_square/boyfriend.webp',
+                              width: 36, height: 36, fit: BoxFit.cover),
+                        ]),
+                    title: '创建群聊',
+                    subtitle: '邀请几位搭子一起聊天',
+                    onTap: onCreateGroup),
+                const ApricotLabel('管理'),
+                ApricotPanel(
+                    child: Column(children: [
+                  ApricotRow(title: '我的搭子', onTap: onManageRoles),
+                  ApricotRow(
+                      title: '我的音色',
+                      showDivider: false,
+                      onTap: onVoices),
+                ])),
               ])));
+
   Widget _entry(
-          IconData icon, String title, String subtitle, VoidCallback action) =>
-      Material(
-          color: Colors.white,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: BingoPalette.line)),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-              onTap: action,
-              child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 105),
-                  child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Row(children: [
-                        ApprovedCreateIcon(group: title == '创建群聊'),
-                        const SizedBox(width: 20),
-                        Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              Text(title,
-                                  style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 5),
-                              Text(subtitle,
-                                  style: const TextStyle(
-                                      fontSize: 14, color: BingoPalette.muted))
-                            ])),
-                        const Icon(Icons.chevron_right_rounded,
-                            size: 18, color: BingoPalette.muted)
-                      ])))));
+          {required Widget leading,
+          required String title,
+          required String subtitle,
+          required VoidCallback onTap}) =>
+      ApricotPanel(
+          onTap: onTap,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          child: Row(children: [
+            leading,
+            const SizedBox(width: 14),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(title, style: ApricotScaffold.h2Style),
+                  const SizedBox(height: 4),
+                  Text(subtitle, style: ApricotScaffold.paragraphStyle),
+                ])),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded,
+                size: 18, color: ApricotScaffold.muted),
+          ]));
 }

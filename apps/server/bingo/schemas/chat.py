@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from bingo.schemas.device_action import DeviceActionResponse
-from bingo.schemas.maps import LocationInput
+from bingo.schemas.maps import LocationInput, NearbyOrigin
 
 
 class ChatImageInput(BaseModel):
@@ -19,7 +19,9 @@ class ChatRequest(BaseModel):
     content: str = Field(default="", max_length=20_000)
     images: list[ChatImageInput] = Field(default_factory=list, max_length=1)
     location: LocationInput | None = None
+    nearby_origin: NearbyOrigin | None = Field(default=None, exclude=True, repr=False)
     read_aloud: bool = False
+    voice_reply: bool = False
 
     @model_validator(mode="after")
     def require_content_or_image(self) -> "ChatRequest":
@@ -42,6 +44,7 @@ class MessageResponse(BaseModel):
     id: str
     conversation_id: str
     role: str
+    voice_clips: list[dict] = Field(default_factory=list)
     message_type: str = "chat"
     content: str
     location: LocationInput | None = None

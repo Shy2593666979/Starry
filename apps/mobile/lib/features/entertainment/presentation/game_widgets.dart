@@ -64,23 +64,35 @@ class GameButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool outlined;
   @override
-  Widget build(BuildContext context) => SizedBox(
-      width: double.infinity,
-      child: FilledButton(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-              backgroundColor: outlined ? const Color(0xFFFCF7F0) : gameRose,
-              foregroundColor: outlined ? gameRose : Colors.white,
-              minimumSize: const Size(0, 52),
-              side: outlined ? const BorderSide(color: gameLine) : null,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12)),
-          child: Text(label,
-              textAlign: TextAlign.center,
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))));
+  Widget build(BuildContext context) {
+    final child = Text(label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600));
+    return SizedBox(
+        width: double.infinity,
+        child: outlined
+            ? OutlinedButton(
+                onPressed: onPressed,
+                style: OutlinedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFCF7F0),
+                    foregroundColor: gameRose,
+                    minimumSize: const Size(0, 52),
+                    side: const BorderSide(color: gameLine),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 12)),
+                child: child)
+            : FilledButton(
+                onPressed: onPressed,
+                style: FilledButton.styleFrom(
+                    backgroundColor: gameRose,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 52),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 12)),
+                child: child));
+  }
 }
 
 class GamePortrait extends StatelessWidget {

@@ -10,8 +10,9 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from bingo.agent.runtime import AgentRuntime
 from bingo.db.repositories import UserRepository
-from bingo.schemas.maps import LocationInput
+from bingo.schemas.maps import LocationInput, NearbyOrigin
 from bingo.services.logging import log_event
+from bingo.services.nearby_context import nearby_context
 
 logger = logging.getLogger(__name__)
 
@@ -62,9 +63,11 @@ class ChatRunService:
         self,
         session_factory: async_sessionmaker[AsyncSession],
         runtime: AgentRuntime,
+        reply_tts=None,
     ) -> None:
         self._session_factory = session_factory
         self._runtime = runtime
+        self._reply_tts = reply_tts
         self._runs: dict[tuple[str, str], _RunState] = {}
         self._lock = asyncio.Lock()
 
@@ -80,7 +83,9 @@ class ChatRunService:
         image_id: str | None = None,
         image_mime_type: str | None = None,
         location: LocationInput | None = None,
+        nearby_origin: NearbyOrigin | None = None,
         include_text_deltas: bool = False,
+        reply_voice: str | None = None,
     ) -> ChatRunSubscription:
         key = (user_id, run_id)
         async with self._lock:
@@ -104,7 +109,9 @@ class ChatRunService:
                         image_mime_type=image_mime_type,
                         location=location,
                         include_text_deltas=include_text_deltas,
+                        reply_voice=reply_voice,
                     ),
+                    context=nearby_context(user_id, nearby_origin),
                     name=f"chat-run-{run_id}",
                 )
             subscriber = _Subscriber()
@@ -147,13 +154,14 @@ class ChatRunService:
         image_mime_type: str | None,
         location: LocationInput | None,
         include_text_deltas: bool = False,
+        reply_voice: str | None = None,
     ) -> None:
         try:
             async with self._session_factory() as session:
                 user = await UserRepository(session).get(state.user_id)
                 if user is None:
                     raise ValueError("用户不存在或登录状态已失效")
-                async for event in self._runtime.stream_segments(
+                events = self._runtime.stream_segments(
                     session,
                     user,
                     content,
@@ -164,7 +172,10 @@ class ChatRunService:
                     image_mime_type=image_mime_type,
                     location=location,
                     **({"include_text_deltas": True} if include_text_deltas else {}),
-                ):
+                )
+                if reply_voice is not None and self._reply_tts:
+                    events = self._reply_tts.segments(events, session, state.user_id, reply_voice)
+                async for event in events:
                     await self._publish(state, event)
         except asyncio.CancelledError:
             raise

@@ -27,6 +27,7 @@ class RegionLocationController(private val activity: Activity) : MethodChannel.M
     private var permissionPending = false
     private var generation = 0
     private var coordinatesOnly = false
+    private var nearby = false
     private val timeout = Runnable { finish(mapOf("status" to "unavailable")) }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -45,19 +46,29 @@ class RegionLocationController(private val activity: Activity) : MethodChannel.M
                 if (coordinatesOnly) finish(mapOf("status" to "cancelled"))
                 result.success(null)
             }
-            "currentRegion", "currentCoordinates" -> {
-                if (call.method == "currentCoordinates" && hasPermission()) {
-                    recentCoordinates()?.let { cached ->
+            "currentRegion", "currentCoordinates", "nearbyCoordinates" -> {
+                val localSearch = call.method == "nearbyCoordinates"
+                if (localSearch && !preferences.getBoolean("enabled:$userId", true)) {
+                    result.success(mapOf("status" to "disabled"))
+                    return
+                }
+                if (call.method != "currentRegion" && hasPermission()) {
+                    recentCoordinates(localSearch)?.let { cached ->
                         result.success(cached)
                         return
                     }
+                }
+                // Let explicit nearby requests supersede a passive region refresh.
+                if (localSearch && pending != null && !coordinatesOnly && !permissionPending) {
+                    finish(mapOf("status" to "cancelled"))
                 }
                 if (pending != null) {
                     result.success(mapOf("status" to "busy"))
                     return
                 }
                 pending = result
-                coordinatesOnly = call.method == "currentCoordinates"
+                nearby = localSearch
+                coordinatesOnly = call.method != "currentRegion"
                 if (hasPermission()) {
                     locate()
                 } else if (!preferences.getBoolean("permission_asked", false) || call.argument<Boolean>("retry") == true) {
@@ -81,14 +92,14 @@ class RegionLocationController(private val activity: Activity) : MethodChannel.M
     private fun hasPermission(): Boolean = activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     @Suppress("MissingPermission")
-    private fun recentCoordinates(): Map<String, String>? {
+    private fun recentCoordinates(localSearch: Boolean): Map<String, String>? {
         val fine = activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val recent = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
             .filter { (fine || it != LocationManager.GPS_PROVIDER) && runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
             .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
             .filter { location ->
                 val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
-                age in 0..30_000_000_000L && location.hasAccuracy() &&
+                age in 0..(if (localSearch) 60_000_000_000L else 30_000_000_000L) && location.hasAccuracy() &&
                     location.accuracy <= (if (fine) 200f else 5000f)
             }.maxByOrNull { it.elapsedRealtimeNanos } ?: return null
         return mapOf("status" to "success", "longitude" to recent.longitude.toString(),
@@ -104,6 +115,10 @@ class RegionLocationController(private val activity: Activity) : MethodChannel.M
         }
         val currentGeneration = ++generation
         val fine = activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (nearby && !fine) {
+            finish(mapOf("status" to "denied"))
+            return
+        }
         val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).filter {
             (fine || it != LocationManager.GPS_PROVIDER) && runCatching { manager.isProviderEnabled(it) }.getOrDefault(false)
         }
@@ -114,6 +129,8 @@ class RegionLocationController(private val activity: Activity) : MethodChannel.M
         val callback = object : LocationListener {
             override fun onLocationChanged(location: Location) {
                 if (currentGeneration != generation || pending == null) return
+                if (nearby && (!location.hasAccuracy() || location.accuracy > 200f ||
+                    SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos !in 0..60_000_000_000L)) return
                 listener?.let { manager.removeUpdates(it) }
                 listener = null
                 if (coordinatesOnly) {
@@ -144,7 +161,7 @@ class RegionLocationController(private val activity: Activity) : MethodChannel.M
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
         listener = callback
-        handler.postDelayed(timeout, 20000)
+        handler.postDelayed(timeout, if (nearby) 5000L else 20000L)
         try {
             providers.forEach { manager.requestLocationUpdates(it, 0L, 0f, callback, Looper.getMainLooper()) }
         } catch (_: Exception) {

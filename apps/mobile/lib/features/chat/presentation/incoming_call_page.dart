@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:async';
 
 import 'package:bingo/core/theme/app_theme.dart';
@@ -124,9 +125,9 @@ class _IncomingCallPageState extends State<IncomingCallPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_reject());
       },
-      child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(gradient: BingoPalette.softGradient),
+      child: ApricotScaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(28, 70, 28, 44),
@@ -135,7 +136,8 @@ class _IncomingCallPageState extends State<IncomingCallPage> {
                   const Spacer(flex: 2),
                   AssistantAvatar(
                     role: widget.invitation.callerRole,
-                    size: 124,
+                    size: MediaQuery.sizeOf(context).height < 710 ? 108 : 168,
+                    cornerRadius: 84,
                   ),
                   const SizedBox(height: 24),
                   Text(

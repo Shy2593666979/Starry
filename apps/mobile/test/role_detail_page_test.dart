@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
@@ -7,7 +8,6 @@ import 'package:bingo/features/chat/models/chat_message.dart';
 import 'package:bingo/features/roles/presentation/role_detail_page.dart';
 import 'package:bingo/shared/widgets/assistant_avatar.dart';
 import 'package:bingo/shared/widgets/user_avatar.dart';
-import 'package:bingo/shared/widgets/partner_action_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,7 +35,7 @@ class DetailGateway implements RoleGateway, ConversationGateway {
 }
 
 void main() {
-  testWidgets('detail uses option A chat icon and balances action buttons',
+  testWidgets('detail uses Scheme B footer buttons and triggers callbacks',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -54,23 +54,11 @@ void main() {
             onEdit: () async => edits++)));
     await tester.pumpAndSettle();
     final chatButton = find.widgetWithText(FilledButton, '进入聊天');
-    final editButton = find.widgetWithText(OutlinedButton, '编辑搭子');
-    final chatIcon = find.descendant(
-        of: chatButton, matching: find.byType(PartnerActionIcon));
-    final editIcon = find.descendant(
-        of: editButton, matching: find.byType(PartnerActionIcon));
-    expect(tester.widget<PartnerActionIcon>(chatIcon).symbol,
-        PartnerActionSymbol.chat);
-    expect(tester.widget<PartnerActionIcon>(chatIcon).size, 20);
-    expect(tester.widget<PartnerActionIcon>(chatIcon).color, Colors.white);
-    final chatStyle = tester.widget<FilledButton>(chatButton).style!;
-    expect(chatStyle.backgroundColor!.resolve({}), BingoPalette.primary);
-    expect(chatStyle.foregroundColor!.resolve({}), Colors.white);
-    expect(tester.getSize(chatButton), tester.getSize(editButton));
-    expect(tester.getSize(chatButton).height, 48);
-    expect(tester.widget<PartnerActionIcon>(editIcon).symbol,
-        PartnerActionSymbol.edit);
-    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+    final editButton = find.widgetWithText(ApricotAltButton, '编辑搭子');
+    expect(chatButton, findsOneWidget);
+    expect(editButton, findsOneWidget);
+    expect(tester.getSize(chatButton).height, 51);
+    expect(tester.getSize(editButton).height, 51);
     await tester.tap(chatButton);
     await tester.pumpAndSettle();
     await tester.tap(editButton);

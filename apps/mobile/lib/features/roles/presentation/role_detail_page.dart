@@ -1,11 +1,10 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:bingo/features/auth/presentation/role_edit_summary.dart';
+import 'package:bingo/features/auth/data/introduction_audio_player.dart';
 import 'package:bingo/features/roles/presentation/recent_conversation_preview.dart';
-import 'package:bingo/core/design/bingo_page.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/design/bingo_surface.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/partner_action_icon.dart';
 import 'package:flutter/material.dart';
 
 class RoleDetailPage extends StatefulWidget {
@@ -30,6 +29,32 @@ class RoleDetailPage extends StatefulWidget {
 }
 
 class _RoleDetailPageState extends State<RoleDetailPage> {
+  final _audio = IntroductionAudioPlayer();
+  bool _previewing = false;
+  Future<void> _preview() async {
+    if (_previewing) return;
+    setState(() => _previewing = true);
+    try {
+      final data = await widget.gateway.previewRoleVoice(_role.id);
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        await _audio.play(data);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('试听失败，请稍后再试')));
+      }
+    } finally {
+      if (mounted) setState(() => _previewing = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _audio.stop();
+    super.dispose();
+  }
+
   bool _busy = false;
   bool _backgroundExpanded = false;
   late RoleOption _role;
@@ -54,210 +79,114 @@ class _RoleDetailPageState extends State<RoleDetailPage> {
     }
   }
 
-  Widget _surface(Widget child) => Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Material(
-          color: const Color(0xFFFAFAFA),
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(padding: const EdgeInsets.all(18), child: child)));
-
-  Widget _tags(List<String> tags) => Wrap(spacing: 7, runSpacing: 7, children: [
-        for (final tag in tags)
-          Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: BingoPalette.line)),
-              child: Text(tag,
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.35, color: Color(0xFF666666))))
+  Widget _tags(List<String> tags) => Wrap(spacing: 9, runSpacing: 9, children: [
+        for (final tag in tags) ApricotChip(label: tag, selected: true)
       ]);
 
   @override
   Widget build(BuildContext context) {
     final role = _role;
-    return Scaffold(
-      backgroundColor: Colors.white,
+    final storyText = role.background.isNotEmpty
+        ? role.background
+        : role.description.isNotEmpty
+            ? role.description
+            : '喜欢听你说生活里的小事，愿意陪你慢慢把烦恼理清楚。';
+    return ApricotScaffold(
       appBar: AppBar(title: const Text('搭子详情'), centerTitle: true, actions: [
         if (widget.onShare != null)
-          IconButton(
-              tooltip: '分享搭子',
+          TextButton(
               onPressed: _busy ? null : () => widget.onShare!(_role),
-              icon: const Icon(Icons.ios_share_rounded, size: 21)),
-        if (widget.onEdit != null)
-          IconButton(
-              tooltip: '编辑搭子',
-              onPressed: _edit,
-              icon: const Icon(Icons.tune_rounded))
+              child: const Text('分享')),
       ]),
       body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
           children: [
-            Padding(
-                padding: const EdgeInsets.fromLTRB(0, 14, 0, 26),
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+            ApricotPanel(
+                featured: true,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 21),
+                child: Column(children: [
+                  AssistantAvatar(
+                      role: role.name,
+                      size: 91,
+                      cornerRadius: 46,
+                      closePortrait: true),
+                  const SizedBox(height: 9),
+                  Text(role.displayName,
+                      textAlign: TextAlign.center,
+                      style: ApricotScaffold.h1Style),
+                  const SizedBox(height: 4),
+                  Text(
+                      [
+                        role.typeLabel.isEmpty ? '陪伴搭子' : role.typeLabel,
+                        role.builtin
+                            ? 'Bingo 官方搭子'
+                            : role.sourcePublicationId != null
+                                ? '来自社区的搭子'
+                                : '我创建的搭子'
+                      ].join(' · '),
+                      style: ApricotScaffold.smallStyle)
+                ])),
+            const SizedBox(height: 12),
+            ApricotPanel(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AssistantAvatar(
-                          role: role.name, size: 84, closePortrait: true),
-                      const SizedBox(width: 18),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(role.displayName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 22,
-                                    height: 1.3,
-                                    fontWeight: FontWeight.w500)),
-                            const SizedBox(height: 7),
-                            Text(
-                                role.typeLabel.isEmpty
-                                    ? '陪伴搭子'
-                                    : role.typeLabel,
-                                style: const TextStyle(
-                                    fontSize: 14, color: BingoPalette.muted)),
-                            const SizedBox(height: 10),
-                            Text(
-                                role.builtin
-                                    ? 'Bingo 官方搭子'
-                                    : role.sourcePublicationId != null
-                                        ? '来自社区的搭子'
-                                        : '我创建的搭子',
-                                style: const TextStyle(
-                                    fontSize: 12, color: Color(0xFF999999))),
-                          ])),
+                      Text(storyText,
+                          maxLines: _backgroundExpanded ? null : 4,
+                          overflow: _backgroundExpanded
+                              ? TextOverflow.visible
+                              : TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.8,
+                              color: ApricotScaffold.ink)),
+                      if (storyText.length > 90 ||
+                          '\n'.allMatches(storyText).length > 3)
+                        Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                                onPressed: () => setState(() =>
+                                    _backgroundExpanded = !_backgroundExpanded),
+                                child: Text(_backgroundExpanded ? '收起' : '展开',
+                                    style: const TextStyle(fontSize: 13)))),
+                      const SizedBox(height: 14),
+                      VoiceSummary(
+                          label: role.voiceName ??
+                              (role.hasVoice ? '人物声音' : '暂未设置声音'),
+                          playing: _previewing,
+                          preview:
+                              role.hasVoice && !_previewing ? _preview : null,
+                          select: null)
                     ])),
-            _surface(
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const BingoSectionTitle('关于TA'),
-              const SizedBox(height: 10),
-              Text(
-                  role.description.isNotEmpty
-                      ? role.description
-                      : '和喜欢的搭子，分享生活里的每个瞬间。',
-                  style: const TextStyle(
-                      fontSize: 14, height: 1.7, color: Color(0xFF555555))),
-            ])),
-            _surface(
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const BingoSectionTitle('说话风格'),
-              const SizedBox(height: 10),
-              Text(role.speakingStyle,
-                  style: const TextStyle(
-                      fontSize: 14, height: 1.6, color: Color(0xFF555555))),
-              const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Divider(height: 1, color: BingoPalette.line)),
-              const BingoSectionTitle('性格标签'),
+            if (role.personalityTags.isNotEmpty) ...[
               const SizedBox(height: 12),
               _tags(role.personalityTags),
-            ])),
-            if (role.background.isNotEmpty)
-              _surface(Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const BingoSectionTitle('人物背景'),
-                    const SizedBox(height: 10),
-                    Text(role.background,
-                        maxLines: _backgroundExpanded ? null : 5,
-                        overflow: _backgroundExpanded
-                            ? TextOverflow.visible
-                            : TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 14,
-                            height: 1.7,
-                            color: Color(0xFF555555))),
-                    if (role.background.length > 100 ||
-                        '\n'.allMatches(role.background).length > 4)
-                      Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                              onPressed: () => setState(() =>
-                                  _backgroundExpanded = !_backgroundExpanded),
-                              child: Text(_backgroundExpanded ? '收起背景' : '展开背景',
-                                  style: const TextStyle(fontSize: 12)))),
-                  ])),
-            _surface(Row(children: [
-              Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.mic_none_rounded,
-                      size: 22, color: Color(0xFF555555))),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    const BingoSectionTitle('人物声音'),
-                    const SizedBox(height: 4),
-                    Text(
-                        role.voiceName?.isNotEmpty == true
-                            ? role.voiceName!
-                            : role.hasVoice
-                                ? '已设置专属声音'
-                                : '暂未设置声音',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13, color: BingoPalette.muted)),
-                  ])),
-            ])),
-            _surface(
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const BingoSectionTitle('最近对话'),
-              const SizedBox(height: 12),
-              RecentConversationPreview(
-                  role: role,
-                  gateway: widget.gateway,
-                  userAvatarData: widget.userAvatarData,
-                  userName: widget.userName),
-            ])),
+            ],
+            ApricotSplitHeader('最近对话',
+                action: '查看全部 ›', onAction: _busy ? null : _chat),
+            RecentConversationPreview(
+                role: role,
+                gateway: widget.gateway,
+                userAvatarData: widget.userAvatarData,
+                userName: widget.userName),
           ]),
-      bottomNavigationBar: BingoActionBar(
+      bottomNavigationBar: ApricotFooter(
           child: Row(children: [
         if (widget.onEdit != null) ...[
           Expanded(
-              child: OutlinedButton.icon(
-                  onPressed: _edit,
-                  style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      textStyle: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w600),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      side: const BorderSide(color: BingoPalette.primary),
-                      padding: const EdgeInsets.symmetric(horizontal: 10)),
-                  icon:
-                      const PartnerActionIcon(symbol: PartnerActionSymbol.edit),
-                  label: const Text('编辑搭子'))),
-          const SizedBox(width: 12)
+              flex: 55,
+              child: ApricotAltButton(
+                  label: '编辑搭子', onPressed: _busy ? null : _edit)),
+          const SizedBox(width: 10)
         ],
         Expanded(
-            child: FilledButton.icon(
+            flex: 100,
+            child: FilledButton(
                 onPressed: _busy ? null : _chat,
-                style: FilledButton.styleFrom(
-                    backgroundColor: BingoPalette.primary,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                    textStyle: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w600),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(horizontal: 10)),
-                icon: const PartnerActionIcon(
-                    symbol: PartnerActionSymbol.chat,
-                    size: 20,
-                    color: Colors.white),
-                label: Text(_busy ? '正在进入…' : '进入聊天',
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w600))))
+                child: Text(_busy ? '正在进入…' : '进入聊天',
+                    style: ApricotScaffold.buttonTextStyle)))
       ])),
     );
   }

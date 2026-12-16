@@ -1,3 +1,4 @@
+import 'package:bingo/features/stickers/chat_emoji.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -122,14 +123,15 @@ class MentionEditingController extends TextEditingController {
     var cursor = 0;
     for (final token in _tokens) {
       if (token.start < cursor || token.end > text.length) continue;
-      spans.add(TextSpan(text: text.substring(cursor, token.start)));
+      spans.add(
+          EmojiText.span(text.substring(cursor, token.start), editing: true));
       spans.add(TextSpan(
           text: text.substring(token.start, token.end),
           style: const TextStyle(
               color: BingoPalette.primary, fontWeight: FontWeight.w600)));
       cursor = token.end;
     }
-    spans.add(TextSpan(text: text.substring(cursor)));
+    spans.add(EmojiText.span(text.substring(cursor), editing: true));
     return TextSpan(style: style, children: spans);
   }
 }

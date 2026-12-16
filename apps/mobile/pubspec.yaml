@@ -21,6 +21,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/chat_emoji/
     - assets/images/bingo_logo.webp
     - assets/images/bingo_logo_foreground.webp
     - assets/avatars_square/bestie.webp
@@ -63,16 +64,15 @@ flutter:
     - assets/chat_bubbles/truck-v2.webp
     - assets/chat_bubbles/wolf.webp
     - assets/chat_bubbles/wuta.webp
-    - assets/stickers/boyfriend.webp
-    - assets/stickers/child.webp
-    - assets/stickers/colleague.webp
-    - assets/stickers/girlfriend.webp
-    - assets/stickers/parent.webp
-    - assets/stickers/teacher.webp
     - assets/reference/home.webp
     - assets/reference/group_chat.webp
     - assets/reference/single_chat.webp
     - assets/reference/create_group.webp
+    - assets/entertainment/sprout_sofa.png
+    - assets/entertainment/wolf_masks_art.png
+    - assets/entertainment/doudizhu_table_art.png
+    - assets/entertainment/doudizhu_room_bg.webp
+    - assets/entertainment/doudizhu_bgm.m4a
     - assets/licenses/
     - assets/onboarding/roles.json
     - assets/onboarding/bestie.m4a

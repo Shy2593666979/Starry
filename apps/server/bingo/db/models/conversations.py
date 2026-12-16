@@ -84,3 +84,21 @@ class Message(SQLModel, table=True):
         if not self.location_json:
             return None
         return json.loads(self.location_json)
+
+
+class ReplyClip(SQLModel, table=True):
+    __tablename__ = "reply_clips"
+    id: str = Field(default_factory=new_id, primary_key=True)
+    owner_id: str = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
+    message_id: str | None = Field(
+        default=None, foreign_key="messages.id", ondelete="CASCADE", index=True
+    )
+    group_message_id: str | None = Field(
+        default=None, foreign_key="chat_group_messages.id", ondelete="CASCADE", index=True
+    )
+    segment: int = 0
+    duration_ms: int
+    audio: bytes
+
+    def descriptor(self):
+        return {"id": self.id, "duration_ms": self.duration_ms, "segment": self.segment}

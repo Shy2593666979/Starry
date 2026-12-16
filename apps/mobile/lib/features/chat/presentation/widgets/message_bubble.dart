@@ -1,3 +1,8 @@
+import 'package:bingo/features/chat/presentation/widgets/route_card.dart';
+import 'package:bingo/features/chat/presentation/widgets/place_card.dart';
+import 'package:bingo/features/stickers/chat_emoji.dart';
+import 'package:bingo/features/chat/presentation/widgets/chat_typing_hint.dart';
+import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
 import 'package:bingo/core/design/chat_scene.dart';
 import 'package:bingo/features/chat/presentation/widgets/reply_images.dart';
 import 'package:bingo/shared/widgets/avatar_frame.dart';
@@ -39,30 +44,56 @@ class MessageBubble extends StatelessWidget {
     final isUser = message.role == ChatRole.user;
     final defaultStyle = AppearanceScope.of(context).bubble == 'mint';
     final parts = !isUser &&
-            contentOverride == null &&
+            (contentOverride == null ||
+                routeMarkerPattern.hasMatch(message.content)) &&
             message.imageId == null &&
             message.imageBytes == null
         ? splitReplyImages(message.content)
         : const <ReplyPart>[];
-    if (parts.length > 1 && parts.any((part) => part.isImage)) {
+    if (parts.length > 1 && parts.any((part) => part.isMedia)) {
       return Column(mainAxisSize: MainAxisSize.min, children: [
-        for (var i = 0; i < parts.length; i++)
+        if (contentOverride != null)
           MessageBubble(
               message: message.copyWith(
-                  id: '${message.id}:photo-part:$i',
-                  content: parts[i].value,
-                  status: i == parts.length - 1
-                      ? message.status
-                      : ChatMessageStatus.completed),
+                  content: message.content.replaceAll(routeMarkerPattern, '')),
+              contentOverride: contentOverride,
               assistantRole: assistantRole,
               showAvatar: showAvatar,
               onAvatarTap: onAvatarTap,
-              onAvatarLongPress: onAvatarLongPress,
-              imageUrlBuilder: imageUrlBuilder,
-              imageAccessToken: imageAccessToken),
+              onAvatarLongPress: onAvatarLongPress),
+        for (var i = 0; i < parts.length; i++)
+          if (contentOverride == null || parts[i].isMedia)
+            MessageBubble(
+                message: message.copyWith(
+                    id: '${message.id}:photo-part:$i',
+                    content: parts[i].value,
+                    status: i == parts.length - 1
+                        ? message.status
+                        : ChatMessageStatus.completed),
+                assistantRole: assistantRole,
+                showAvatar: showAvatar,
+                onAvatarTap: onAvatarTap,
+                onAvatarLongPress: onAvatarLongPress,
+                imageUrlBuilder: imageUrlBuilder,
+                imageAccessToken: imageAccessToken),
       ]);
     }
-    final sticker = ChatSticker.parse(message.content);
+    final legacy = ChatSticker.parse(message.content);
+    final route = parts.firstOrNull?.routeId;
+    final sticker = route != null
+        ? Flexible(
+            child: parts.first.isPlace
+                ? PlaceCard(
+                    key: ValueKey(route), id: route, token: imageAccessToken)
+                : RouteCard(
+                    key: ValueKey(route), id: route, token: imageAccessToken))
+        : legacy != null
+            ? StickerMessageView(legacy)
+            : contentOverride == null &&
+                    message.imageId == null &&
+                    message.imageBytes == null
+                ? EmojiText.bare(message.content)
+                : null;
     if (sticker != null) {
       return Align(
           alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -70,7 +101,9 @@ class MessageBubble extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: route == null
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.end,
                   children: [
                     if (!isUser) ...[
                       ChatPortrait(
@@ -83,7 +116,7 @@ class MessageBubble extends StatelessWidget {
                               size: 36)),
                       const SizedBox(width: 6)
                     ],
-                    StickerMessageView(sticker),
+                    sticker,
                   ])));
     }
 
@@ -98,7 +131,7 @@ class MessageBubble extends StatelessWidget {
               horizontal: 12, vertical: defaultStyle ? 8 : 10),
           child: contentOverride ??
               (message.content.isEmpty
-                  ? const _TypingDots()
+                  ? const TypingDots()
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -117,7 +150,7 @@ class MessageBubble extends StatelessWidget {
                         else if ((message.imageId == null &&
                                 message.imageBytes == null) ||
                             message.content != '[图片]')
-                          Text(
+                          EmojiText.message(
                             message.content,
                             style: TextStyle(
                               color: ChatScene.ink,
@@ -153,7 +186,7 @@ class MessageBubble extends StatelessWidget {
                     isMedia: false,
                     padding: EdgeInsets.symmetric(
                         horizontal: 12, vertical: defaultStyle ? 8 : 10),
-                    child: Text(text,
+                    child: EmojiText.message(text,
                         style: TextStyle(
                             color: ChatScene.ink,
                             fontSize: 16,
@@ -192,7 +225,7 @@ class MessageBubble extends StatelessWidget {
                                 size: defaultStyle ? 32 : 36))
                         : const SizedBox.square(dimension: 36),
                   ),
-                  Flexible(child: content),
+                  Flexible(child: VoiceBar.decorate(contentOverride, content)),
                 ],
               ),
       ),
@@ -364,60 +397,10 @@ class AssistantTypingBubble extends StatelessWidget {
             BubbleSurface(
               isUser: false,
               padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
-              child: const _TypingDots(),
+              child: const TypingDots(),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TypingDots extends StatefulWidget {
-  const _TypingDots();
-
-  @override
-  State<_TypingDots> createState() => _TypingDotsState();
-}
-
-class _TypingDotsState extends State<_TypingDots>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: List.generate(3, (index) {
-          final phase = _controller.value * math.pi * 2 - index * 0.75;
-          final progress = (math.sin(phase) + 1) / 2;
-          return Transform.translate(
-            offset: Offset(0, -4 * progress),
-            child: Container(
-              key: ValueKey('typing-dot-$index'),
-              width: 7,
-              height: 7,
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(
-                color: AppearanceScope.skin(context).accent.withValues(
-                      alpha: 0.42 + progress * 0.58,
-                    ),
-                shape: BoxShape.circle,
-              ),
-            ),
-          );
-        }),
       ),
     );
   }

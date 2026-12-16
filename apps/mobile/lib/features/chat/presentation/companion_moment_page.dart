@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
@@ -200,12 +201,12 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
 
   Widget _card(List<Widget> children) => Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(16),
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: BingoPalette.softSurface)),
+          borderRadius: BorderRadius.circular(21),
+          border: Border.all(color: ApricotScaffold.paper)),
       child: Material(
           type: MaterialType.transparency,
           child: Column(
@@ -219,7 +220,7 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
           ChoiceChip(
               showCheckmark: false,
               backgroundColor: BingoPalette.chatMenuSurface,
-              selectedColor: BingoPalette.chatMenuSurface,
+              selectedColor: const Color(0xffffe3cf),
               labelStyle: TextStyle(
                   color: value == option
                       ? BingoPalette.chatMenuInk
@@ -242,18 +243,16 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
           padding: const EdgeInsets.only(top: 14),
           child: SizedBox(
               width: double.infinity,
-              height: 50,
+              height: 51,
               child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: BingoPalette.chatMenuSurface,
-                      foregroundColor: BingoPalette.chatMenuInk,
-                      side:
-                          const BorderSide(color: BingoPalette.chatMenuBorder)),
                   onPressed:
                       _busy || _loadFailed ? null : () => _action(action),
                   icon: icon == null
-                      ? ChatMenuIcon(symbol: widget.kind.icon, size: 20)
-                      : Icon(icon, size: 20),
+                      ? ChatMenuIcon(
+                          symbol: widget.kind.icon,
+                          size: 20,
+                          color: Colors.white)
+                      : Icon(icon, size: 20, color: Colors.white),
                   label: Text(label))));
 
   String _duration(int seconds) =>
@@ -354,6 +353,21 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
     final focus = _focus;
     if (focus == null) {
       return [
+        Center(
+            child: SizedBox.square(
+                dimension: 144,
+                child: Stack(alignment: Alignment.center, children: [
+                  Positioned.fill(
+                      child: CircularProgressIndicator(
+                          value: _minutes / 60,
+                          strokeWidth: 5,
+                          color: ApricotScaffold.accent,
+                          backgroundColor: const Color(0xfff6e6da))),
+                  Text('$_minutes:00',
+                      style: const TextStyle(
+                          fontSize: 32, fontWeight: FontWeight.w500))
+                ]))),
+        const SizedBox(height: 20),
         _card([
           const Text('这次想专注什么？',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
@@ -392,7 +406,7 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
                       child: CircularProgressIndicator(
                           value: 1 - remaining / focus.totalSeconds,
                           strokeWidth: 7,
-                          backgroundColor: BingoPalette.softSurface)),
+                          backgroundColor: ApricotScaffold.paper)),
                   Text(_duration(remaining),
                       style: const TextStyle(
                           fontSize: 38, fontWeight: FontWeight.w600)),
@@ -705,66 +719,60 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-      data: buildMintTheme(context),
-      child: PopScope(
-          canPop: _allowPop || (!_hasWork && !_busy),
-          onPopInvokedWithResult: (didPop, result) {
-            if (!didPop && !_busy) unawaited(_action(_close));
-          },
-          child: Scaffold(
-              backgroundColor: BingoPalette.mintBackground,
-              appBar: AppBar(
-                  leading: IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      onPressed: _busy ? null : () => _action(_close)),
-                  backgroundColor: BingoPalette.mintBackground,
-                  title: Text(widget.kind.title),
-                  centerTitle: true,
-                  actions: [
-                    TextButton(
-                        onPressed: _busy || _loading || _loadFailed || _hasWork
-                            ? null
-                            : _openRecords,
-                        child: const Text('记录'))
-                  ]),
-              body: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _loadFailed
-                      ? const Center(child: Text('本地记录暂不可用，请返回后重试'))
-                      : ListView(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
-                          children: [
-                              Row(children: [
+  Widget build(BuildContext context) => PopScope(
+      canPop: _allowPop || (!_hasWork && !_busy),
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && !_busy) unawaited(_action(_close));
+      },
+      child: ApricotScaffold(
+          appBar: AppBar(
+              leading: IconButton(
+                  icon: const Icon(Icons.chevron_left_rounded, size: 28),
+                  onPressed: _busy ? null : () => _action(_close)),
+              backgroundColor: Colors.transparent,
+              title: Text(widget.kind.title),
+              centerTitle: true,
+              actions: [
+                TextButton(
+                    onPressed: _busy || _loading || _loadFailed || _hasWork
+                        ? null
+                        : _openRecords,
+                    child: const Text('记录'))
+              ]),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _loadFailed
+                  ? const Center(child: Text('本地记录暂不可用，请返回后重试'))
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+                      children: [
+                          ApricotPanel(
+                              featured: true,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 21),
+                              child: Column(children: [
                                 AssistantAvatar(
-                                    role: widget.partnerRole, size: 42),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                    child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                      Text('和${widget.partnerName}',
-                                          style: const TextStyle(
-                                              fontSize: 17,
-                                              fontWeight: FontWeight.w700)),
-                                      const SizedBox(height: 4),
-                                      Text(widget.kind.description,
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              color: BingoPalette.muted)),
-                                    ]))
-                              ]),
-                              const SizedBox(height: 22),
-                              if (_busy)
-                                const Padding(
-                                    padding: EdgeInsets.only(bottom: 14),
-                                    child: LinearProgressIndicator()),
-                              ...switch (widget.kind) {
-                                CompanionMoment.focus => _focusContent(),
-                                CompanionMoment.promise => _promiseContent(),
-                                CompanionMoment.sleep => _sleepContent(),
-                                CompanionMoment.diary => _diaryContent(),
-                              },
-                            ]))));
+                                    role: widget.partnerRole,
+                                    size: 63,
+                                    cornerRadius: 32),
+                                const SizedBox(height: 9),
+                                Text('和${widget.partnerName}',
+                                    style: ApricotScaffold.h1Style),
+                                const SizedBox(height: 4),
+                                Text(widget.kind.description,
+                                    textAlign: TextAlign.center,
+                                    style: ApricotScaffold.smallStyle)
+                              ])),
+                          const SizedBox(height: 12),
+                          if (_busy)
+                            const Padding(
+                                padding: EdgeInsets.only(bottom: 14),
+                                child: LinearProgressIndicator()),
+                          ...switch (widget.kind) {
+                            CompanionMoment.focus => _focusContent(),
+                            CompanionMoment.promise => _promiseContent(),
+                            CompanionMoment.sleep => _sleepContent(),
+                            CompanionMoment.diary => _diaryContent(),
+                          },
+                        ])));
 }

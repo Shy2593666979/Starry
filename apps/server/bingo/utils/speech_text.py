@@ -2,6 +2,8 @@
 
 import re
 
+PLACE = re.compile(r"\[\[place:[\w-]+\]\]")
+ROUTE = re.compile(r"\[\[route:[\w-]+\]\]")
 URL = re.compile(r"""(?:https?://|www\.)[^\s<>“”‘’，。！？；、\]\)"']*""", re.I)
 IMAGE = re.compile(r"!\[[^\]\n]*\]\((?:https?://|www\.)[^\s<>]*?\)", re.I)
 LINK = re.compile(r"(?<!!)\[([^\]\n]+)\]\((?:https?://|www\.)[^\s<>]*?\)", re.I)
@@ -23,6 +25,7 @@ LINK_PREFIXES = (
 
 
 def spoken_text(text: str) -> str:
+    text = PLACE.sub(" ", ROUTE.sub(" ", text))
     text = IMAGE.sub(" ", text)
     text = LINK.sub(r"\1", text)
     text = URL.sub(" ", text)
@@ -32,7 +35,7 @@ def spoken_text(text: str) -> str:
 def protected_speech_ranges(text: str, *, final: bool) -> list[tuple[int, int]]:
     ranges = [
         (match.start(), match.end())
-        for regex in (URL, IMAGE, LINK)
+        for regex in (URL, IMAGE, LINK, ROUTE, PLACE)
         for match in regex.finditer(text)
     ]
     if not final:
@@ -44,6 +47,10 @@ def protected_speech_ranges(text: str, *, final: bool) -> list[tuple[int, int]]:
             for prefix in LINK_PREFIXES
             if lower.endswith(prefix)
         )
+        if text.rfind("[[place:") > text.rfind("]]"):
+            ranges.append((text.rfind("[[place:"), len(text)))
+        if text.rfind("[[route:") > text.rfind("]]"):
+            ranges.append((text.rfind("[[route:"), len(text)))
         image_start = text.rfind("![")
         if image_start > text.rfind(")"):
             ranges.append((image_start, len(text)))

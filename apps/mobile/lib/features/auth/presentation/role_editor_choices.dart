@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/features/roles/role_traits.dart';
 import 'package:flutter/material.dart';
@@ -142,82 +143,75 @@ class _RoleTraitPickerState extends State<RoleTraitPicker> {
           .where((v) => !_connection.contains(v) && !_character.contains(v))
           .toList()
     ];
-    final options = groups[_group];
-    final visible = _expanded ? options : options.take(8);
+    Widget choices(Iterable<String> options) =>
+        LayoutBuilder(builder: (context, c) {
+          final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+          final cols = (c.maxWidth / (96 * scale)).floor().clamp(1, 3);
+          return Wrap(spacing: 9, runSpacing: 9, children: [
+            for (final label in options)
+              SizedBox(
+                  width: (c.maxWidth - (cols - 1) * 9) / cols,
+                  child: Builder(builder: (context) {
+                    final active = widget.selected.contains(label);
+                    return Semantics(
+                        selected: active,
+                        button: true,
+                        child: Material(
+                            color:
+                                active ? const Color(0xffffe3cf) : Colors.white,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(13),
+                                side: active
+                                    ? const BorderSide(color: Color(0xffec9f79))
+                                    : BorderSide.none),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                                key: ValueKey('trait-option-$label'),
+                                onTap: () => widget.onToggle(label),
+                                child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12, horizontal: 2),
+                                    child: Text(label,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            color: active
+                                                ? BingoPalette.primary
+                                                : const Color(0xff685a50)))))));
+                  }))
+          ]);
+        });
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-              color: const Color(0xFFF5E9DC),
-              borderRadius: BorderRadius.circular(20)),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Expanded(
-                  child: Text('TA 的性格',
-                      style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: BingoPalette.ink))),
-              Text('已选 ${widget.selected.length} / 3',
-                  style: const TextStyle(
-                      fontSize: 12, color: BingoPalette.primaryText)),
-            ]),
-            const SizedBox(height: 6),
-            const Text('选择 2～3 个性格标签',
-                style: TextStyle(fontSize: 12, color: BingoPalette.muted)),
-            const SizedBox(height: 12),
-            if (widget.selected.isEmpty)
-              const Text('从下面挑两个，慢慢认识 TA。',
-                  style: TextStyle(fontSize: 13, color: BingoPalette.muted)),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final label in widget.selected)
-                InputChip(
-                    key: ValueKey('selected-trait-$label'),
-                    label: Text(label,
-                        style: const TextStyle(
-                            fontSize: 12, color: BingoPalette.ink)),
-                    backgroundColor: const Color(0xFFFFFDFA),
-                    side: BorderSide.none,
-                    deleteIcon: const Icon(Icons.close_rounded, size: 15),
-                    deleteButtonTooltipMessage: '移除$label',
-                    onDeleted: () => widget.onToggle(label)),
-            ]),
-          ])),
-      const SizedBox(height: 20),
-      SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (var i = 0; i < 3; i++)
-              Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                      label: Text(const ['相处方式', '聊天个性', '兴趣日常'][i]),
-                      selected: _group == i,
-                      showCheckmark: false,
-                      selectedColor: BingoPalette.ink,
-                      backgroundColor: const Color(0xFFF0E6DB),
-                      side: BorderSide.none,
-                      labelStyle: TextStyle(
-                          fontSize: 13,
-                          color:
-                              _group == i ? Colors.white : BingoPalette.muted),
-                      onSelected: (_) => setState(() {
-                            _group = i;
-                            _expanded = false;
-                          }))),
-          ])),
-      const SizedBox(height: 14),
-      EditorChoiceGrid(children: [
-        for (final label in visible)
-          EditorChoiceCard(
-              key: ValueKey('trait-option-$label'),
-              label: label,
-              selected: widget.selected.contains(label),
-              icon: TraitIcon(roleTraits[label]!,
-                  size: 17, color: BingoPalette.primary),
-              onTap: () => widget.onToggle(label))
+      Row(children: [
+        const Expanded(
+            child: Text('性格标签', style: ApricotScaffold.h3Style)),
+        Text('已选 ${widget.selected.length} / 3',
+            style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: ApricotScaffold.accent))
       ]),
+      for (var i = 0; i < 3; i++) ...[
+        Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 8),
+                child: GestureDetector(
+                    onTap: () => setState(() {
+                          _group = i;
+                          _expanded = false;
+                        }),
+                    child: Text(const ['相处方式', '聊天个性', '兴趣日常'][i],
+                        style: ApricotScaffold.labelStyle)))),
+        choices(groups[i]
+            .asMap()
+            .entries
+            .where((e) =>
+                e.key < 9 ||
+                (_expanded && _group == i) ||
+                widget.selected.contains(e.value))
+            .map((e) => e.value))
+      ],
       Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

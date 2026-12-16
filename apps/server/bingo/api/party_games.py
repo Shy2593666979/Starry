@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from bingo.api.dependencies import CurrentUserDependency, get_service_context
 from bingo.api.response import EnvelopeRoute
+from bingo.services import doudizhu
 from bingo.services.exceptions import ServiceError
 
 router = APIRouter(tags=["party-games"], route_class=EnvelopeRoute)
@@ -27,6 +28,31 @@ class GameAction(BaseModel):
     revision: int = Field(ge=0)
     epoch: int = 0
     stage: str = Field(default="", max_length=100)
+
+
+@router.post("/games/doudizhu/decision")
+async def card_decision(payload: doudizhu.Table, request: Request, user: CurrentUserDependency):
+    return await doudizhu.decide(request.app.state.party_games, user.id, payload)
+
+
+@router.post("/games/doudizhu/speech")
+async def doudizhu_speech(
+    payload: doudizhu.SpeechRequest, request: Request, user: CurrentUserDependency
+):
+    context = get_service_context(request)
+    text, voice = await doudizhu.speech_source(request.app.state.party_games, user.id, payload)
+    voice = voice or context.settings.realtime_call.voice
+
+    async def stream():
+        async with aclosing(context.chat_speech.message_events(text, voice)) as events:
+            async for item in events:
+                yield json.dumps(item, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(
+        stream(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/games", status_code=201)
@@ -67,9 +93,7 @@ async def message_speech(
     identifier: str, message_id: str, request: Request, user: CurrentUserDependency
 ):
     context = get_service_context(request)
-    text, voice = await request.app.state.party_games.speech_source(
-        identifier, message_id, user.id
-    )
+    text, voice = await request.app.state.party_games.speech_source(identifier, message_id, user.id)
     voice = voice or context.settings.realtime_call.voice
 
     async def stream():

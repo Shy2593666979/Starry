@@ -42,7 +42,7 @@ def _proxy(*, start_with_response: bool = False) -> RealtimeCallProxy:
     return RealtimeCallProxy(
         api_key="key",
         url="wss://workspace.example/api-ws/v1/realtime",
-        model="qwen-audio-3.1-realtime-plus",
+        model="qwen-audio-3.1-realtime-flash",
         voice="voice",
         instructions="instructions",
         history=[],

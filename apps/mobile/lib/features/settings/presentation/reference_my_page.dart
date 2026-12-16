@@ -1,4 +1,5 @@
 import 'package:bingo/core/theme/app_theme.dart';
+import 'package:bingo/core/theme/home_palette.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/features/community/data/community_gateway.dart';
@@ -68,163 +69,164 @@ class ReferenceMyPageState extends State<ReferenceMyPage> {
     }
   }
 
-  static const _pageColor = Color(0xFFF5EDE3);
-  static const _cardColor = Color(0xFFFCF7F0);
-  static const _rowLine = Color(0xFFF0E7DC);
-
   Widget _menu(ProfileMenuSymbol symbol, String title, VoidCallback onTap,
           {bool divider = true}) =>
-      InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(children: [
-              SizedBox(
-                width: 40,
-                child: Center(
-                  child: ProfileMenuIcon(symbol),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 56),
-                  decoration: BoxDecoration(
-                      border: divider
-                          ? const Border(bottom: BorderSide(color: _rowLine))
-                          : null),
+      Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 58),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        color: HomePalette.accentSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: ProfileMenuIcon(
+                          symbol,
+                          size: 20,
+                          color: HomePalette.accent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(title,
                             style: BingoTypography.menuTitle.copyWith(
-                                fontSize: 16.5,
-                                height: 1.4,
+                                fontSize: 16,
+                                height: 1.35,
                                 fontWeight: FontWeight.w600,
-                                color: BingoPalette.ink)),
+                                color: HomePalette.ink)),
                       ),
                     ),
                     const Icon(Icons.chevron_right_rounded,
-                        size: 20, color: Color(0xFFB8AEA4)),
+                        size: 20, color: Color(0xFF9E9086)),
                   ]),
                 ),
               ),
-            ]),
+              if (divider)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: HomePalette.divider,
+                  ),
+                ),
+            ],
           ),
         ),
       );
 
-  Widget _section(String title, List<Widget> rows, {bool settings = false}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
-            child: Text(title,
-                style: BingoTypography.sectionTitle.copyWith(
-                    fontSize: 16,
-                    height: 1.3,
-                    fontWeight: FontWeight.w700,
-                    color: BingoPalette.muted)),
+  Widget _cardGroup(List<Widget> rows) => Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: HomePalette.recentSurface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: HomePalette.entryBorder.withValues(alpha: .7),
           ),
-          Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: _cardColor,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                  color: BingoPalette.line.withValues(alpha: .75)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0660412E),
-                  blurRadius: 14,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(children: rows),
-          ),
-        ]),
+          boxShadow: HomePalette.cardShadow,
+        ),
+        child: Column(children: rows),
       );
 
   Widget _profile() {
     final username = widget.profile.username?.trim();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
-      child: Material(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(24),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: widget.onEdit,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(18, 20, 16, 20),
+    return InkWell(
+      onTap: widget.onEdit,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 22, 20, 24),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.all(2.5),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                  color: BingoPalette.line.withValues(alpha: .75)),
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.7),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14865436),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
-            child: Row(children: [
-              UserAvatar(
+            child: ClipOval(
+              child: UserAvatar(
                 avatarData: widget.profile.userAvatarData,
                 username: username?.isNotEmpty == true ? username! : '',
-                size: 66,
+                size: 74,
                 initialTextStyle:
                     const TextStyle(fontSize: 34, fontWeight: FontWeight.w400),
               ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                          username?.isNotEmpty == true ? username! : 'Bingo 用户',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: BingoTypography.profileName.copyWith(
-                              fontSize: 22,
-                              height: 1.3,
-                              fontWeight: FontWeight.w800,
-                              color: BingoPalette.ink)),
-                      const SizedBox(height: 4),
-                      Text('我的AI陪伴空间',
-                          style: BingoTypography.secondary.copyWith(
-                              fontSize: 14,
-                              height: 1.4,
-                              fontWeight: FontWeight.w500,
-                              color: BingoPalette.muted)),
-                    ]),
-              ),
-              const Icon(Icons.chevron_right_rounded,
-                  size: 21, color: Color(0xFFB8AEA4)),
-            ]),
+            ),
           ),
-        ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                      username?.isNotEmpty == true ? username! : 'Bingo 用户',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: BingoTypography.profileName.copyWith(
+                          fontSize: 23,
+                          height: 1.25,
+                          fontWeight: FontWeight.w800,
+                          color: HomePalette.ink)),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 8.5,
+                  height: 8.5,
+                  decoration: const BoxDecoration(
+                    color: HomePalette.onlineGreen,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(Icons.chevron_right_rounded,
+              size: 22, color: Color(0xFF6E5F55)),
+        ]),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-      color: _pageColor,
+  Widget build(BuildContext context) => MainApricotBackdrop(
       child: SafeArea(
           bottom: false,
           child: RefreshIndicator(
+              color: HomePalette.accent,
+              backgroundColor: HomePalette.recentSurface,
               onRefresh: refresh,
               child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 26),
+                  padding: const EdgeInsets.only(bottom: 28),
                   children: [
                     _profile(),
                     if (_failed)
                       TextButton(
                           onPressed: refresh,
                           child: const Text('部分信息加载失败，点击重试')),
-                    _section('我的内容', [
+                    _cardGroup([
                       _menu(ProfileMenuSymbol.me, '我的搭子',
                           widget.onManageRoles ?? widget.onPartners),
                       _menu(ProfileMenuSymbol.group, '我的群聊',
@@ -236,17 +238,14 @@ class ReferenceMyPageState extends State<ReferenceMyPage> {
                       _menu(ProfileMenuSymbol.star, '我的收藏', widget.onFavorites,
                           divider: false),
                     ]),
-                    const SizedBox(height: 18),
-                    _section(
-                        '应用设置',
-                        [
-                          _menu(ProfileMenuSymbol.shirt, '外观设置',
-                              widget.onAppearance ?? widget.onSettings),
-                          _menu(ProfileMenuSymbol.settings, '设置',
-                              widget.onSettings,
-                              divider: false),
-                        ],
-                        settings: true),
+                    const SizedBox(height: 14),
+                    _cardGroup([
+                      _menu(ProfileMenuSymbol.shirt, '外观设置',
+                          widget.onAppearance ?? widget.onSettings),
+                      _menu(ProfileMenuSymbol.settings, '设置',
+                          widget.onSettings,
+                          divider: false),
+                    ]),
                   ]))));
 
   void _showGroups(BuildContext context) => showModalBottomSheet<void>(

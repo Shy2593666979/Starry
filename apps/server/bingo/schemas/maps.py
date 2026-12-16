@@ -4,6 +4,23 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 
+class NearbyOrigin(BaseModel):
+    """One foreground lookup. Coordinates are Android WGS84, never a chat attachment."""
+
+    status: Literal["ok", "disabled", "denied", "unavailable"]
+    longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    latitude: float | None = Field(default=None, ge=-85, le=85, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_pair(self):
+        if self.status == "ok":
+            if self.longitude is None or self.latitude is None:
+                raise ValueError("定位坐标不完整")
+        elif self.longitude is not None or self.latitude is not None:
+            raise ValueError("定位失败时不应包含坐标")
+        return self
+
+
 class LocationInput(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     address: str = Field(min_length=1, max_length=300)

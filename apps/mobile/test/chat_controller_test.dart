@@ -675,8 +675,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('聊天信息'), findsOneWidget);
     expect(find.text('查找聊天记录'), findsOneWidget);
-    await tester.tap(find.text('语音通话'));
-    await tester.pumpAndSettle();
+    expect(find.text('语音通话'), findsNothing);
     expect(controller.readAloudEnabled, isTrue);
     await tester.tap(find.text('开启声音'));
     await tester.pumpAndSettle();
@@ -685,6 +684,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.readAloudEnabled, isTrue);
     await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('更多功能'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('电话'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('返回角色'));
     expect(calls, 1);

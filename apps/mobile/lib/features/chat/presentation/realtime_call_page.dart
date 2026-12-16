@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -214,9 +215,9 @@ class _RealtimeCallPageState extends State<RealtimeCallPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_finish());
       },
-      child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(gradient: BingoPalette.softGradient),
+      child: ApricotScaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 50, 24, 32),
@@ -224,7 +225,8 @@ class _RealtimeCallPageState extends State<RealtimeCallPage> {
                 children: [
                   AssistantAvatar(
                     role: widget.assistantRole,
-                    size: 116,
+                    size: MediaQuery.sizeOf(context).height < 710 ? 108 : 168,
+                    cornerRadius: 84,
                   ),
                   const SizedBox(height: 20),
                   Text(

@@ -201,6 +201,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    gateway.nearbyUserId = profile.id;
     _appearance = AppearanceStore(profile.id);
     // All tabs prepare in parallel under the launch cover. A failed network
     // must not trap the user there; pending pages retain their retry UI.
@@ -217,7 +218,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _welcomeForeground = true;
+    if (state == AppLifecycleState.resumed) {
+      _welcomeForeground = true;
+    }
     if (state == AppLifecycleState.resumed) unawaited(_refreshLocation());
     if (state == AppLifecycleState.resumed) unawaited(_pollWelcomes());
     if (state == AppLifecycleState.paused) {
@@ -242,11 +245,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         await gateway.clearCurrentRegion();
         return;
       }
-      final region = await _location.current(retry: retry);
+      final result = await _location.lookup(retry: retry);
+      final region = result.region;
       if (!active()) return;
-      if (region == null) {
+      if (result.denied) {
         await gateway.clearCurrentRegion();
-      } else {
+      } else if (region != null) {
         await gateway.saveCurrentRegion(region);
       }
     } on Exception {
@@ -273,7 +277,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void dispose() {
     _startupTimer?.cancel();
     _welcomeTimer?.cancel();
-    _updateCommunityChrome(false);
+    gateway.nearbyUserId = null;
     _appearance.dispose();
     _locationGeneration++;
     WidgetsBinding.instance.removeObserver(this);
@@ -397,8 +401,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       onCreate: _newRole,
                       onPartners: () => _selectTab(0),
                       onShares: () {
-                        _onTabReady(
-                            3, () => _communityKey.currentState?.showScope(3));
+                        Navigator.of(context).push<void>(MaterialPageRoute(
+                            builder: (_) => FavoritesPage(
+                                mine: true,
+                                gateway: gateway,
+                                onOpen: _openCommunityShare)));
                       },
                       onFavorites: () {
                         Navigator.of(context).push<void>(MaterialPageRoute(
@@ -484,7 +491,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     setState(() {
       _tab = tab;
     });
-    _updateCommunityChrome(tab != 0);
     if (tab == 0) unawaited(_rolesKey.currentState?.refresh());
     if (tab == 1) unawaited(_conversationsKey.currentState?.refresh());
     if (tab == 2) unawaited(_entertainmentKey.currentState?.refreshIfStale());
@@ -499,11 +505,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       onSelected: _selectTab,
       onCreate: _create,
       unread: _unreadChats);
-
-  void _updateCommunityChrome(bool enabled) {
-    unawaited(const MethodChannel('bingo/device_tools').invokeMethod<void>(
-        'setCommunityChrome', {'enabled': enabled}).catchError((Object _) {}));
-  }
 
   Future<void> _refreshPartners() async {
     await _rolesKey.currentState?.refresh();
@@ -616,7 +617,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _create() async {
-    _updateCommunityChrome(false);
     FocusScope.of(context).unfocus();
     await Navigator.of(context).push<void>(MaterialPageRoute(
         builder: (_) => CreateCenterPage(
@@ -631,7 +631,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 _selectTab(tab);
               },
             )));
-    if (mounted) _updateCommunityChrome(_tab != 0);
   }
 
   Future<void> _openRole(RoleOption role) async {
@@ -664,14 +663,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       await prepare();
       if (!mounted) return;
     }
-    await Navigator.of(context).push<void>(MaterialPageRoute(
+    final current = ValueNotifier(role);
+    Widget chat(BuildContext context) => ValueListenableBuilder<RoleOption>(
+        valueListenable: current,
+        builder: (_, partner, __) => _chatPage(context, partner, current));
+    final route = MaterialPageRoute<void>(
       builder: (chatContext) => openedId != null
-          ? _chatPage(chatContext, role)
+          ? chat(chatContext)
           : _ConversationEntrance(
               name: role.displayName,
               prepare: prepare,
-              builder: () => _chatPage(chatContext, role)),
-    ));
+              builder: () => chat(chatContext)),
+    );
+    await Navigator.of(context).push<void>(route);
+    unawaited(route.completed.whenComplete(current.dispose));
     active = false;
     if (openedId != null) {
       DateTime? lastSeen;
@@ -696,9 +701,27 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     await _refreshPartners();
   }
 
-  Widget _chatPage(BuildContext context, RoleOption role) {
+  Widget _chatPage(BuildContext context, RoleOption role,
+      ValueNotifier<RoleOption> current) {
     return ChatPage(
       infoGateway: gateway,
+      partner: current,
+      onEditPartner: (context) async {
+        final roles = await gateway.listRoles();
+        if (!context.mounted || !mounted) return;
+        final latest = roles.where((item) => item.id == role.id).firstOrNull;
+        if (latest == null) {
+          showCenterToast(context, '搭子暂时不可用');
+          return;
+        }
+        final saved = await Navigator.of(context).push<RoleOption>(
+            MaterialPageRoute(
+                builder: (_) => RoleEditorPage(
+                    gateway: gateway, roles: roles, role: latest)));
+        if (!context.mounted || !mounted || saved == null) return;
+        current.value = saved;
+        unawaited(_refreshPartners().catchError((Object _) {}));
+      },
       onOpenRoleDetails: () => _openCopy(role.id, returnToChat: true),
       appearanceStore: _appearance,
       appearanceRoleId: role.id,

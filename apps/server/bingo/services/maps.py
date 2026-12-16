@@ -35,7 +35,7 @@ class MapsService:
             raise ServiceError(429, "位置查询过于频繁，请稍后重试")
         queue.append(now)
 
-    async def _get(self, path: str, parameters: dict):
+    async def _get(self, path: str, parameters: dict, *, version="v3"):
         try:
             if self._client is None:
                 self._client = httpx.AsyncClient(
@@ -44,7 +44,7 @@ class MapsService:
                     limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
                 )
             response = await self._client.get(
-                f"https://restapi.amap.com/v3/{path}",
+                f"https://restapi.amap.com/{version}/{path}",
                 params={**parameters, "key": self.settings.api_key},
             )
             response.raise_for_status()
@@ -67,8 +67,10 @@ class MapsService:
         self._results[key] = (time.monotonic() + 120, result.model_copy(deep=True))
         return result
 
-    async def _json(self, path: str, parameters: dict):
-        response = await self._get(path, parameters)
+    async def _json(self, path: str, parameters: dict, *, version="v3"):
+        response = await self._get(
+            path, parameters, **({"version": version} if version != "v3" else {})
+        )
         try:
             data = response.json()
         except ValueError:

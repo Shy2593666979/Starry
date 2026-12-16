@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from bingo.db.models.groups import MAX_GROUP_AI_MEMBERS
 from bingo.schemas.chat import ChatImageInput
-from bingo.schemas.maps import LocationInput
+from bingo.schemas.maps import LocationInput, NearbyOrigin
 
 
 class GroupCreate(BaseModel):
@@ -43,6 +43,7 @@ class MentionTarget(BaseModel):
 
 
 class GroupSend(BaseModel):
+    voice_reply: bool = False
     model_config = ConfigDict(populate_by_name=True)
     client_message_id: str = Field(min_length=8, max_length=80, alias="clientMessageId")
     content: str = Field(min_length=1, max_length=4000)
@@ -54,6 +55,7 @@ class GroupSend(BaseModel):
     reply_to_message_id: str | None = Field(default=None, max_length=80, alias="replyToMessageId")
     images: list[ChatImageInput] = Field(default_factory=list, max_length=1)
     location: LocationInput | None = None
+    nearby_origin: NearbyOrigin | None = Field(default=None, exclude=True, repr=False)
 
     @field_validator("content")
     @classmethod

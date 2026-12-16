@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bingo/core/config/app_config.dart';
 import 'package:bingo/core/theme/app_theme.dart';
+import 'package:bingo/core/theme/home_palette.dart';
 import 'package:bingo/core/widgets/unread_badge.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
@@ -216,6 +217,45 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
+  testWidgets('short conversation lists fill the viewport without online dots',
+      (tester) async {
+    await size(tester);
+    final gateway = _Gateway();
+    addTearDown(gateway.close);
+    await tester.pumpWidget(MaterialApp(
+        theme: buildBingoTheme(),
+        home: Scaffold(
+            body: MessagesPage(
+                gateway: gateway,
+                groups: gateway,
+                onRole: (_) async {},
+                onGroup: (_) async {},
+                onCreate: () {},
+                onPartners: () {}))));
+    await tester.pumpAndSettle();
+    final sheet = find.byKey(const ValueKey('conversation-list-sheet'));
+    expect(tester.widget<Material>(sheet).color, Colors.white);
+    final bounds = tester.getRect(sheet);
+    expect(bounds.width, 320);
+    expect(bounds.bottom, 850);
+    expect(bounds.top,
+        greaterThan(tester.getBottomLeft(find.byType(TextField)).dy));
+    expect(
+        find.descendant(
+            of: sheet,
+            matching: find.byWidgetPredicate((w) {
+              if (w is! Container || w.decoration is! BoxDecoration) {
+                return false;
+              }
+              final d = w.decoration! as BoxDecoration;
+              return d.shape == BoxShape.circle &&
+                  (d.color == HomePalette.onlineGreen ||
+                      d.color == BingoPalette.online);
+            })),
+        findsNothing);
+    expect(find.byType(UnreadBadge), findsWidgets);
+  });
+
   testWidgets('real counts, pinned collapse, filters and new menu callbacks',
       (tester) async {
     await size(tester);
@@ -237,6 +277,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bingo 搭子'), findsNothing);
     expect(find.text('全部'), findsNothing);
+    final search = find.widgetWithText(TextField, '搜索聊天内容、搭子或群聊');
+    expect(search, findsOneWidget);
+    expect(find.text('聊天'), findsNothing);
+    expect(
+        tester.getCenter(search).dy, tester.getCenter(find.byTooltip('新建')).dy);
+    await tester.tap(search);
+    await tester.enterText(search, '甜甜');
+    await tester.pumpAndSettle();
+    expect(find.text('暖暖'), findsNothing);
+    await tester.tap(find.byTooltip('退出搜索'));
+    await tester.pumpAndSettle();
+    expect(find.text('暖暖'), findsOneWidget);
     await tester.tap(find.byTooltip('搜索聊天'));
     await tester.pumpAndSettle();
     expect(find.text('全部'), findsOneWidget);

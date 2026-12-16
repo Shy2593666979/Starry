@@ -32,6 +32,7 @@ from bingo.db.models.welcome import WelcomeJob
 from bingo.db.time import beijing_now
 from bingo.schemas.group_chat import GroupCreate, GroupSend
 from bingo.services.exceptions import ServiceError
+from bingo.services.nearby_context import nearby_context
 from bingo.services.stickers import normalize_sticker
 from bingo.services.voices import effective_role
 from bingo.utils.assistant_text import clean_assistant_text, strip_mentions_for_speech
@@ -55,7 +56,11 @@ from .speaking import GroupSpeaker
 
 
 class GroupChatService:
-    def __init__(self, database, model, settings=None, decision_model=None):
+    def __init__(
+        self, database, model, settings=None, decision_model=None, reply_tts=None, route_tools=None
+    ):
+        self.route_tools = route_tools
+        self.reply_tts=reply_tts
         self.database = database
         self.model = model
         self.decision_model = decision_model
@@ -552,7 +557,9 @@ class GroupChatService:
         for previous in old:
             if task := self.tasks.get(previous.id):
                 task.cancel()
-        task = asyncio.create_task(self.runs.execute(run.id))
+        task = asyncio.create_task(
+            self.runs.execute(run.id), context=nearby_context(user.id, payload.nearby_origin)
+        )
         self.tasks[run.id] = task
         task.add_done_callback(lambda _: self.tasks.pop(run.id, None))
         return {"run_id": run.id, "status": "pending"}

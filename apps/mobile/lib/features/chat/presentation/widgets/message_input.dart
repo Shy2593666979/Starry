@@ -1,3 +1,4 @@
+import 'package:bingo/features/stickers/chat_emoji.dart';
 import 'package:bingo/features/chat/presentation/widgets/composer_panel_space.dart';
 import 'dart:math' as math;
 import 'package:bingo/core/design/chat_scene.dart';
@@ -95,7 +96,7 @@ class MessageInputState extends State<MessageInput> {
   @override
   void initState() {
     super.initState();
-    _controller = widget.textController ?? TextEditingController();
+    _controller = widget.textController ?? EmojiEditingController();
     _voiceMode = widget.initialVoiceMode;
     _focusNode.addListener(_handleFocusChanged);
     _controller.addListener(_handleTextChanged);
@@ -126,14 +127,14 @@ class MessageInputState extends State<MessageInput> {
   }
 
   /// Insert without sending or discarding the existing draft.
-  void insertText(String text) {
+  void insertText(String text, {bool focus = true}) {
     final selection = _controller.selection;
     final start = selection.isValid ? selection.start : _controller.text.length;
     final end = selection.isValid ? selection.end : _controller.text.length;
     _controller.value = TextEditingValue(
         text: _controller.text.replaceRange(start, end, text),
         selection: TextSelection.collapsed(offset: start + text.length));
-    focusTextInput();
+    if (focus) focusTextInput();
   }
 
   /// Avatar mentions can switch back from voice, emoji or the expanded menu.
@@ -166,9 +167,25 @@ class MessageInputState extends State<MessageInput> {
   void _submit() {
     final content = _controller.text.trim();
     if (!widget.enabled || content.isEmpty) return;
-    widget.onSend(content);
+    final message = EmojiText.encode(content);
+    widget.onSend(message);
+    if (message != content) EmojiText.remember(message);
     _controller.clear();
-    _focusNode.requestFocus();
+    if (!_showStickers) _focusNode.requestFocus();
+  }
+
+  void _backspace() {
+    final value = _controller.value;
+    final selected = value.selection;
+    final end = selected.isValid ? selected.end : value.text.length;
+    var start = selected.isValid ? selected.start : end;
+    if (start == end) {
+      if (end == 0) return;
+      start -= value.text.substring(0, end).characters.last.length;
+    }
+    _controller.value = TextEditingValue(
+        text: value.text.replaceRange(start, end, ''),
+        selection: TextSelection.collapsed(offset: start));
   }
 
   bool _showStickers = false;
@@ -585,7 +602,8 @@ class MessageInputState extends State<MessageInput> {
             padding: const EdgeInsets.only(top: 8),
             child: StickerPanel(
                 enabled: widget.enabled,
-                onSend: (sticker) => widget.onSend(sticker.encode())))
+                onInsert: (e) => insertText(EmojiText.insert(e), focus: false),
+                onBackspace: _backspace))
         : _showMore
             ? _MoreActionsPanel(
                 groupMenu: widget.groupMenu,
@@ -615,8 +633,7 @@ class MessageInputState extends State<MessageInput> {
     final refMuted = dark ? const Color(0xFF9EA5C0) : ChatScene.muted;
     final refFieldBg =
         dark ? const Color(0xFF232940) : BingoPalette.chatFieldSurface;
-    final refAccent =
-        dark ? const Color(0xFFA78BFA) : BingoPalette.primary;
+    final refAccent = dark ? const Color(0xFFA78BFA) : BingoPalette.primary;
     final barContent = SafeArea(
       top: false,
       child: Padding(
@@ -665,14 +682,13 @@ class MessageInputState extends State<MessageInput> {
                         child: IconButton(
                           onPressed: widget.enabled ? _toggleVoiceMode : null,
                           tooltip: _voiceMode ? '键盘输入' : '语音输入',
-                          color: widget.referenceStyle ? refMuted : skin.accent,
-                          icon: ChatComposerIcon(
-                              _voiceMode
-                                  ? ChatComposerSymbol.keyboard
-                                  : ChatComposerSymbol.voice,
-                              color: widget.referenceStyle
-                                  ? refMuted
-                                  : skin.accent),
+                          icon: _voiceMode
+                              ? ChatComposerIcon(ChatComposerSymbol.keyboard,
+                                  color: widget.referenceStyle
+                                      ? refMuted
+                                      : skin.accent)
+                              : const ChatComposerIcon(ChatComposerSymbol.voice,
+                                  color: Color(0xFF191923)),
                         ),
                       )),
                   const SizedBox(width: 7),
@@ -695,10 +711,9 @@ class MessageInputState extends State<MessageInput> {
                                           colors.errorContainer,
                                         _VoiceReleaseAction.transcribe =>
                                           BingoPalette.softSurface,
-                                        _VoiceReleaseAction.send =>
-                                          dark
-                                              ? const Color(0xFF3A2D5E)
-                                              : BingoPalette.blush,
+                                        _VoiceReleaseAction.send => dark
+                                            ? const Color(0xFF3A2D5E)
+                                            : BingoPalette.blush,
                                       }
                                     : dark
                                         ? const Color(0xFF232940)
@@ -721,8 +736,7 @@ class MessageInputState extends State<MessageInput> {
                                         SizedBox.square(
                                           dimension: 16,
                                           child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: refAccent),
+                                              strokeWidth: 2, color: refAccent),
                                         ),
                                         const SizedBox(width: 8),
                                         Text(voiceLabel,
@@ -948,10 +962,9 @@ class MessageInputState extends State<MessageInput> {
             ? Container(
                 decoration: const BoxDecoration(
                     color: Color(0xFF1A1F31),
-                    border:
-                        Border(top: BorderSide(color: Color(0xFF282E46)))),
+                    border: Border(top: BorderSide(color: Color(0xFF282E46)))),
                 child: barContent)
-            : ChatGlass(bottom: true, child: barContent));
+            : ColoredBox(color: BingoPalette.chatCanvas, child: barContent));
   }
 }
 

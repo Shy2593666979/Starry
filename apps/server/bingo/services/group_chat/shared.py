@@ -37,6 +37,8 @@ def internal_topic(message):
 
 
 def message_json(message, client_message_id=None):
+    attachment = json.loads(message.attachment_json) if message.attachment_json else None
+    voice = attachment and attachment.get("type") in {"voice", "voice_fallback"}
     return {
         key: getattr(message, key)
         for key in (
@@ -51,7 +53,9 @@ def message_json(message, client_message_id=None):
             "status",
         )
     } | {
-        "attachment": json.loads(message.attachment_json) if message.attachment_json else None,
+        "attachment": None if voice else attachment,
+        **({"voice_reply": True} if voice else {}),
+        **({"voice_clip": attachment} if voice and attachment["type"] == "voice" else {}),
         "created_at": message.created_at.isoformat(),
         "client_message_id": client_message_id if message.sender_type == "user" else None,
         "mentions": json.loads(message.mentions_json),

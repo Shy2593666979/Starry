@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -7,7 +8,7 @@ class BingoSurface extends StatelessWidget {
       {required this.child,
       this.padding = const EdgeInsets.all(16),
       this.onTap,
-      this.radius = 14,
+      this.radius = 21,
       super.key});
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -15,14 +16,21 @@ class BingoSurface extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radius),
-            side: const BorderSide(color: BingoPalette.line)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-            onTap: onTap, child: Padding(padding: padding, child: child)),
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: ApricotScaffold.paper,
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: ApricotScaffold.cardShadow,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radius),
+              side: BorderSide.none),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+              onTap: onTap, child: Padding(padding: padding, child: child)),
+        ),
       );
 }
 

@@ -133,14 +133,15 @@
   },
   {
     "code": "teacher",
-    "duration_seconds": 8.8,
-    "source_bytes": 422444,
-    "output_bytes": 96843,
-    "output_sha256": "a8fbe7b3f68cd9b6d8c19ca4e402836a4f163a489cb0172f5897511c07f7a1c1",
-    "pcm_correlation": 0.999808,
+    "duration_seconds": 9.408,
+    "source_bytes": 451628,
+    "output_bytes": 89300,
+    "output_sha256": "bf130e2ae317ce6632ba7e8e28e034e10a4c2f7bf8f259321c4b5f9e3aff6cb3",
+    "pcm_correlation": null,
     "sample_rate": 24000,
     "channels": 1,
     "codec": "AAC-LC",
-    "bitrate": 96000
+    "bitrate": null,
+    "source_format": "bundled M4A, WAV reconstructed"
   }
 ]

@@ -1,12 +1,18 @@
 import 'dart:async';
-import 'package:bingo/core/theme/app_theme.dart';
+
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/features/community/data/community_gateway.dart';
 import 'package:bingo/features/community/presentation/community_widgets.dart';
 import 'package:flutter/material.dart';
 
 class FavoritesPage extends StatefulWidget {
-  const FavoritesPage({required this.gateway, required this.onOpen, super.key});
+  const FavoritesPage(
+      {required this.gateway,
+      required this.onOpen,
+      this.mine = false,
+      super.key});
+  final bool mine;
   final CommunityGateway gateway;
   final Future<void> Function(String) onOpen;
   @override
@@ -21,6 +27,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
   int _version = 0;
   int? _next, _total;
   bool _loading = true, _moreLoading = false, _failed = false;
+
   @override
   void initState() {
     super.initState();
@@ -48,7 +55,10 @@ class _FavoritesPageState extends State<FavoritesPage> {
     });
     try {
       final result = await widget.gateway.listCommunity(
-          scope: 'favorites', query: _query, sort: 'latest', offset: offset);
+          scope: widget.mine ? 'mine' : 'favorites',
+          query: _query,
+          sort: 'latest',
+          offset: offset);
       if (!mounted || version != _version) return;
       setState(() {
         final rows = more ? [..._items, ...result.items] : result.items;
@@ -77,7 +87,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
   void _search(String value) {
     _searchTimer?.cancel();
     _query = value.trim();
-    _version++; // Invalidate responses for the preceding search immediately.
+    _version++;
     _searchTimer = Timer(const Duration(milliseconds: 300), () => _load());
   }
 
@@ -89,7 +99,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
       if (!mounted) return;
       setState(() => _items.removeWhere((item) => item.id == share.id));
       showCenterToast(context, '已取消收藏');
-      // Removing an item shifts the server's offset pagination.
       await _load();
     } catch (_) {
       if (mounted) showCenterToast(context, '取消收藏未成功，请重试');
@@ -104,28 +113,51 @@ class _FavoritesPageState extends State<FavoritesPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('我的收藏'), centerTitle: true),
+  Widget build(BuildContext context) => ApricotScaffold(
+      appBar:
+          AppBar(title: Text(widget.mine ? '我的分享' : '我的收藏'), centerTitle: true),
       body: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               children: [
-                TextField(
-                    onChanged: _search,
-                    decoration: const InputDecoration(
-                        hintText: '搜索收藏的搭子',
-                        prefixIcon: Icon(Icons.search_rounded, size: 22))),
-                const SizedBox(height: 24),
+                SizedBox(
+                    height: 43,
+                    child: TextField(
+                        onChanged: _search,
+                        style: const TextStyle(
+                            fontSize: 14, color: ApricotScaffold.ink),
+                        decoration: InputDecoration(
+                            hintText: widget.mine ? '搜索我的分享' : '搜索收藏的搭子',
+                            hintStyle: const TextStyle(
+                                fontSize: 14,
+                                color: ApricotScaffold.searchHint),
+                            prefixIcon: const Icon(Icons.search_rounded,
+                                size: 20, color: ApricotScaffold.searchHint),
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                borderSide: BorderSide.none),
+                            enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                borderSide: BorderSide.none),
+                            focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                borderSide: const BorderSide(
+                                    color: ApricotScaffold
+                                        .chipSelectedBorder))))),
+                const SizedBox(height: 12),
                 if (_loading)
                   const Padding(
                       padding: EdgeInsets.all(40),
                       child: Center(child: CircularProgressIndicator()))
                 else if (_failed)
                   Column(children: [
-                    const Text('收藏加载失败，请重试'),
+                    Text(widget.mine ? '分享加载失败，请重试' : '收藏加载失败，请重试'),
                     TextButton(onPressed: _load, child: const Text('重新加载'))
                   ])
                 else if (_items.isEmpty)
@@ -134,93 +166,100 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       child: Column(children: [
                         Icon(Icons.bookmark_border_rounded,
                             size: 36,
-                            color: BingoPalette.primary.withValues(alpha: .55)),
-                        const SizedBox(height: 16),
-                        Text(_query.isEmpty ? '还没有收藏的搭子' : '没有找到相关收藏',
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w500)),
-                        const SizedBox(height: 9),
+                            color:
+                                ApricotScaffold.accent.withValues(alpha: .55)),
+                        const SizedBox(height: 14),
+                        Text(
+                            widget.mine
+                                ? (_query.isEmpty ? '还没有分享的搭子' : '没有找到相关分享')
+                                : _query.isEmpty
+                                    ? '还没有收藏的搭子'
+                                    : '没有找到相关收藏',
+                            style: ApricotScaffold.h3Style),
+                        const SizedBox(height: 8),
                         Text(
                             _query.isEmpty
-                                ? '在分享详情中收藏喜欢的搭子，就能在这里找到。'
+                                ? (widget.mine
+                                    ? '发布后的搭子会出现在这里。'
+                                    : '在分享详情中收藏喜欢的搭子，就能在这里找到。')
                                 : '试试其他名字或关键词。',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontSize: 12, color: BingoPalette.muted)),
+                            style: ApricotScaffold.smallStyle),
                       ]))
                 else ...[
-                  Text('收藏的搭子 · ${_total ?? _items.length}',
-                      style: const TextStyle(
-                          fontSize: 13, color: BingoPalette.muted)),
-                  const SizedBox(height: 12),
-                  for (final item in _items)
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Material(
-                            color: Colors.white,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                side:
-                                    const BorderSide(color: BingoPalette.line)),
-                            child: InkWell(
-                                borderRadius: BorderRadius.circular(16),
-                                onTap: () => _open(item),
-                                child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        14, 16, 6, 16),
-                                    child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          SharedCompanionAvatar(
-                                              share: item,
-                                              gateway: widget.gateway,
-                                              size: 60),
-                                          const SizedBox(width: 13),
-                                          Expanded(
-                                              child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                Text(item.name,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                        fontSize: 16,
-                                                        fontWeight:
-                                                            FontWeight.w600)),
-                                                const SizedBox(height: 4),
-                                                Text('来自 ${item.authorName}',
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                        fontSize: 11,
-                                                        color: BingoPalette
-                                                            .muted)),
-                                                const SizedBox(height: 7),
-                                                Text(item.introduction,
-                                                    maxLines: 2,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                        fontSize: 13,
-                                                        height: 1.6,
-                                                        color:
-                                                            Color(0xFF777177))),
-                                              ])),
-                                          IconButton(
-                                              tooltip: '取消收藏 ${item.name}',
-                                              onPressed:
-                                                  _removing.contains(item.id)
-                                                      ? null
-                                                      : () => _remove(item),
-                                              icon: const Icon(
-                                                  Icons.bookmark_rounded,
-                                                  color: BingoPalette.primary,
-                                                  size: 21)),
-                                        ]))))),
+                  ApricotSplitHeader(
+                      widget.mine ? '已发布' : '收藏的搭子',
+                      action: '${_total ?? _items.length} 位',
+                      top: 6,
+                      bottom: 12),
+                  ApricotPanel(
+                      featured: true,
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 18, horizontal: 14),
+                      onTap: () => _open(_items.first),
+                      child: Stack(alignment: Alignment.topCenter, children: [
+                        Column(children: [
+                          ClipOval(
+                              child: SharedCompanionAvatar(
+                                  share: _items.first,
+                                  gateway: widget.gateway,
+                                  size: 91)),
+                          const SizedBox(height: 10),
+                          Text(_items.first.name,
+                              style: ApricotScaffold.h1Style),
+                          const SizedBox(height: 4),
+                          Text(
+                              widget.mine
+                                  ? '${_items.first.likeCount} 人点赞 · ${_items.first.favoriteCount} 人收藏'
+                                  : _items.first.introduction,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: ApricotScaffold.smallStyle),
+                        ]),
+                        if (!widget.mine)
+                          Positioned(
+                              top: -6,
+                              right: -4,
+                              child: IconButton(
+                                  tooltip: '取消收藏 ${_items.first.name}',
+                                  onPressed:
+                                      _removing.contains(_items.first.id)
+                                          ? null
+                                          : () => _remove(_items.first),
+                                  icon: const Icon(Icons.bookmark_rounded,
+                                      color: ApricotScaffold.accent,
+                                      size: 20))),
+                      ])),
+                  if (_items.length > 1) ...[
+                    const SizedBox(height: 12),
+                    ApricotPanel(
+                        child: Column(children: [
+                      for (var i = 1; i < _items.length; i++)
+                        ApricotRow(
+                            title: _items[i].name,
+                            subtitle: _items[i].introduction,
+                            leading: ClipOval(
+                                child: SharedCompanionAvatar(
+                                    share: _items[i],
+                                    gateway: widget.gateway,
+                                    size: 50)),
+                            showChevron: widget.mine,
+                            trailing: widget.mine
+                                ? null
+                                : IconButton(
+                                    tooltip: '取消收藏 ${_items[i].name}',
+                                    onPressed:
+                                        _removing.contains(_items[i].id)
+                                            ? null
+                                            : () => _remove(_items[i]),
+                                    icon: const Icon(Icons.bookmark_rounded,
+                                        color: ApricotScaffold.accent,
+                                        size: 20)),
+                            showDivider: i < _items.length - 1,
+                            onTap: () => _open(_items[i])),
+                    ])),
+                  ],
                   if (_next != null)
                     TextButton(
                         onPressed:

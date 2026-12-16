@@ -32,13 +32,14 @@ void main() {
         .data!;
     Future<void> drag(String target, double direction) async {
       final pager = find.byType(PageView);
-      final width = tester.getSize(pager).width;
+      final cardWidth = tester.getSize(pager).width * 0.63;
       final gesture = await tester.startGesture(tester.getCenter(pager));
-      await gesture.moveBy(Offset(direction * width * .25, 0));
-      await tester.pump(const Duration(milliseconds: 40));
+      await gesture.moveBy(Offset(direction * 24, 0));
+      await gesture.moveBy(Offset(direction * cardWidth * .32, 0));
+      await tester.pump(const Duration(milliseconds: 80));
       final prepared = text(target);
-      await gesture.moveBy(Offset(direction * width * .4, 0));
-      await tester.pump(const Duration(milliseconds: 40));
+      await gesture.moveBy(Offset(direction * cardWidth * .32, 0));
+      await tester.pump(const Duration(milliseconds: 200));
       expect(text(target), prepared,
           reason: 'onPageChanged must not replace an entering greeting');
       await gesture.up();
@@ -60,7 +61,8 @@ void main() {
     expect(text('b'), incoming);
     await tester.tap(find.byKey(const ValueKey('carousel-dot-c')));
     await tester.pumpAndSettle();
-    expect(find.text('和陈叔聊聊').hitTestable(), findsOneWidget);
+    expect(find.text('陈叔').hitTestable(), findsWidgets);
+    expect(find.text('和我聊聊').hitTestable(), findsWidgets);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

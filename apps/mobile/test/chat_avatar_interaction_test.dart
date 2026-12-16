@@ -1,6 +1,5 @@
 import 'package:bingo/features/chat/models/chat_message.dart';
 import 'package:bingo/features/chat/models/chat_location.dart';
-import 'package:bingo/features/stickers/sticker.dart';
 import 'package:bingo/features/chat/presentation/chat_controller.dart';
 import 'package:bingo/features/chat/presentation/chat_page.dart';
 import 'package:flutter/material.dart';
@@ -80,7 +79,7 @@ void main() {
       final message = ChatMessage(
           id: 'record',
           role: ChatRole.assistant,
-          content: kind == '表情' ? ChatSticker.builtins.first.encode() : kind,
+          content: kind == '表情' ? '[表情：比心]' : kind,
           type: kind == '通话' ? ChatMessageType.call : ChatMessageType.chat,
           location: kind == '位置'
               ? const ChatLocation(name: '公园', address: '测试地点')

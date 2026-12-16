@@ -1,4 +1,3 @@
-
 import base64
 import binascii
 from pathlib import Path
@@ -9,6 +8,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from bingo.agent.runtime import AgentRuntime
 from bingo.db.models import Conversation, Message, User
+from bingo.db.models.conversations import ReplyClip
 from bingo.db.repositories import ConversationRepository, RoleRepository
 from bingo.schemas.chat import ChatImageInput, ChatRequest, ChatResponse
 from bingo.services.chat_runs import ChatRunService
@@ -44,6 +44,13 @@ async def create_chat(
     )
 
 
+async def get_voice_clip(clip_id: str, session: AsyncSession, user: User):
+    clip = await session.get(ReplyClip, clip_id)
+    if not clip or clip.owner_id != user.id:
+        raise ServiceError(404, "语音不存在")
+    return {"audio": base64.b64encode(clip.audio).decode()}
+
+
 async def get_chat_image(image_id: str, session: AsyncSession, user: User):
     message = (
         await session.exec(
@@ -69,7 +76,7 @@ async def subscribe_chat(payload: ChatRequest, context: ServiceContext, user: Us
     image_data_urls, image_id, image_mime_type = _save_images(payload.images)
     run_id = payload.run_id or uuid4().hex
     voice = context.settings.realtime_call.voice
-    if payload.read_aloud:
+    if payload.read_aloud or payload.voice_reply:
         async with context.database.session_factory() as session:
             context_user = await ConversationRepository(session, user.id).context_user(
                 user, payload.conversation_id
@@ -88,9 +95,11 @@ async def subscribe_chat(payload: ChatRequest, context: ServiceContext, user: Us
         image_id=image_id,
         image_mime_type=image_mime_type,
         location=payload.location,
-        include_text_deltas=payload.read_aloud,
+        nearby_origin=payload.nearby_origin,
+        include_text_deltas=payload.read_aloud and not payload.voice_reply,
+        **({"reply_voice": voice} if payload.voice_reply else {}),
     )
-    if payload.read_aloud:
+    if payload.read_aloud and not payload.voice_reply:
         return SpokenSubscription(subscription, context.chat_speech, user.id, run_id, voice)
     return subscription
 

@@ -1,3 +1,4 @@
+import 'package:bingo/features/entertainment/presentation/party_home.dart';
 import 'package:bingo/core/design/reference_design.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
@@ -9,6 +10,7 @@ import 'package:bingo/features/entertainment/presentation/entertainment_page.dar
 import 'fixtures/party_preview_page.dart';
 import 'package:bingo/features/entertainment/presentation/game_setup_page.dart';
 import 'package:bingo/features/group_chat/data/group_gateway.dart';
+import 'package:bingo/features/entertainment/presentation/party_decoration.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -195,7 +197,11 @@ void main() {
             onCreate: () {},
             onCreateRole: () {}),
         width: 320);
-    expect(find.text('用户自己创建的很长名字的搭子'), findsOneWidget);
+    expect(find.text('一起坐坐'), findsNothing);
+    expect(find.text('和熟悉的搭子，玩点不一样的'), findsNothing);
+    expect(find.text('我的搭子'), findsNothing);
+    expect(find.byTooltip('创建搭子或群聊'), findsNothing);
+    expect(find.text('斗地主'), findsOneWidget);
     await tester.tap(find.text('真心话大冒险').first);
     await tester.pumpAndSettle();
     expect(find.byType(GameSetupPage), findsOneWidget);
@@ -281,7 +287,8 @@ void main() {
       for (final phase in ['choose', 'answer', 'finished']) {
         final api = Gateways();
         final snapshot = await api.createPartyGame(GameSetup(
-            game: CompanionGame.truth, companions: companions.take(3).toList()));
+            game: CompanionGame.truth,
+            companions: companions.take(3).toList()));
         snapshot.addAll({
           'mode': 'truth',
           'phase': phase,
@@ -370,7 +377,8 @@ void main() {
             if (phase == 'night') ...{
               'skip': '不用药',
               'save': '使用解药',
-              for (final p in companions.take(6)) 'poison:${p.id}': '毒杀${p.name}',
+              for (final p in companions.take(6))
+                'poison:${p.id}': '毒杀${p.name}',
             },
             if (phase == 'vote') ...{
               for (final p in companions.take(6)) p.id: p.name,
@@ -387,10 +395,54 @@ void main() {
                 profile: profile),
             width: 320,
             scale: scale);
+        final chrome =
+            tester.widget<AppBar>(find.byType(AppBar)).systemOverlayStyle!;
+        expect(chrome.statusBarColor, Colors.transparent);
+        expect(chrome.statusBarIconBrightness,
+            phase == 'night' ? Brightness.light : Brightness.dark);
         expect(tester.takeException(), isNull);
       }
     }
     await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('hub starts below the cutout and uses the resume space for cards',
+      (tester) async {
+    Future<double> render(bool resume) async {
+      await surface(
+          tester,
+          MediaQuery(
+              data: const MediaQueryData(
+                  size: Size(390, 844), padding: EdgeInsets.only(top: 48)),
+              child: EntertainmentHome(
+                  people: companions,
+                  loading: false,
+                  failed: false,
+                  onRefresh: () async {},
+                  onCreate: () {},
+                  onCreateRole: () {},
+                  onStart: (_) {},
+                  resumeTitle: resume ? '搭子推理局' : null,
+                  resumeSubtitle: '第1轮',
+                  onResume: () {})));
+      final first = find.text('真心话大冒险');
+      final art = find.byWidgetPredicate((w) =>
+          w is PartyDecoration && w.kind == PartyDecorationKind.truth);
+      expect(tester.getTopRight(first).dx, lessThan(tester.getTopLeft(art).dx));
+      expect(tester.getTopLeft(first).dy, greaterThan(48));
+      if (resume) {
+        final title = find.text('搭子推理局');
+        expect(tester.getTopLeft(title).dy, greaterThan(48));
+        expect(tester.getBottomLeft(title).dy,
+            lessThan(tester.getTopLeft(first).dy));
+      } else {
+        expect(find.text('继续 · '), findsNothing);
+      }
+      return tester.getTopLeft(find.text('狼人杀')).dy -
+          tester.getTopLeft(find.text('真心话大冒险')).dy;
+    }
+
+    final withResume = await render(true);
+    expect(await render(false), greaterThan(withResume));
   });
   testWidgets('hub and configuration handle narrow layouts and larger text',
       (tester) async {

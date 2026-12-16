@@ -2,7 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-enum PartyDecorationKind { truth, wolf, confetti, resume }
+enum PartyDecorationKind {
+  truth,
+  wolf,
+  doudizhu,
+  masks,
+  table,
+  confetti,
+  resume
+}
 
 /// Hand-drawn 3D matte-clay tabletop illustrations (pure Flutter paths, no bitmaps).
 /// Proportions, angles, lighting and clay bevels are crafted to match Concept 3B.
@@ -12,10 +20,27 @@ class PartyDecoration extends StatelessWidget {
   final double? width, height;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-      width: width,
-      height: height,
-      child: CustomPaint(painter: PartyDecorationPainter(kind)));
+  Widget build(BuildContext context) {
+    final asset = switch (kind) {
+      PartyDecorationKind.masks => 'assets/entertainment/wolf_masks_art.png',
+      PartyDecorationKind.table =>
+        'assets/entertainment/doudizhu_table_art.png',
+      _ => null,
+    };
+    if (asset != null) {
+      return SizedBox(
+          width: width,
+          height: height,
+          child: Image.asset(asset,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              excludeFromSemantics: true));
+    }
+    return SizedBox(
+        width: width,
+        height: height,
+        child: CustomPaint(painter: PartyDecorationPainter(kind)));
+  }
 }
 
 class PartyDecorationPainter extends CustomPainter {
@@ -29,8 +54,12 @@ class PartyDecorationPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final box = switch (kind) {
+      PartyDecorationKind.masks ||
+      PartyDecorationKind.table =>
+        const Rect.fromLTWH(0, 0, 1000, 740),
       PartyDecorationKind.truth => _truthBox,
       PartyDecorationKind.wolf => _wolfBox,
+      PartyDecorationKind.doudizhu => _truthBox,
       PartyDecorationKind.confetti => const Rect.fromLTWH(0, 0, 64, 64),
       PartyDecorationKind.resume => const Rect.fromLTWH(0, 0, 56, 56),
     };
@@ -38,10 +67,16 @@ class PartyDecorationPainter extends CustomPainter {
     canvas.scale(size.width / box.width, size.height / box.height);
     canvas.translate(-box.left, -box.top);
     switch (kind) {
+      case PartyDecorationKind.table:
+        _table(canvas);
+      case PartyDecorationKind.masks:
+        _masks(canvas);
       case PartyDecorationKind.truth:
         _truth(canvas);
       case PartyDecorationKind.wolf:
         _wolf(canvas);
+      case PartyDecorationKind.doudizhu:
+        _doudizhu(canvas);
       case PartyDecorationKind.confetti:
         _confetti(canvas);
       case PartyDecorationKind.resume:
@@ -919,7 +954,452 @@ class PartyDecorationPainter extends CustomPainter {
     );
   }
 
-  // ───────────────────────── small variants ─────────────────────────
+  // ───────────────────────── 斗地主 ─────────────────────────
+
+  Path _spadePath(double w) {
+    final s = w / 40;
+    return Path()
+      ..moveTo(0, -19 * s)
+      ..cubicTo(-7 * s, -12 * s, -19 * s, -3 * s, -18 * s, 6 * s)
+      ..cubicTo(-17 * s, 14 * s, -7 * s, 15 * s, -3 * s, 9 * s)
+      ..lineTo(-6.5 * s, 18.5 * s)
+      ..lineTo(6.5 * s, 18.5 * s)
+      ..lineTo(3 * s, 9 * s)
+      ..cubicTo(7 * s, 15 * s, 17 * s, 14 * s, 18 * s, 6 * s)
+      ..cubicTo(19 * s, -3 * s, 7 * s, -12 * s, 0, -19 * s)
+      ..close();
+  }
+
+  void _crown(Canvas c, Offset at, double w) {
+    c.save();
+    c.translate(at.dx, at.dy);
+    final s = w / 44;
+    final p = Path()
+      ..moveTo(-19 * s, 11 * s)
+      ..lineTo(-22 * s, -7 * s)
+      ..lineTo(-9 * s, 1 * s)
+      ..lineTo(0, -14 * s)
+      ..lineTo(9 * s, 1 * s)
+      ..lineTo(22 * s, -7 * s)
+      ..lineTo(19 * s, 11 * s)
+      ..quadraticBezierTo(0, 15 * s, -19 * s, 11 * s)
+      ..close();
+    _relief(
+      c,
+      p,
+      p.getBounds(),
+      const [Color(0xFFFFF29C), Color(0xFFFDBE34), Color(0xFFE08510)],
+      lip: const Color(0xFFB86608),
+      lift: 7,
+      gloss: .42,
+      roundEdge: 6,
+      shadow: const Color(0x3C9A550E),
+    );
+    c.restore();
+  }
+
+  void _doudizhu(Canvas c) {
+    // 3 coral-orange sparks top-right
+    _sparks(
+      c,
+      const [
+        (Offset(748, 170), Offset(786, 88)),
+        (Offset(788, 204), Offset(860, 142)),
+        (Offset(808, 254), Offset(892, 230)),
+      ],
+      const Color(0xFFEE683D),
+      26,
+    );
+
+    // Back-left clay card with sculpted spade emblem
+    _slab(
+      c,
+      center: const Offset(356, 488),
+      size: const Size(380, 496),
+      angle: -.28,
+      radius: 54,
+      thickness: 9,
+      emblem: (cc) {
+        final spade = _spadePath(235);
+        _relief(
+          cc,
+          spade,
+          spade.getBounds(),
+          const [Color(0xFF564B45), Color(0xFF2D2521), Color(0xFF1A1512)],
+          lip: const Color(0xFF120E0C),
+          lift: 8,
+          gloss: .26,
+          shadow: const Color(0x362B1D14),
+        );
+      },
+    );
+
+    // Front-right clay card with sculpted coral-red heart emblem
+    _slab(
+      c,
+      center: const Offset(622, 600),
+      size: const Size(384, 514),
+      angle: .24,
+      radius: 54,
+      thickness: 9,
+      emblem: (cc) => _heart(cc, const Offset(2, 6), 246, lift: 9),
+    );
+
+    // Playful golden landlord crown perched above the fanned cards
+    c.save();
+    c.translate(470, 260);
+    c.rotate(-.08);
+    _crown(c, Offset.zero, 230);
+    c.restore();
+
+    // Small warm golden sparkle star lower-left
+    _star4(c, const Offset(194, 796), 54);
+  }
+
+  // Coordinates are in the card's 1000 × 740 artwork space.
+  void _masks(Canvas c) {
+    c.drawOval(const Rect.fromLTRB(48, 574, 990, 702),
+        _blur(const Color(0x90844610), 32));
+    final crescent = Path()
+      ..moveTo(483, 29)
+      ..cubicTo(271, -39, 85, 197, 197, 379)
+      ..cubicTo(264, 489, 411, 510, 501, 428)
+      ..cubicTo(289, 371, 329, 109, 483, 50)
+      ..quadraticBezierTo(505, 40, 483, 29)
+      ..close();
+    _relief(c, crescent, crescent.getBounds(),
+        const [Color(0xfffff6aa), Color(0xffffbd30), Color(0xffe87b05)],
+        lip: const Color(0xffdf8108), lift: 6);
+    c.save();
+    c.translate(1070, -18);
+    c.scale(-.86, .84);
+    c.skew(-.23, 0);
+    _profile(c, white: false);
+    c.restore();
+    for (final x in [136.0, 764.0]) {
+      c.save();
+      c.translate(x, 635);
+      if (x < 200) c.scale(.69, .78);
+      final cloud = Path()
+        ..moveTo(-206, 16)
+        ..quadraticBezierTo(-215, -10, -117, -25)
+        ..cubicTo(-135, -86, -82, -99, -63, -86)
+        ..cubicTo(-39, -181, 95, -157, 100, -88)
+        ..cubicTo(203, -116, 234, 34, 119, 42)
+        ..quadraticBezierTo(54, 69, -31, 44)
+        ..quadraticBezierTo(-61, 62, -206, 16)
+        ..close();
+      _relief(c, cloud, cloud.getBounds(),
+          const [Color(0xffffffff), Color(0xffffe4be), Color(0xffd49953)],
+          lip: const Color(0xffca8f4a), lift: 5);
+      c.drawPath(
+          Path()
+            ..moveTo(-92, -43)
+            ..quadraticBezierTo(-45, 10, -5, -46)
+            ..quadraticBezierTo(-47, 35, -92, -43),
+          _blur(const Color(0x99884913), 9));
+      c.restore();
+    }
+    _profile(c, white: true);
+  }
+
+  // The nearer eye is wider and the muzzle projects toward the viewer.
+  void _profile(Canvas c, {required bool white}) {
+    final face = Path()
+      ..moveTo(255, 350)
+      ..quadraticBezierTo(255, 276, 287, 218)
+      ..quadraticBezierTo(300, 186, 372, 274)
+      ..lineTo(409, 270)
+      ..cubicTo(552, 105, 561, 157, 582, 306)
+      ..quadraticBezierTo(592, 359, 654, 364)
+      ..quadraticBezierTo(671, 370, 627, 415)
+      ..quadraticBezierTo(640, 437, 674, 455)
+      ..quadraticBezierTo(634, 498, 592, 513)
+      ..cubicTo(481, 547, 421, 650, 355, 704)
+      ..quadraticBezierTo(270, 766, 262, 633)
+      ..quadraticBezierTo(198, 565, 206, 473)
+      ..quadraticBezierTo(165, 439, 202, 435)
+      ..quadraticBezierTo(217, 385, 255, 350)
+      ..close();
+    _relief(
+        c,
+        face,
+        face.getBounds(),
+        white
+            ? const [Color(0xfffffcf6), Color(0xffffdeca), Color(0xffbb7042)]
+            : const [Color(0xffef7949), Color(0xffbf3815), Color(0xff781e07)],
+        lip: white ? const Color(0xffb86b3a) : const Color(0xff761c08),
+        lift: 12,
+        shadow: const Color(0x89652405));
+    void shade(Path p, int a, int b, {bool vertical = true}) {
+      c.drawPath(
+          p,
+          Paint()
+            ..shader = LinearGradient(
+                begin: vertical ? Alignment.topCenter : Alignment.centerLeft,
+                end: vertical ? Alignment.bottomCenter : Alignment.centerRight,
+                colors: [Color(a), Color(b)]).createShader(p.getBounds()));
+    }
+
+    shade(
+        Path()
+          ..moveTo(468, 286)
+          ..quadraticBezierTo(549, 133, 557, 327)
+          ..quadraticBezierTo(524, 287, 468, 286),
+        white ? 0xff9e593d : 0xff6b1304,
+        white ? 0xffffe6d6 : 0xffde4923);
+    shade(
+        Path()
+          ..moveTo(273, 326)
+          ..quadraticBezierTo(297, 199, 323, 282)
+          ..close(),
+        white ? 0xffc28062 : 0xff6b1304,
+        0x00ffe6d6);
+    c.drawPath(
+        Path()
+          ..moveTo(363, 433)
+          ..quadraticBezierTo(317, 548, 304, 661)
+          ..quadraticBezierTo(428, 523, 534, 510)
+          ..quadraticBezierTo(344, 603, 363, 433),
+        _blur(const Color(0x755d1b03), 18));
+    c.drawLine(const Offset(348, 449), const Offset(294, 636),
+        _blur(const Color(0x66ffffff), 16)..strokeWidth = 24);
+    final vermilion = white ? 0xfffa7547 : 0xffffedca;
+    final dark = white ? 0xffad270b : 0xffe99a61;
+    for (final p in [
+      Path()
+        ..moveTo(379, 531)
+        ..quadraticBezierTo(379, 388, 546, 373)
+        ..quadraticBezierTo(531, 483, 379, 531),
+      Path()
+        ..moveTo(302, 541)
+        ..quadraticBezierTo(296, 449, 207, 446)
+        ..quadraticBezierTo(221, 533, 302, 541),
+      Path()
+        ..moveTo(429, 551)
+        ..cubicTo(450, 492, 529, 515, 568, 423)
+        ..quadraticBezierTo(571, 504, 429, 551),
+      Path()
+        ..moveTo(277, 562)
+        ..quadraticBezierTo(220, 556, 220, 500)
+        ..quadraticBezierTo(232, 533, 277, 562),
+      Path()
+        ..moveTo(329, 436)
+        ..quadraticBezierTo(291, 373, 345, 331)
+        ..quadraticBezierTo(363, 355, 329, 436),
+      Path()
+        ..moveTo(302, 444)
+        ..quadraticBezierTo(235, 390, 275, 385)
+        ..quadraticBezierTo(298, 391, 302, 444),
+      Path()
+        ..moveTo(360, 435)
+        ..quadraticBezierTo(372, 365, 414, 367)
+        ..quadraticBezierTo(432, 382, 360, 435)
+    ]) {
+      c.drawPath(p.shift(const Offset(-2, 4)),
+          Paint()..color = const Color(0x99fff2cf));
+      shade(p, vermilion, dark);
+    }
+    for (final eye in [
+      Path()
+        ..moveTo(390, 515)
+        ..quadraticBezierTo(414, 420, 532, 395)
+        ..quadraticBezierTo(508, 478, 390, 515),
+      Path()
+        ..moveTo(296, 528)
+        ..quadraticBezierTo(277, 477, 219, 461)
+        ..quadraticBezierTo(245, 516, 296, 528)
+    ]) {
+      shade(eye, 0xff401100, 0xffc26a29, vertical: false);
+    }
+    shade(
+        Path()
+          ..moveTo(271, 671)
+          ..cubicTo(260, 648, 349, 644, 329, 672)
+          ..quadraticBezierTo(310, 724, 271, 671),
+        0xff865237,
+        0xff280e04);
+  }
+
+  void _table(Canvas c) {
+    const wood = [Color(0xffd9883c), Color(0xffa75218), Color(0xff562303)];
+    const linen = [Color(0xfffff4dc), Color(0xffffd49e), Color(0xffd99350)];
+    void block(Rect rect, double radius, {bool soft = false}) {
+      final p = Path()
+        ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+      _relief(c, p, rect, soft ? linen : wood,
+          lip: soft ? const Color(0xffce8746) : const Color(0xff8a3d15),
+          lift: 8);
+    }
+
+    c.drawOval(const Rect.fromLTRB(52, 489, 969, 672),
+        _blur(const Color(0x66814219), 37));
+    for (final x in [210.0, 500.0, 790.0]) {
+      block(
+          Rect.fromCenter(
+              center: Offset(x, x == 500 ? 566 : 495), width: 113, height: 189),
+          30);
+    }
+
+    final edge = Path()
+      ..moveTo(116, 383)
+      ..lineTo(885, 383)
+      ..lineTo(885, 442)
+      ..quadraticBezierTo(885, 460, 858, 469)
+      ..lineTo(550, 575)
+      ..quadraticBezierTo(500, 596, 451, 575)
+      ..lineTo(143, 469)
+      ..quadraticBezierTo(116, 462, 116, 442)
+      ..close();
+    c.drawPath(
+        edge.shift(const Offset(3, 17)), _blur(const Color(0x88411a00), 18));
+    c.drawPath(
+        edge,
+        Paint()
+          ..shader = const LinearGradient(colors: [
+            Color(0xffac511a),
+            Color(0xffef9855),
+            Color(0xffbb591c),
+            Color(0xff78300b),
+            Color(0xffb55715)
+          ], stops: [
+            0,
+            .07,
+            .46,
+            .59,
+            1
+          ]).createShader(edge.getBounds()));
+    c.save();
+    c.clipPath(edge);
+    for (double i = 120; i < 885; i += 19) {
+      c.drawPath(
+          Path()
+            ..moveTo(i, 384)
+            ..relativeCubicTo(24, 85, -25, 125, 5, 210),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.6
+            ..color = const Color(0x27ffcc87));
+    }
+    c.restore();
+    final top = Path()
+      ..moveTo(143, 362)
+      ..lineTo(462, 273)
+      ..quadraticBezierTo(500, 260, 538, 273)
+      ..lineTo(858, 362)
+      ..quadraticBezierTo(914, 385, 856, 409)
+      ..lineTo(550, 516)
+      ..quadraticBezierTo(500, 536, 450, 516)
+      ..lineTo(144, 409)
+      ..quadraticBezierTo(88, 385, 143, 362)
+      ..close();
+    _relief(c, top, top.getBounds(),
+        const [Color(0xffffcb8a), Color(0xfff79c51), Color(0xffc06823)],
+        lip: const Color(0xffeb8a3e), lift: 5);
+    c.save();
+    c.clipPath(top);
+    for (var i = 0; i < 110; i++) {
+      final y = 130.0 + i * 4;
+      final line = Path()
+        ..moveTo(100, y)
+        ..relativeCubicTo(212, 96 + math.sin(i) * 14, 520, 139, 822, 267);
+      c.drawPath(
+          line,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = i % 13 == 0 ? 3 : 1.6
+            ..color = Color(i % 13 == 0
+                ? 0x88944814
+                : i.isEven
+                    ? 0x48ffe0ad
+                    : 0x33873c12));
+    }
+    c.drawOval(const Rect.fromLTRB(225, 328, 834, 414),
+        _blur(const Color(0xbb77310b), 21));
+    c.restore();
+    for (final (x, y, s) in [
+      (137, 575, 1.0),
+      (883, 529, .78),
+      (697, 618, 1.0)
+    ]) {
+      c.save();
+      c.translate(x.toDouble(), y.toDouble());
+      c.scale(s);
+      c.drawOval(const Rect.fromLTRB(-98, 78, 155, 120),
+          _blur(const Color(0x99653610), 13));
+      for (final dx in [-62.0, 62.0, 0.0]) {
+        block(
+            Rect.fromCenter(
+                center: Offset(dx, dx == 0 ? 66 : 56), width: 71, height: 80),
+            24);
+      }
+      block(const Rect.fromLTRB(-123, -50, 123, 54), 51, soft: true);
+      c.drawOval(
+          const Rect.fromLTRB(-118, -63, 118, 24),
+          Paint()
+            ..shader = const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xfffff5de), Color(0xffffd29a)])
+                .createShader(const Rect.fromLTRB(-118, -63, 118, 24)));
+      c.restore();
+    }
+    for (final (rank, x, y, angle) in [
+      ('A', 338, 228, -.34),
+      ('K', 514, 188, -.03),
+      ('Q', 695, 237, .36)
+    ]) {
+      final red = rank == 'K';
+      _slab(c,
+          center: Offset(x.toDouble(), y.toDouble()),
+          size: const Size(242, 342),
+          angle: angle,
+          radius: 31, emblem: (cc) {
+        final text = TextPainter(
+            text: TextSpan(
+                text: rank,
+                style: TextStyle(
+                    fontSize: 92,
+                    fontFamily: 'serif',
+                    fontWeight: FontWeight.w900,
+                    color: red
+                        ? const Color(0xffcd391a)
+                        : const Color(0xff422818))),
+            textDirection: TextDirection.ltr)
+          ..layout();
+        text.paint(cc, const Offset(-104, -172));
+        text.dispose();
+        cc.save();
+        cc.translate(0, 36);
+        final symbol = red
+            ? (Path()
+              ..moveTo(0, -66)
+              ..lineTo(52, 0)
+              ..lineTo(0, 66)
+              ..lineTo(-52, 0)
+              ..close())
+            : _spadePath(121);
+        _relief(
+            cc,
+            symbol,
+            symbol.getBounds(),
+            red
+                ? const [
+                    Color(0xffff7544),
+                    Color(0xffdf3e1b),
+                    Color(0xffb52409)
+                  ]
+                : const [
+                    Color(0xff70513b),
+                    Color(0xff422a19),
+                    Color(0xff261509)
+                  ],
+            lip: const Color(0x99522a11),
+            lift: 4);
+        cc.restore();
+      });
+    }
+  }
 
   void _resume(Canvas c) {
     _slab(

@@ -11,9 +11,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'package:bingo/core/config/app_config.dart';
+import 'package:bingo/core/device/nearby_location.dart';
 import 'package:bingo/core/role_avatar_store.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/models/chat_message.dart';
+import 'package:bingo/features/chat/models/assistant_segments.dart';
 import 'package:bingo/features/chat/models/chat_location.dart';
 
 class ApiException implements Exception {
@@ -89,7 +91,8 @@ class ChatStarted extends ChatStreamEvent {
 }
 
 class ChatSegment extends ChatStreamEvent {
-  const ChatSegment(this.content, {this.segmentIndex});
+  const ChatSegment(this.content, {this.segmentIndex, this.voiceClip});
+  final Map<String, dynamic>? voiceClip;
   final String content;
   final int? segmentIndex;
 }
@@ -519,6 +522,8 @@ abstract interface class WelcomeRefreshGateway {
 class HttpApiGateway
     implements
         PartyGameGateway,
+        CardDecisionGateway,
+        DoudizhuSpeechGateway,
         PartySpeechGateway,
         AuthGateway,
         CompanionSelectionGateway,
@@ -556,6 +561,13 @@ class HttpApiGateway
         MomentGateway,
         StickerGateway {
   HttpApiGateway({required this.config});
+
+  @override
+  Future<int?> decideCards(Map<String, dynamic> state) async {
+    final result = await _request('POST',
+        config.endpoint('/games/doudizhu/decision'), body: state);
+    return (result as Map)['choice'] as int?;
+  }
 
   @override
   Future<Map<String, dynamic>> createPartyGame(GameSetup setup) async =>
@@ -605,7 +617,23 @@ class HttpApiGateway
   }
 
   final AppConfig config;
-  final HttpClient _client = HttpClient();
+  Future<Map<String,dynamic>> fetchPlace(String id) async =>
+      await _request('GET',config.endpoint('/locations/places/$id')) as Map<String,dynamic>;
+
+  Future<Map<String,dynamic>> fetchRoute(String id,{String? mode,bool refresh=false}) async {
+    final url=config.endpoint('/locations/routes/$id').replace(queryParameters:{
+        if(mode!=null)'mode':mode,if(refresh)'refresh':'true'});
+    return await _request('GET',url) as Map<String,dynamic>;
+  }
+
+  HttpClient _client = HttpClient();
+  bool _closed = false;
+  void resumeConnections() {
+    if (_closed) return;
+    final old = _client;
+    _client = HttpClient();
+    old.close(force:false);
+  }
   HttpClient? _groupSpeechClient;
   final Set<HttpClient> _partySpeechClients = {};
 
@@ -615,6 +643,44 @@ class HttpApiGateway
       client.close(force: true);
     }
     _partySpeechClients.clear();
+  }
+
+  @override
+  void stopDoudizhuSpeech() => stopPartySpeech();
+
+  @override
+  Stream<Uint8List> doudizhuSpeech(String roleId, String text) async* {
+    final client = HttpClient();
+    _partySpeechClients.add(client);
+    try {
+      final uri = config.endpoint('/games/doudizhu/speech');
+      final request =
+          await client.postUrl(uri).timeout(const Duration(seconds: 15));
+      _prepareRequest(request);
+      request.headers.contentType = ContentType.json;
+      request.add(utf8.encode(jsonEncode({'role_id': roleId, 'text': text})));
+      final response =
+          await request.close().timeout(const Duration(seconds: 25));
+      if (response.statusCode != 200) {
+        await response.drain<void>();
+        throw const ApiException('搭子语音暂时不可用');
+      }
+      await for (final line in response
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .timeout(const Duration(seconds: 15))) {
+        if (line.trim().isEmpty) continue;
+        final item = jsonDecode(line) as Map<String, dynamic>;
+        if (item['type'] == 'audio') yield base64Decode(item['data'] as String);
+        if (item['type'] == 'audio_error') {
+          throw ApiException(item['message'] as String? ?? '语音暂时不可用');
+        }
+        if (item['type'] == 'audio_done') return;
+      }
+    } finally {
+      _partySpeechClients.remove(client);
+      client.close(force: true);
+    }
   }
 
   @override
@@ -693,6 +759,17 @@ class HttpApiGateway
   }
 
   String? accessToken;
+  String? nearbyUserId;
+
+  Future<Map<String, dynamic>> _nearby(String content) async {
+    final token = accessToken;
+    final id = nearbyUserId;
+    final result = await NearbyLocation.metadata(content, id);
+    if (token != accessToken || id != nearbyUserId) {
+      throw StateError('登录状态已变更');
+    }
+    return result;
+  }
   @override
   Future<void> archiveConversation(String id) async {
     await _request('PATCH', config.endpoint('/conversations/$id/settings'),
@@ -710,26 +787,6 @@ class HttpApiGateway
   String stickerImageUrl(String id) => config
       .endpoint('/stickers/${Uri.encodeComponent(id.substring(7))}/image')
       .toString();
-  @override
-  Future<List<ChatSticker>> listStickers() async => (await _request(
-          'GET', config.endpoint('/stickers')) as List)
-      .map((row) => ChatSticker.fromJson(Map<String, dynamic>.from(row as Map)))
-      .toList();
-  @override
-  Future<ChatSticker> uploadSticker(
-          Uint8List bytes, String mime, String label) async =>
-      ChatSticker.fromJson(
-          await _request('POST', config.endpoint('/stickers'), body: {
-        'data': base64Encode(bytes),
-        'mime_type': mime,
-        'label': label,
-        'description': label
-      }) as Map<String, dynamic>);
-  @override
-  Future<void> deleteSticker(String id) async {
-    await _request('DELETE',
-        config.endpoint('/stickers/${Uri.encodeComponent(id.substring(7))}'));
-  }
 
   Future<List<ChatGroup>>? _groupsRequest;
   String? _groupsRequestToken;
@@ -790,6 +847,7 @@ class HttpApiGateway
   Future<String> sendGroup(String id, String text, List<String> mentions,
           String clientId) async =>
       (await _request('POST', config.endpoint('/groups/$id/chat'), body: {
+        ...await _nearby(text),
         'content': text,
         'mentions': mentions,
         'client_message_id': clientId
@@ -799,8 +857,11 @@ class HttpApiGateway
           String id, String text, List<String> mentions, String clientId,
           {bool mentionAll = false,
           List<Map<String, String>> mentionTargets = const [],
-          String? replyToMessageId}) async =>
+          String? replyToMessageId,
+          bool voiceReply = false}) async =>
       (await _request('POST', config.endpoint('/groups/$id/chat'), body: {
+        ...await _nearby(text),
+        if (voiceReply) 'voice_reply': true,
         'content': text,
         'mentions': mentions,
         'client_message_id': clientId,
@@ -812,6 +873,7 @@ class HttpApiGateway
   Future<String> sendGroupMedia(String groupId, String text, String clientId,
           Map<String, dynamic> media) async =>
       (await _request('POST', config.endpoint('/groups/$groupId/chat'), body: {
+        if (media['location'] == null) ...await _nearby(text),
         'content': text,
         'client_message_id': clientId,
         ...media,
@@ -1227,6 +1289,12 @@ class HttpApiGateway
           supersedesRunId: supersedesRunId,
           location: location);
 
+  Future<Uint8List> loadVoiceClip(String id) async {
+    final body = await _request('GET',
+        config.endpoint('/chat/voice-clips/${Uri.encodeComponent(id)}')) as Map;
+    return base64Decode(body['audio'] as String);
+  }
+
   String imageUrl(String imageId) => config
       .endpoint('/chat/images/${Uri.encodeComponent(imageId)}')
       .toString();
@@ -1239,15 +1307,20 @@ class HttpApiGateway
     String? supersedesRunId,
     List<ChatImageUpload> images = const [],
     ChatLocation? location,
+    bool voiceReply = false,
   }) async* {
     final uri = config.endpoint('/chat/stream');
-    final spoken = readAloud;
+    final nearby =
+        location == null ? await _nearby(content) : const <String, dynamic>{};
+    final spoken = readAloud && !voiceReply;
     final request =
         await _client.postUrl(uri).timeout(const Duration(seconds: 15));
     _prepareRequest(request);
     request.write(jsonEncode({
       'conversation_id': conversationId,
+      ...nearby,
       if (spoken) 'read_aloud': true,
+      if (voiceReply) 'voice_reply': true,
       if (location != null) 'location': location.toJson(),
       'content': content,
       'run_id': runId,
@@ -1285,6 +1358,7 @@ class HttpApiGateway
             );
           case 'segment':
             yield ChatSegment(json['content'] as String,
+                voiceClip: json['voice_clip'] as Map<String, dynamic>?,
                 segmentIndex: json['segment_index'] as int?);
           case 'audio':
             yield ChatAudio(base64Decode(json['data'] as String),
@@ -1373,10 +1447,25 @@ class HttpApiGateway
       'GET',
       config.endpoint('/conversations/$conversationId/messages'),
     ) as List<dynamic>;
-    return json
-        .cast<Map<String, dynamic>>()
-        .map(ChatMessage.fromJson)
-        .toList(growable: false);
+    return json.cast<Map<String, dynamic>>().expand((row) {
+      final message = ChatMessage.fromJson(row);
+      final clips = row['voice_clips'] as List?;
+      if (clips == null || clips.isEmpty) return [message];
+      final parts = splitAssistantBubbles(message.content);
+      if (parts.isEmpty) return [message];
+      return [
+        for (final (index, part) in parts.indexed)
+          message.copyWith(
+              id: index == parts.length - 1
+                  ? message.id
+                  : '${message.id}:segment:$index',
+              content: part,
+              voiceClip: clips
+                  .cast<Map<String, dynamic>>()
+                  .where((c) => c['segment'] == index)
+                  .firstOrNull)
+      ];
+    }).toList(growable: false);
   }
 
   @override
@@ -1929,6 +2018,28 @@ class HttpApiGateway
       {Map<String, dynamic>? body,
       bool authenticated = true,
       Duration responseTimeout = const Duration(seconds: 60)}) async {
+    final token = accessToken;
+    Future<Object?> send() => _requestOnce(method, uri,
+        body: body, authenticated: authenticated, responseTimeout: responseTimeout);
+    try {
+      return await send();
+    } catch (error) {
+      if (method != 'GET' ||
+          (error is! SocketException &&
+              error is! HttpException &&
+              error is! TimeoutException)) {
+        rethrow;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      if (_closed || token != accessToken) rethrow;
+      return send();
+    }
+  }
+
+  Future<Object?> _requestOnce(String method, Uri uri,
+      {Map<String, dynamic>? body,
+      required bool authenticated,
+      required Duration responseTimeout}) async {
     final request =
         await _client.openUrl(method, uri).timeout(const Duration(seconds: 15));
     _prepareRequest(request, authenticated: authenticated);
@@ -1984,6 +2095,7 @@ class HttpApiGateway
   void close() {
     _welcomeRefresh.dispose();
     stopVoicePreview();
+    _closed = true;
     _client.close(force: true);
   }
 }

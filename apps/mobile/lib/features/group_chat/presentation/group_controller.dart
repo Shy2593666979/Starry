@@ -33,6 +33,7 @@ class GroupController extends ChangeNotifier {
   String? _pendingId, _pendingText;
   List<String> _pendingMentions = [];
   bool _pendingAll = false;
+  bool _pendingVoice = false;
   List<Map<String, String>> _pendingTargets = [];
   String? _pendingQuote, _pendingFingerprint;
   Map<String, dynamic>? _pendingMedia;
@@ -150,11 +151,14 @@ class GroupController extends ChangeNotifier {
       List<Map<String, String>> mentionTargets = const [],
       String? replyToMessageId,
       RecordedVoice? voice,
+      bool retryVoice = false,
       Map<String, dynamic>? media}) async {
     if (sending || (text.trim().isEmpty && voice == null)) return false;
+    final voiceReply = voice != null || retryVoice;
     var modelText = voice?.modelQuery ?? text;
     final selected = mentions.toSet().toList()..sort();
     final fingerprint = jsonEncode([
+      voiceReply,
       modelText,
       selected,
       mentionAll,
@@ -166,6 +170,7 @@ class GroupController extends ChangeNotifier {
       _pendingId =
           '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
       _pendingText = modelText;
+      _pendingVoice = voiceReply;
       _pendingMentions = selected;
       _pendingAll = mentionAll;
       _pendingTargets = List.of(mentionTargets);
@@ -182,6 +187,7 @@ class GroupController extends ChangeNotifier {
     final localId = 'local-$_pendingId';
     _outbox[localId] = {
       'id': _pendingId,
+      'voice_reply': voiceReply,
       'text': modelText,
       'roles': selected,
       'all': mentionAll,
@@ -237,7 +243,9 @@ class GroupController extends ChangeNotifier {
         if (_disposed) return false;
         modelText = voice.modelQuery;
         _pendingText = modelText;
+        _pendingVoice = voiceReply;
         _pendingFingerprint = jsonEncode([
+          voiceReply,
           modelText,
           selected,
           mentionAll,
@@ -252,14 +260,20 @@ class GroupController extends ChangeNotifier {
       final run = media != null && api is GroupMediaGateway
           ? await (api as GroupMediaGateway)
               .sendGroupMedia(groupId, modelText, _pendingId!, media)
-          : api is GroupV2Gateway
-              ? await (api as GroupV2Gateway).sendGroupV2(
-                  groupId, modelText, selected, _pendingId!,
+          : voiceReply && api is HttpApiGateway
+              ? await api.sendGroupV2(groupId, modelText, selected, _pendingId!,
                   mentionAll: mentionAll,
                   mentionTargets: mentionTargets,
-                  replyToMessageId: replyToMessageId)
-              : await gateway.sendGroup(
-                  groupId, modelText, selected, _pendingId!);
+                  replyToMessageId: replyToMessageId,
+                  voiceReply: true)
+              : api is GroupV2Gateway
+                  ? await (api as GroupV2Gateway).sendGroupV2(
+                      groupId, modelText, selected, _pendingId!,
+                      mentionAll: mentionAll,
+                      mentionTargets: mentionTargets,
+                      replyToMessageId: replyToMessageId)
+                  : await gateway.sendGroup(
+                      groupId, modelText, selected, _pendingId!);
       if (_disposed) return false;
       _epoch++;
       _timer?.cancel();
@@ -313,6 +327,7 @@ class GroupController extends ChangeNotifier {
     if (saved != null) {
       _pendingId = saved['id'] as String;
       _pendingText = saved['text'] as String;
+      _pendingVoice = saved['voice_reply'] == true;
       _pendingMentions = saved['roles'] as List<String>;
       _pendingAll = saved['all'] as bool;
       _pendingTargets = saved['targets'] as List<Map<String, String>>;
@@ -322,6 +337,7 @@ class GroupController extends ChangeNotifier {
     }
     if (_pendingText != null) {
       await send(_pendingText!, _pendingMentions,
+          retryVoice: _pendingVoice,
           mentionAll: _pendingAll,
           mentionTargets: _pendingTargets,
           replyToMessageId: _pendingQuote,

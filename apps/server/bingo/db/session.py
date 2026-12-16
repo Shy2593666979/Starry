@@ -52,6 +52,18 @@ class Database:
             await connection.run_sync(_sync_companion_relationship)
             await connection.run_sync(_upgrade_chat_settings)
             await connection.run_sync(_upgrade_group_v2)
+            # SQLite connections here do not enforce FK cascades. Cover both
+            # history clears and account removal without loading audio blobs.
+            if self.engine.dialect.name == "sqlite":
+                for table, key in (
+                    ("messages", "message_id"),
+                    ("chat_group_messages", "group_message_id"),
+                ):
+                    await connection.exec_driver_sql(
+                        f"CREATE TRIGGER IF NOT EXISTS cleanup_clips_{table} "
+                        f"AFTER DELETE ON {table} BEGIN "
+                        f"DELETE FROM reply_clips WHERE {key} = OLD.id; END"
+                    )
             await connection.run_sync(_upgrade_morning_greetings)
             await connection.run_sync(_upgrade_device_actions)
             await connection.run_sync(seed_community_characters)

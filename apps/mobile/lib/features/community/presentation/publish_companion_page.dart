@@ -1,8 +1,7 @@
-import 'package:bingo/core/design/bingo_page.dart';
-import 'package:bingo/core/theme/app_theme.dart';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
@@ -34,6 +33,7 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
   List<RoleOption>? _roles;
   RoleOption? _selected;
   bool _failed = false, _busy = false;
+
   @override
   void initState() {
     super.initState();
@@ -55,7 +55,8 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
         setState(() {
           _roles = roles;
           _selected =
-              roles.where((role) => role.id == _selected?.id).firstOrNull;
+              roles.where((role) => role.id == _selected?.id).firstOrNull ??
+                  roles.firstOrNull;
         });
       }
     } catch (_) {
@@ -68,6 +69,45 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
     _introduction.dispose();
     _title.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickRole() async {
+    final roles = _roles;
+    if (roles == null || roles.isEmpty || _busy) return;
+    final picked = await showModalBottomSheet<RoleOption>(
+        context: context,
+        showDragHandle: true,
+        backgroundColor: ApricotScaffold.canvas,
+        builder: (context) => SafeArea(
+            child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                children: [
+                  const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: Text('选择要分享的搭子', style: ApricotScaffold.h2Style)),
+                  ApricotPanel(
+                      child: Column(children: [
+                    for (var i = 0; i < roles.length; i++)
+                      ApricotRow(
+                          title: roles[i].displayName,
+                          subtitle: roles[i].typeLabel,
+                          leading: AssistantAvatar(
+                              role: roles[i].name, size: 46, cornerRadius: 23),
+                          trailing: ApricotRadioIndicator(
+                              selected: roles[i].id == _selected?.id,
+                              checkmark: true),
+                          showChevron: false,
+                          showDivider: i < roles.length - 1,
+                          onTap: () => Navigator.pop(context, roles[i])),
+                  ])),
+                ])));
+    if (mounted && picked != null) {
+      setState(() {
+        _selected = picked;
+        _newRequest();
+      });
+    }
   }
 
   Future<void> _submit() async {
@@ -111,10 +151,8 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
   @override
   Widget build(BuildContext context) => PopScope(
       canPop: !_busy,
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar:
-            AppBar(title: const Text('分享搭子', style: TextStyle(fontSize: 18))),
+      child: ApricotScaffold(
+        appBar: AppBar(title: const Text('分享搭子'), centerTitle: true),
         body: _failed
             ? CommunityEmpty(
                 title: '搭子暂时没加载出来',
@@ -125,149 +163,129 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
                 ? const Center(child: CircularProgressIndicator())
                 : Form(
                     key: _form,
-                    child:
-                        ListView(padding: const EdgeInsets.all(20), children: [
-                      const Text('选择要分享的搭子',
-                          style: TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                          initialValue: _selected?.id,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                              filled: true,
-                              fillColor: BingoPalette.softSurface,
-                              border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide.none)),
-                          hint: const Text('选择要分享的搭子'),
-                          items: _roles!
-                              .map((role) => DropdownMenuItem(
-                                  value: role.id,
-                                  child: Text(role.displayName,
-                                      overflow: TextOverflow.ellipsis)))
-                              .toList(),
-                          onChanged: _busy
-                              ? null
-                              : (id) => setState(() {
-                                    _selected = _roles!
-                                        .firstWhere((role) => role.id == id);
-                                    _newRequest();
-                                  }),
-                          validator: (value) =>
-                              value == null ? '请先选择搭子' : null),
-                      if (_selected != null) ...[
-                        const SizedBox(height: 14),
-                        Container(
-                            padding: const EdgeInsets.all(18),
-                            decoration: BoxDecoration(
-                                color: BingoPalette.softSurface,
-                                borderRadius: BorderRadius.circular(20)),
-                            child: Row(children: [
-                              AssistantAvatar(role: _selected!.name, size: 55),
-                              const SizedBox(width: 13),
-                              Expanded(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                    Text(_selected!.displayName,
-                                        style: const TextStyle(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w700)),
-                                    const SizedBox(height: 6),
-                                    Text(_selected!.typeLabel,
-                                        style: const TextStyle(
-                                            fontSize: 12,
-                                            color: communityMuted)),
-                                  ])),
-                            ])),
-                      ],
-                      const SizedBox(height: 24),
-                      const Text('分享标题',
-                          style: TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                          controller: _title,
-                          enabled: !_busy,
-                          maxLength: 60,
-                          decoration: const InputDecoration(
-                              hintText: '给这份分享起个标题', counterText: '')),
-                      const SizedBox(height: 24),
-                      const Text('介绍与故事',
-                          style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: communityInk)),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                          controller: _introduction,
-                          enabled: !_busy,
-                          minLines: 4,
-                          maxLines: 6,
-                          maxLength: 300,
-                          validator: (value) =>
-                              value == null || value.trim().isEmpty
-                                  ? '写一句介绍，让大家认识 TA 吧'
-                                  : null,
-                          decoration: InputDecoration(
-                              hintText: 'TA 是什么样的搭子？适合一起聊些什么？',
-                              hintStyle: const TextStyle(fontSize: 13),
-                              filled: true,
-                              fillColor: BingoPalette.softSurface,
-                              border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                  borderSide: BorderSide.none))),
-                      const SizedBox(height: 18),
-                      const Text('标签（最多选择3个）',
-                          style: TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 10),
-                      Wrap(spacing: 8, runSpacing: 6, children: [
-                        for (final tag in [
-                          '治愈陪伴',
-                          '日常聊天',
-                          '学习成长',
-                          '温柔倾听',
-                          '积极乐观',
-                          '兴趣同好'
-                        ])
-                          FilterChip(
-                              label: Text(tag),
-                              selected: _tags.contains(tag),
-                              selectedColor: BingoPalette.blush,
-                              onSelected: _busy
-                                  ? null
-                                  : (selected) => setState(() {
-                                        if (!selected) {
-                                          _tags.remove(tag);
-                                        } else if (_tags.length < 3) {
-                                          _tags.add(tag);
-                                        }
-                                      }))
-                      ]),
-                      const SizedBox(height: 20),
-                      const Text(
-                          '其他人加入后会拥有独立副本，可自行编辑与再次分享。聊天记录与私人记忆不会分享，个人复刻音色会替换为系统音色。',
-                          style: TextStyle(
-                              fontSize: 12,
-                              height: 1.8,
-                              color: communityMuted)),
-                      const SizedBox(height: 14),
-                      const Text('发布即表示你允许其他用户复制、修改和再次分享这些内容，请确认你有权分享。',
-                          style: TextStyle(
-                              fontSize: 12,
-                              height: 1.8,
-                              color: communityMuted)),
-                    ])),
-        bottomNavigationBar: BingoActionBar(
-            child: FilledButton.icon(
-                onPressed: _busy || _roles == null ? null : _submit,
-                style: FilledButton.styleFrom(
-                    backgroundColor: communityAccent,
-                    minimumSize: const Size(double.infinity, 48)),
-                icon: const Icon(Icons.ios_share_rounded, size: 19),
-                label: Text(_busy ? '正在分享…' : '发布分享'))),
+                    child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                        children: [
+                          ApricotPanel(
+                              featured: true,
+                              padding: const EdgeInsets.all(14),
+                              onTap: _pickRole,
+                              child: Row(children: [
+                                if (_selected != null) ...[
+                                  AssistantAvatar(
+                                      role: _selected!.name,
+                                      size: 91,
+                                      cornerRadius: 46),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                        Text(_selected!.displayName,
+                                            style: ApricotScaffold.h1Style),
+                                        const SizedBox(height: 4),
+                                        const Text('已选择 · 更换搭子',
+                                            style: ApricotScaffold.smallStyle),
+                                      ])),
+                                ] else ...[
+                                  const ApricotCircleIcon(
+                                      Icons.person_add_alt_1_outlined,
+                                      size: 56,
+                                      iconSize: 24),
+                                  const SizedBox(width: 16),
+                                  const Expanded(
+                                      child: Text('选择要分享的搭子',
+                                          style: ApricotScaffold.h2Style)),
+                                ]
+                              ])),
+                          const SizedBox(height: 12),
+                          ApricotFieldBox(
+                              label: '分享标题',
+                              child: TextFormField(
+                                  controller: _title,
+                                  enabled: !_busy,
+                                  maxLength: 60,
+                                  style: const TextStyle(
+                                      fontSize: 15, color: ApricotScaffold.ink),
+                                  decoration: const InputDecoration(
+                                      hintText: '一起分享生活里的小确幸',
+                                      counterText: '',
+                                      filled: false,
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none))),
+                          const SizedBox(height: 12),
+                          ApricotFieldBox(
+                              label: '介绍与故事',
+                              child: TextFormField(
+                                  controller: _introduction,
+                                  enabled: !_busy,
+                                  minLines: 4,
+                                  maxLines: 6,
+                                  maxLength: 300,
+                                  onChanged: (_) => setState(() {}),
+                                  style: const TextStyle(
+                                      fontSize: 15,
+                                      height: 1.5,
+                                      color: ApricotScaffold.ink),
+                                  validator: (value) =>
+                                      value == null || value.trim().isEmpty
+                                          ? '写一句介绍，让大家认识 TA 吧'
+                                          : null,
+                                  decoration: const InputDecoration(
+                                      hintText: 'TA 是什么样的搭子？适合一起聊些什么？',
+                                      counterText: '',
+                                      filled: false,
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none))),
+                          Align(
+                              alignment: Alignment.centerRight,
+                              child: Padding(
+                                  padding:
+                                      const EdgeInsets.only(top: 6, right: 4),
+                                  child: Text(
+                                      '${_introduction.text.length} / 300',
+                                      style: ApricotScaffold.smallStyle))),
+                          ApricotSplitHeader('分享标签',
+                              action: '${_tags.length} / 3'),
+                          Wrap(spacing: 9, runSpacing: 9, children: [
+                            for (final tag in [
+                              '治愈陪伴',
+                              '日常聊天',
+                              '学习成长',
+                              '生活分享',
+                              '兴趣同好',
+                              '温柔倾听'
+                            ])
+                              ApricotChip(
+                                  label: tag,
+                                  selected: _tags.contains(tag),
+                                  onTap: _busy
+                                      ? null
+                                      : () => setState(() {
+                                            if (_tags.contains(tag)) {
+                                              _tags.remove(tag);
+                                            } else if (_tags.length < 3) {
+                                              _tags.add(tag);
+                                            }
+                                          })),
+                          ]),
+                          const SizedBox(height: 16),
+                          const Text(
+                              '其他人加入后会拥有独立副本，聊天记录与私人记忆不会分享，个人复刻音色会替换为系统音色。',
+                              style: ApricotScaffold.paragraphStyle),
+                        ])),
+        bottomNavigationBar: ApricotFooter(
+            child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                    onPressed: _busy || _roles == null ? null : _submit,
+                    child: Text(_busy ? '正在分享…' : '发布分享')))),
       ));
 }

@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -20,8 +21,7 @@ class _GroupCallPickerPageState extends State<GroupCallPickerPage> {
   @override
   Widget build(BuildContext context) {
     final members = widget.group.activeMembers;
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F9F8),
+    return ApricotScaffold(
       appBar: AppBar(title: const Text('选择通话搭子'), actions: [
         TextButton(
             onPressed: () => setState(() {
@@ -37,7 +37,7 @@ class _GroupCallPickerPageState extends State<GroupCallPickerPage> {
         const Padding(
             padding: EdgeInsets.all(16),
             child: Text('选择一起语音聊天的搭子，你将自动加入通话。',
-                style: TextStyle(color: Color(0xFF738297)))),
+                style: TextStyle(color: Color(0xFF88786E)))),
         Expanded(
             child: ListView(children: [
           for (final person in members)
@@ -49,7 +49,8 @@ class _GroupCallPickerPageState extends State<GroupCallPickerPage> {
                     : selected.remove(person.id);
               }),
               activeColor: BingoPalette.primary,
-              secondary: AssistantAvatar(role: person.roleName, size: 48),
+              secondary: AssistantAvatar(
+                  role: person.roleName, cornerRadius: 24, size: 48),
               title: Text(person.name),
               subtitle: Text(person.roleName),
             ),
@@ -444,8 +445,7 @@ class _GroupCallPageState extends State<GroupCallPage>
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop) unawaited(finish());
         },
-        child: Scaffold(
-          backgroundColor: Colors.white,
+        child: ApricotScaffold(
           body: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
@@ -524,7 +524,7 @@ class _GroupCallPageState extends State<GroupCallPage>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                      color: const Color(0xFFFCF9FA),
+                      color: const Color(0xFFFFFEFA),
                       borderRadius: BorderRadius.circular(10)),
                   child: SingleChildScrollView(
                       child: Column(
@@ -538,7 +538,7 @@ class _GroupCallPageState extends State<GroupCallPage>
                           style: const TextStyle(
                               fontSize: 12,
                               height: 1.7,
-                              color: Color(0xFF715B67))),
+                              color: Color(0xFF53443B))),
                     ],
                   )),
                 ),

@@ -32,15 +32,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.AlarmClock
 import android.provider.MediaStore
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
-import android.view.WindowManager
-import android.widget.FrameLayout
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.igexin.sdk.PushManager
@@ -63,6 +57,7 @@ class MainActivity : FlutterActivity() {
         io.flutter.embedding.android.RenderMode.texture
     private val replyAudio by lazy { ReplyAudioPlayer(this) }
     private val previewStreamAudio by lazy { ReplyAudioPlayer(this) }
+    private val bgmPlayer by lazy { DoudizhuBgmPlayer(this) }
     private var regionLocation: RegionLocationController? = null
     private lateinit var localChatDatabase: LocalChatDatabase
     private var audioEventSink: EventChannel.EventSink? = null
@@ -81,19 +76,6 @@ class MainActivity : FlutterActivity() {
     @Volatile private var callPlaybackRunning = false
     private var previousCallAudioMode: Int? = null
     private var previousCallSpeakerphoneOn: Boolean? = null
-    private var statusBarOverlay: View? = null
-    private var locationMapOpen = false
-    private var baseStatusBarColor = Color.parseColor("#F5EDE3")
-    private var chatChromeOpen = false
-    // The live homepage loads behind the white launch cover. Its chrome must
-    // not become visible until Flutter has finished removing that cover.
-    private var startupChromeOpen = true
-    private val pageStatusBarColor: Int
-        get() = when {
-            startupChromeOpen -> Color.WHITE
-            chatChromeOpen -> Color.parseColor("#F7F1E8")
-            else -> baseStatusBarColor
-        }
     private var incomingCallPlayer: MediaPlayer? = null
     private var previewAudioPlayer: MediaPlayer? = null
     private var previewAudioResult: MethodChannel.Result? = null
@@ -135,141 +117,24 @@ class MainActivity : FlutterActivity() {
             AudioManager.AUDIOFOCUS_LOSS -> stopIncomingCallRinging()
         }
     }
-    private val systemBarCorrection = Runnable { applySystemBarAppearance() }
-
     override fun onCreate(savedInstanceState: Bundle?) {
-        prepareLaunchSystemBar()
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        applySystemBarAppearance()
-        createCompanionNotificationChannel()
-        splashScreen.setOnExitAnimationListener { provider ->
-            provider.remove()
-            scheduleSystemBarCorrection()
-        }
-    }
-
-    private fun prepareLaunchSystemBar() {
-        // Run before the splash-screen hand-off so vendor ROMs never get a
-        // frame in which they can paint the status bar with their black default.
-        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-        window.statusBarColor = Color.WHITE
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility =
-                window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        }
+        // Flutter paints through the insets and sets icon brightness per route.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
         }
-    }
-
-    override fun onFlutterUiDisplayed() {
-        super.onFlutterUiDisplayed()
-        // Flutter configures its window again when the first frame is shown.
-        // Reapply the app's light system bars after that final hand-off.
-        scheduleSystemBarCorrection()
+        createCompanionNotificationChannel()
+        splashScreen.setOnExitAnimationListener { it.remove() }
     }
 
     override fun popSystemNavigator(): Boolean {
         // Keep the root Flutter activity available for the next launcher tap.
         return isTaskRoot && moveTaskToBack(false)
-    }
-
-    override fun onPostResume() {
-        super.onPostResume()
-        // ColorOS can restore its own launch-window status bar after Flutter's
-        // first frame. Reapply after resume as well as after the first frame.
-        scheduleSystemBarCorrection()
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            scheduleSystemBarCorrection()
-        }
-    }
-
-    private fun scheduleSystemBarCorrection() {
-        val decor = window.decorView
-        decor.removeCallbacks(systemBarCorrection)
-        decor.post(systemBarCorrection)
-        // Vendor ROMs may update the launch window asynchronously. These
-        // bounded retries cover that hand-off without running a permanent job.
-        decor.postDelayed(systemBarCorrection, 250L)
-        decor.postDelayed(systemBarCorrection, 900L)
-    }
-
-    private fun applySystemBarAppearance() {
-        WindowCompat.setDecorFitsSystemWindows(window, !locationMapOpen)
-        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-        window.statusBarColor = if (locationMapOpen) Color.TRANSPARENT else pageStatusBarColor
-        window.navigationBarColor = Color.TRANSPARENT
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            show(WindowInsetsCompat.Type.statusBars())
-            show(WindowInsetsCompat.Type.navigationBars())
-            isAppearanceLightStatusBars = !locationMapOpen
-            isAppearanceLightNavigationBars = true
-        }
-        val statusBarBackgroundId = resources.getIdentifier(
-            "statusBarBackground",
-            "id",
-            "android",
-        )
-        if (statusBarBackgroundId != 0) {
-            window.decorView.findViewById<View>(statusBarBackgroundId)
-                ?.setBackgroundColor(if (locationMapOpen) Color.TRANSPARENT else pageStatusBarColor)
-        }
-        ensureStatusBarOverlay()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
-        }
-    }
-
-    private fun ensureStatusBarOverlay() {
-        val decor = window.decorView as? ViewGroup ?: return
-        val heightResource = resources.getIdentifier("status_bar_height", "dimen", "android")
-        val height = if (heightResource != 0) {
-            resources.getDimensionPixelSize(heightResource)
-        } else {
-            (24 * resources.displayMetrics.density).toInt()
-        }
-        val overlay = statusBarOverlay ?: View(this).apply {
-            isClickable = false
-            isFocusable = false
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            statusBarOverlay = this
-            decor.addView(
-                this,
-                FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    height,
-                    Gravity.TOP,
-                ),
-            )
-        }
-        overlay.setBackgroundColor(pageStatusBarColor)
-        overlay.visibility = if (locationMapOpen) View.GONE else View.VISIBLE
-        overlay.bringToFront()
-    }
-
-    fun setLocationMapChrome(enabled: Boolean) {
-        locationMapOpen = enabled
-        applySystemBarAppearance()
-    }
-
-    private fun updatePageChromeColors() {
-        // A tab color change must not resize/reorder Flutter's surface or overlay.
-        val color = if (locationMapOpen) Color.TRANSPARENT else pageStatusBarColor
-        window.statusBarColor = color
-        val backgroundId = resources.getIdentifier("statusBarBackground", "id", "android")
-        if (backgroundId != 0) {
-            window.decorView.findViewById<View>(backgroundId)?.setBackgroundColor(color)
-        }
-        statusBarOverlay?.setBackgroundColor(pageStatusBarColor)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -344,21 +209,6 @@ class MainActivity : FlutterActivity() {
                         }
                         startActivity(intent)
                     }.fold({ result.success(null) }, { result.error("settings_unavailable", "无法打开通知设置", null) })
-                    "setChatChrome" -> {
-                        chatChromeOpen = call.argument<Boolean>("enabled") == true
-                        updatePageChromeColors()
-                        result.success(null)
-                    }
-                    "setStartupChrome" -> {
-                        startupChromeOpen = call.argument<Boolean>("enabled") == true
-                        updatePageChromeColors()
-                        result.success(null)
-                    }
-                    "setCommunityChrome" -> {
-                        baseStatusBarColor = Color.parseColor("#F5EDE3")
-                        updatePageChromeColors()
-                        result.success(null)
-                    }
                     "openProjectRepository" -> runCatching {
                         startActivity(Intent(Intent.ACTION_VIEW,
                             android.net.Uri.parse("https://github.com/Shy2593666979/Bingo")))
@@ -404,6 +254,42 @@ class MainActivity : FlutterActivity() {
                         previewStreamAudio.finish { runOnUiThread { result.success(null) } }
                     }.onFailure { result.error("preview_audio", it.message, null) }
                     "stopPreviewStreamAudio" -> { previewStreamAudio.stop(); result.success(null) }
+                    "startLoopBgm" -> runCatching {
+                        val bytes = requireNotNull(call.argument<ByteArray>("bytes"))
+                        val volume = call.argument<Number>("volume")?.toFloat() ?: 0.24f
+                        bgmPlayer.start(bytes, volume)
+                    }.fold({ result.success(null) }, { result.error("bgm_error", it.message, null) })
+                    "setLoopBgmVolume" -> {
+                        val volume = (call.arguments as? Number)?.toFloat() ?: 0.24f
+                        bgmPlayer.setVolume(volume)
+                        result.success(null)
+                    }
+                    "pauseLoopBgm" -> { bgmPlayer.pause(); result.success(null) }
+                    "resumeLoopBgm" -> { bgmPlayer.resume(); result.success(null) }
+                    "stopLoopBgm" -> { bgmPlayer.stop(); result.success(null) }
+                    "dialPlace" -> {
+                        val number = call.arguments as? String
+                        if (number == null || !Regex("[0-9-]{7,20}").matches(number)) {
+                            result.error("invalid_number", "号码无效", null)
+                        } else {
+                            try {
+                                startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", number, null)))
+                                result.success(null)
+                            } catch (_: ActivityNotFoundException) {
+                                result.error("no_dialer", "无法打开拨号器", null)
+                            } catch (_: SecurityException) {
+                                result.error("no_dialer", "无法打开拨号器", null)
+                            }
+                        }
+                    }
+                    "openRoute" -> {
+                        val route = RouteNavigation.parse(call.arguments as? String)
+                        when {
+                            route == null -> result.error("invalid_route", "路线无效", null)
+                            route.open(this) -> result.success(null)
+                            else -> result.error("no_map", "未找到可用的地图或浏览器", null)
+                        }
+                    }
                     "openLocationMap" -> {
                         val longitude = call.argument<Number>("longitude")?.toDouble()
                         val latitude = call.argument<Number>("latitude")?.toDouble()
@@ -427,7 +313,6 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "pickImage" -> pickImage(result)
-                    "pickStickerImage" -> pickStickerImage(result)
                     "takePhoto" -> takePhoto(result)
                     "playPreviewAudio" -> playPreviewAudio(call.arguments as? ByteArray, result)
                     "stopPreviewAudio" -> {
@@ -639,7 +524,7 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun pickImage(result: MethodChannel.Result, requestCode: Int = IMAGE_PICK_REQUEST) {
+    private fun pickImage(result: MethodChannel.Result) {
         if (!beginImageRequest(result)) return
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
@@ -648,28 +533,11 @@ class MainActivity : FlutterActivity() {
                 .setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
         }
         try {
-            startActivityForResult(intent, requestCode)
+            startActivityForResult(intent, IMAGE_PICK_REQUEST)
         } catch (error: ActivityNotFoundException) {
             pendingImageResult = null
             result.error("image_picker_unavailable", "未找到可用的相册应用", null)
         }
-    }
-
-    private fun pickStickerImage(result: MethodChannel.Result) =
-        pickImage(result, IMAGE_STICKER_REQUEST)
-
-    private fun readStickerImage(uri: android.net.Uri): ByteArray {
-        val output = ByteArrayOutputStream()
-        contentResolver.openInputStream(uri)?.use { stream ->
-            val buffer = ByteArray(16384)
-            while (true) {
-                val count = stream.read(buffer)
-                if (count < 0) break
-                require(output.size() + count <= 5 * 1024 * 1024) { "表情图片不能超过 5 MB" }
-                output.write(buffer, 0, count)
-            }
-        } ?: throw IllegalArgumentException("无法读取表情图片")
-        return output.toByteArray()
     }
 
     private fun takePhoto(result: MethodChannel.Result) {
@@ -708,7 +576,7 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Android")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != IMAGE_PICK_REQUEST && requestCode != IMAGE_CAPTURE_REQUEST && requestCode != IMAGE_STICKER_REQUEST) return
+        if (requestCode != IMAGE_PICK_REQUEST && requestCode != IMAGE_CAPTURE_REQUEST) return
         val result = pendingImageResult ?: return
         pendingImageResult = null
         if (resultCode != Activity.RESULT_OK) {
@@ -723,19 +591,8 @@ class MainActivity : FlutterActivity() {
                     ?: throw IllegalStateException("相机未返回照片")
             } else {
                 val uri = data?.data ?: throw IllegalStateException("相册未返回图片")
-                if (requestCode == IMAGE_STICKER_REQUEST) readStickerImage(uri) else contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IllegalStateException("无法读取所选图片")
-            }
-            if (requestCode == IMAGE_STICKER_REQUEST) {
-                val mime = when {
-                    source.size >= 8 && source[0] == 0x89.toByte() && String(source, 1, 3, Charsets.US_ASCII) == "PNG" -> "image/png"
-                    source.size >= 3 && source[0] == 0xff.toByte() && source[1] == 0xd8.toByte() -> "image/jpeg"
-                    source.size >= 6 && String(source, 0, 3, Charsets.US_ASCII) == "GIF" -> "image/gif"
-                    source.size >= 12 && String(source, 8, 4, Charsets.US_ASCII) == "WEBP" -> "image/webp"
-                    else -> throw IllegalArgumentException("请选择 PNG、JPG、GIF 或 WebP 图片")
-                }
-                result.success(mapOf("bytes" to source, "mime_type" to mime))
-                return
             }
             val bitmap = decodeScaledBitmap(source, 1600)
                 ?: throw IllegalArgumentException("无法解析图片")
@@ -797,7 +654,7 @@ class MainActivity : FlutterActivity() {
                         return count
                     }
                 })
-                setOnCompletionListener { stopPreviewAudio() }
+                setOnCompletionListener { if (previewAudioPlayer === it) stopPreviewAudio(completed = true) }
                 setOnErrorListener { _, _, _ ->
                     previewAudioResult?.error("audio_play_failed", "音频播放失败，请重试", null)
                     previewAudioResult = null
@@ -814,7 +671,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun stopPreviewAudio() {
+    private fun stopPreviewAudio(completed: Boolean = false) {
         previewAudioPlayer?.let { player ->
             runCatching { if (player.isPlaying) player.stop() }
             player.release()
@@ -829,7 +686,7 @@ class MainActivity : FlutterActivity() {
             manager.abandonAudioFocus(previewAudioFocusListener)
             hasLegacyPreviewAudioFocus = false
         }
-        previewAudioResult?.success(null)
+        previewAudioResult?.success(completed)
         previewAudioResult = null
     }
 
@@ -1270,6 +1127,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         replyAudio.stop()
         previewStreamAudio.stop()
+        bgmPlayer.stop()
         regionLocation?.close()
         stopPreviewAudio()
         stopIncomingCallRinging()
@@ -1279,6 +1137,7 @@ class MainActivity : FlutterActivity() {
     override fun onStop() {
         replyAudio.stop()
         previewStreamAudio.stop()
+        bgmPlayer.pause()
         stopPreviewAudio()
         regionLocation?.cancelForBackground()
         super.onStop()
@@ -1315,7 +1174,6 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val CHANNEL = "bingo/secure_storage"
         const val DEVICE_CHANNEL = "bingo/device_tools"
-        const val IMAGE_STICKER_REQUEST = 4103
         const val IMAGE_PICK_REQUEST = 4101
         const val IMAGE_CAPTURE_REQUEST = 4102
         const val AUDIO_EVENT_CHANNEL = "bingo/audio_stream"

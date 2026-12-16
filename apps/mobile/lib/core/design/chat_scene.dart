@@ -1,51 +1,13 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 
 /// Shared materials for the neutral conversation scene with a blush accent.
 abstract final class ChatScene {
-  static Future<void> setNativeChrome(bool enabled) async {
-    try {
-      await const MethodChannel('bingo/device_tools')
-          .invokeMethod<void>('setChatChrome', {'enabled': enabled});
-    } on PlatformException catch (_) {
-      // Desktop and older installations have no native page chrome.
-    } on MissingPluginException catch (_) {}
-  }
-
   static const ink = BingoPalette.ink;
   static const muted = BingoPalette.muted;
   static const accent = BingoPalette.sage;
   static const leaf = BingoPalette.userBubble;
   static const ivory = BingoPalette.surface;
-}
-
-class ChatGlass extends StatelessWidget {
-  const ChatGlass({required this.child, this.bottom = false, super.key});
-  final Widget child;
-  final bool bottom;
-  @override
-  Widget build(BuildContext context) => ClipRect(
-      child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 13, sigmaY: 13),
-          child: DecoratedBox(
-              decoration: BoxDecoration(
-                  color: (bottom
-                          ? BingoPalette.pageTop
-                          : BingoPalette.chatCanvas)
-                      .withValues(alpha: .96),
-                  border: Border(
-                      top: bottom
-                          ? const BorderSide(
-                              color: BingoPalette.line, width: .6)
-                          : BorderSide.none,
-                      bottom: bottom
-                          ? BorderSide.none
-                          : const BorderSide(
-                              color: BingoPalette.line, width: .6))),
-              child: child)));
 }
 
 class SageBubble extends StatelessWidget {
@@ -85,7 +47,7 @@ class _DefaultBubblePainter extends CustomPainter {
       canvas.scale(-1, 1);
     }
     final w = size.width, h = size.height;
-    final r = (h / 2).clamp(0.0, 18.0);
+    final r = (h / 2).clamp(0.0, 17.0);
     final path = Path()
       ..moveTo(5 + r, .5)
       ..lineTo(w - r, .5)

@@ -76,6 +76,37 @@ void main() {
     return (gateway, controller);
   }
 
+  testWidgets('partner editing on narrow screens ignores duplicate taps',
+      (tester) async {
+    final (_, controller) = await open(tester);
+    tester.view.physicalSize = const Size(320, 850);
+    final pending = Completer<void>();
+    var opens = 0;
+    await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+            data: const MediaQueryData(
+                size: Size(320, 850), textScaler: TextScaler.linear(2)),
+            child: ChatInfoPage(
+                controller: controller,
+                partnerName: 'IG TheShy',
+                partnerRole: 'ig_shy',
+                onEdit: (_) {
+                  opens++;
+                  return pending.future;
+                }))));
+    await tester.pumpAndSettle();
+    expect(find.text('IG TheShy'), findsNothing);
+    expect(find.text('语音通话'), findsNothing);
+    await tester.tap(find.text('编辑搭子'));
+    await tester.pump();
+    await tester.tap(find.text('编辑搭子'));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(opens, 1);
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'settings failure keeps old switch and clear requires confirmation',
       (tester) async {

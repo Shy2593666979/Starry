@@ -1,5 +1,5 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/design/bingo_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -61,7 +61,7 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
             margin: const EdgeInsets.only(top: 12),
             decoration: BoxDecoration(
                 color: Colors.white,
-                border: Border.all(color: BingoPalette.softSurface),
+                border: Border.all(color: ApricotScaffold.paper),
                 borderRadius: BorderRadius.circular(14)),
             child: ExpansionTile(
                 shape: const Border(),
@@ -85,10 +85,9 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      backgroundColor: const Color(0xFFFBFDFB),
+  Widget build(BuildContext context) => ApricotScaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFBFDFB),
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
         title: Text(widget.privacy ? '隐私政策' : '用户协议',
@@ -97,111 +96,75 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
       body: SingleChildScrollView(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 25),
-            decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [BingoPalette.softSurface, Colors.white])),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                const BingoIcon(BingoSymbol.chat,
-                    size: 40, color: BingoPalette.primary),
-                const SizedBox(width: 13),
-                const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Bingo',
-                          style: TextStyle(
-                              fontSize: 23, fontWeight: FontWeight.w700)),
-                      SizedBox(height: 5),
-                      Text('在这里，慢慢聊～',
-                          style: TextStyle(
-                              fontSize: 12, color: BingoPalette.muted))
-                    ])
-              ]),
-              const SizedBox(height: 25),
-              Text(widget.privacy ? '把隐私，说清楚' : '遇见之前的小约定',
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w500)),
-              const SizedBox(height: 10),
-              Text(
-                  widget.privacy
-                      ? '哪些信息会被使用，为什么需要它们，\n以及你可以如何管理自己的资料。'
-                      : '感谢你来到 Bingo。开始陪伴之前，\n请花一点时间了解我们的服务与使用边界。',
-                  style: const TextStyle(
-                      fontSize: 13, height: 1.9, color: BingoPalette.muted)),
-            ])),
         Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: ApricotPanel(
+                featured: true,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 21),
+                child: Column(children: [
+                  Text(widget.privacy ? '把隐私，说清楚' : '遇见之前的小约定',
+                      style: ApricotScaffold.h1Style),
+                  const SizedBox(height: 8),
+                  Text(
+                      widget.privacy
+                          ? '哪些信息会被使用，为什么需要它们，\n以及你可以如何管理自己的资料。'
+                          : '感谢你来到 Bingo。开始陪伴之前，\n请花一点时间了解我们的服务与使用边界。',
+                      textAlign: TextAlign.center,
+                      style: ApricotScaffold.smallStyle),
+                ]))),
+        Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(spacing: 16, runSpacing: 4, children: [
+                  Wrap(spacing: 12, runSpacing: 6, children: [
                     for (var index = 0; index < _sections.length; index++)
-                      TextButton(
-                          style: TextButton.styleFrom(
-                              foregroundColor: BingoPalette.primary,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 3)),
-                          onPressed: () => Scrollable.ensureVisible(
-                              _sectionKeys[index].currentContext!,
-                              duration: const Duration(milliseconds: 280)),
-                          child: Text(
+                      ApricotChip(
+                          label:
                               '${(index + 1).toString().padLeft(2, '0')}  ${_sections[index].$1}',
-                              style: const TextStyle(fontSize: 12)))
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          onTap: () => Scrollable.ensureVisible(
+                              _sectionKeys[index].currentContext!,
+                              duration: const Duration(milliseconds: 280)))
                   ]),
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 14),
                   for (var index = 0; index < _sections.length; index++)
                     Padding(
                         key: _sectionKeys[index],
-                        padding: const EdgeInsets.only(bottom: 27),
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(children: [
-                                Container(
-                                    width: 28,
-                                    height: 28,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                        color: BingoPalette.softSurface,
-                                        borderRadius: BorderRadius.circular(9)),
-                                    child: Text(
-                                        (index + 1).toString().padLeft(2, '0'),
-                                        style: const TextStyle(
-                                            fontSize: 11,
-                                            color: BingoPalette.primary))),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                    child: Text(_sections[index].$1,
-                                        style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600)))
-                              ]),
-                              if (widget.privacy)
-                                _privacySection(index)
-                              else ...[
-                                _paragraph(_sections[index].$2),
-                                _paragraph(_sections[index].$3),
-                              ],
-                              if (!widget.privacy && index == 5)
-                                TextButton(
-                                    onPressed: () => Navigator.of(context)
-                                        .push<void>(MaterialPageRoute(
-                                            builder: (_) =>
-                                                const PrivacyPolicyPage())),
-                                    child: const Text('查看隐私政策'))
-                            ])),
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: ApricotPanel(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(children: [
+                                    Text(
+                                        '${index + 1}　${_sections[index].$1}',
+                                        style: ApricotScaffold.h2Style),
+                                  ]),
+                                  if (widget.privacy)
+                                    _privacySection(index)
+                                  else ...[
+                                    _paragraph(_sections[index].$2),
+                                    _paragraph(_sections[index].$3),
+                                  ],
+                                  if (!widget.privacy && index == 5)
+                                    TextButton(
+                                        onPressed: () => Navigator.of(context)
+                                            .push<void>(MaterialPageRoute(
+                                                builder: (_) =>
+                                                    const PrivacyPolicyPage())),
+                                        child: const Text('查看隐私政策'))
+                                ]))),
                   Container(
                       padding: const EdgeInsets.all(17),
                       decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                              colors: [BingoPalette.softSurface, Colors.white]),
-                          border: Border.all(color: BingoPalette.softSurface),
-                          borderRadius: BorderRadius.circular(18)),
+                              colors: [ApricotScaffold.paper, Colors.white]),
+                          border: Border.all(color: ApricotScaffold.paper),
+                          borderRadius: BorderRadius.circular(21)),
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -209,7 +172,7 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
                               Container(
                                   padding: const EdgeInsets.all(9),
                                   decoration: BoxDecoration(
-                                      color: BingoPalette.softSurface,
+                                      color: ApricotScaffold.paper,
                                       borderRadius: BorderRadius.circular(12)),
                                   child: const Icon(Icons.code_rounded,
                                       color: BingoPalette.primary, size: 22)),
@@ -272,25 +235,12 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
                           fontSize: 11, height: 1.8, color: BingoPalette.muted))
                 ]))
       ])),
-      bottomNavigationBar: SafeArea(
-          top: false,
-          child: Container(
-              padding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
-              decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: BingoPalette.line))),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                        style: FilledButton.styleFrom(
-                            backgroundColor: BingoPalette.blush,
-                            foregroundColor: BingoPalette.primary,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16))),
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('我已了解，返回')))
-              ]))));
+      bottomNavigationBar: ApricotFooter(
+          child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('我已了解，返回')))));
 }
 
 class PrivacyPolicyPage extends UserAgreementPage {

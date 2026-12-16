@@ -13,6 +13,7 @@ class ToolContext:
     user: User
     timezone: str
     conversation_id: str | None = None
+    group_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

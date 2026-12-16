@@ -48,6 +48,8 @@ class GroupChatMessage {
         roleId = json['sender_role_id'] as String?,
         name = json['sender_name'] as String,
         content = json['content'] as String,
+        voiceReply = json['voice_reply'] == true || json['voice_clip'] != null,
+        voiceClip = json['voice_clip'] as Map<String, dynamic>?,
         attachment = json['attachment'] == null
             ? null
             : Map<String, dynamic>.from(json['attachment'] as Map),
@@ -65,6 +67,8 @@ class GroupChatMessage {
         createdAt = DateTime.parse(json['created_at'] as String);
   final String id, runId, type, name, content, status;
   final Map<String, dynamic>? attachment;
+  final bool voiceReply;
+  final Map<String, dynamic>? voiceClip;
   final String? roleId;
   final int seq;
   final DateTime createdAt;
@@ -84,6 +88,8 @@ class GroupChatMessage {
         'sender_name': name,
         'content': content,
         'attachment': attachment,
+        'voice_clip': voiceClip,
+        'voice_reply': voiceReply,
         'status': value,
         'created_at': createdAt.toIso8601String(),
         'mentions': mentions,

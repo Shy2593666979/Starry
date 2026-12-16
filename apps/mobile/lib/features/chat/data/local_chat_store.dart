@@ -70,6 +70,7 @@ class LocalConversation {
               id: item['id'] as String,
               role: item['role'] == 'user' ? ChatRole.user : ChatRole.assistant,
               content: item['content'] as String,
+              voiceClip: item['voice_clip'] as Map<String, dynamic>?,
               location: _location(item['location_json']),
               type: _messageType(item['message_type']),
               imageId: item['image_id'] as String?,
@@ -180,6 +181,7 @@ class AndroidLocalChatStore implements LocalChatStore {
           switch (item) {
             final ChatMessage message => {
                 'kind': 'message',
+                if (message.voiceClip != null) 'voice_clip': message.voiceClip,
                 'id': message.id,
                 'role': message.role.name,
                 'content': message.content,

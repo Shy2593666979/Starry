@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 
@@ -18,7 +19,7 @@ class H2Categories extends StatelessWidget {
                   selected: selected == i,
                   button: true,
                   child: Material(
-                      color: Colors.white,
+                      color: ApricotScaffold.paper,
                       borderRadius: BorderRadius.circular(18),
                       child: InkWell(
                           onTap: () => onSelected(i),
@@ -70,8 +71,8 @@ class H2Group extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => Material(
-      color: BingoPalette.softSurface,
-      borderRadius: BorderRadius.circular(16),
+      color: ApricotScaffold.paper,
+      borderRadius: BorderRadius.circular(21),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         for (var i = 0; i < children.length; i++) ...[

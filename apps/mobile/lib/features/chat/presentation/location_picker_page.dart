@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:bingo/core/theme/app_theme.dart';
@@ -91,18 +92,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     }
     unawaited(_locate());
     unawaited(_prepareNative());
-    unawaited(_mapChrome(true));
-  }
-
-  Future<void> _mapChrome(bool enabled) async {
-    try {
-      await _mapChannel
-          .invokeMethod<void>('pickerOverlay', {'enabled': enabled});
-    } on MissingPluginException {
-      return;
-    } on PlatformException {
-      return;
-    }
   }
 
   Future<void> _prepareNative() async {
@@ -152,7 +141,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     _debounce?.cancel();
     _mapDebounce?.cancel();
     _search.dispose();
-    unawaited(_mapChrome(false));
     if (_locating) unawaited(_channel.invokeMethod<void>('cancelCoordinates'));
     super.dispose();
   }
@@ -331,7 +319,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     final center = _center;
     if (center == null) {
       return const ColoredBox(
-          color: BingoPalette.softSurface,
+          color: ApricotScaffold.paper,
           child: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.map_outlined, color: BingoPalette.muted, size: 44),
@@ -379,7 +367,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
         }
       },
       child: ColoredBox(
-          color: BingoPalette.softSurface,
+          color: ApricotScaffold.paper,
           child: Transform.translate(
               offset: _drag,
               child: Image.network(
@@ -419,8 +407,8 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     final canSend = !_busy && selected != null;
     return Theme(
         data: buildMintTheme(context),
-        child: Scaffold(
-          backgroundColor: Colors.white,
+        child: ApricotScaffold(
+          darkHeader: true,
           body: SafeArea(
               top: false,
               child: LayoutBuilder(builder: (context, constraints) {
@@ -468,7 +456,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                                         end: Alignment
                                                             .bottomCenter,
                                                         colors: [
-                                                  Color(0x77586960),
+                                                  Color(0xAD25352E),
                                                   Color(0x00586960)
                                                 ])))))),
                                 if (_center != null || _nativeMap)

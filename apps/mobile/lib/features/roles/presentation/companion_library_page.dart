@@ -1,5 +1,4 @@
-import 'package:bingo/core/design/companion_launch_ui.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/shared/widgets/assistant_avatar.dart';
@@ -23,6 +22,7 @@ class _CompanionLibraryPageState extends State<CompanionLibraryPage> {
   String? _error;
   String _query = '';
   int _tab = 0;
+
   @override
   void initState() {
     super.initState();
@@ -50,161 +50,120 @@ class _CompanionLibraryPageState extends State<CompanionLibraryPage> {
               .toLowerCase()
               .contains(_query.toLowerCase()))
       .toList();
+
   Future<void> _open(RoleOption role) async {
     await widget.onRole(role.id);
     if (mounted) await _load();
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('我的搭子'), centerTitle: true, actions: [
-        IconButton(
-            tooltip: '创建搭子',
-            icon: const Icon(Icons.add_rounded),
-            onPressed: () async {
-              await widget.onCreate();
-              if (mounted) await _load();
-            })
-      ]),
-      body: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-              children: [
-                TextField(
-                    onChanged: (value) => setState(() => _query = value.trim()),
-                    style: CompanionLaunch.text(15),
-                    decoration: InputDecoration(
-                        hintText: '查找搭子',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        filled: true,
-                        fillColor: Colors.white,
-                        enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide:
-                                const BorderSide(color: Color(0xFFF0F0F0))))),
-                const SizedBox(height: 18),
-                Wrap(spacing: 10, runSpacing: 10, children: [
-                  for (final item in [(0, '全部搭子'), (1, '我创建的')])
-                    ChoiceChip(
-                        label: Text(item.$2),
-                        selected: _tab == item.$1,
-                        showCheckmark: false,
-                        selectedColor: BingoPalette.primary,
-                        backgroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFFF0F0F0)),
-                        labelStyle: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: _tab == item.$1
-                                ? Colors.white
-                                : const Color(0xFF222222)),
-                        shape: const StadiumBorder(),
-                        onSelected: (_) => setState(() => _tab = item.$1)),
-                ]),
-                if (_error != null)
-                  TextButton(onPressed: _load, child: Text(_error!)),
-                if (_roles == null && _error == null)
-                  const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(child: CircularProgressIndicator())),
-                if (_roles != null)
-                  Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Text('共 ${_visible.length} 位搭子',
-                          style: CompanionLaunch.text(14,
-                              color: CompanionLaunch.muted))),
-                if (_roles != null && _visible.isEmpty)
-                  Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: Text('还没有符合条件的搭子。',
-                          style: CompanionLaunch.text(14,
-                              color: CompanionLaunch.muted))),
-                for (final role in _visible) _card(role),
-              ])));
+  Widget build(BuildContext context) {
+    final visible = _visible;
+    return ApricotScaffold(
+        appBar: AppBar(title: const Text('我的搭子'), centerTitle: true),
+        bottomNavigationBar: ApricotFooter(
+            child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                    onPressed: () async {
+                      await widget.onCreate();
+                      if (mounted) await _load();
+                    },
+                    child: const Text('创建搭子')))),
+        body: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                children: [
+                  SizedBox(
+                      height: 43,
+                      child: TextField(
+                          onChanged: (value) =>
+                              setState(() => _query = value.trim()),
+                          style: const TextStyle(
+                              fontSize: 14, color: ApricotScaffold.ink),
+                          decoration: InputDecoration(
+                              hintText: '查找搭子',
+                              hintStyle: const TextStyle(
+                                  fontSize: 14,
+                                  color: ApricotScaffold.searchHint),
+                              prefixIcon: const Icon(Icons.search_rounded,
+                                  size: 20, color: ApricotScaffold.searchHint),
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                  borderSide: BorderSide.none),
+                              enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                  borderSide: BorderSide.none),
+                              focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                  borderSide: const BorderSide(
+                                      color: ApricotScaffold.chipSelectedBorder))))),
+                  const SizedBox(height: 12),
+                  ApricotTabs(
+                      padding: EdgeInsets.zero,
+                      tabs: const [
+                        (value: 0, label: '全部搭子'),
+                        (value: 1, label: '我创建的'),
+                      ],
+                      selected: _tab,
+                      onSelected: (index) => setState(() => _tab = index)),
+                  const SizedBox(height: 14),
+                  if (_error != null)
+                    TextButton(onPressed: _load, child: Text(_error!)),
+                  if (_roles == null && _error == null)
+                    const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Center(child: CircularProgressIndicator())),
+                  if (_roles != null && visible.isEmpty)
+                    const Padding(
+                        padding: EdgeInsets.all(28),
+                        child: Center(
+                            child: Text('还没有符合条件的搭子。',
+                                style: ApricotScaffold.smallStyle))),
+                  if (visible.isNotEmpty) ...[
+                    _featuredHero(visible.first),
+                    if (visible.length > 1) ...[
+                      const SizedBox(height: 12),
+                      ApricotPanel(
+                          child: Column(children: [
+                        for (var i = 1; i < visible.length; i++)
+                          _roleRow(visible[i],
+                              showDivider: i < visible.length - 1),
+                      ])),
+                    ],
+                  ],
+                ])));
+  }
 
-  Widget _card(RoleOption role) => Padding(
+  Widget _featuredHero(RoleOption role) => ApricotPanel(
       key: ValueKey('library-role-${role.id}'),
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Container(
-          decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFF1F1F1)),
-              boxShadow: const []),
-          child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                  onTap: () => _open(role),
-                  child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  SizedBox.square(
-                                      dimension: 56,
-                                      child: AssistantAvatar(
-                                          role: role.name,
-                                          size: 56,
-                                          showOnline: true)),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                        Text(role.displayName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: CompanionLaunch.text(16,
-                                                weight: FontWeight.w500)),
-                                        const SizedBox(height: 7),
-                                        Text(
-                                            role.description.isEmpty
-                                                ? role.typeLabel
-                                                : role.description,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: CompanionLaunch.text(14,
-                                                color: const Color(0xFF666666),
-                                                height: 1.4)),
-                                      ])),
-                                  const SizedBox(width: 6),
-                                  const Icon(Icons.chevron_right_rounded,
-                                      size: 20, color: Color(0xFFAAAAAA)),
-                                ]),
-                            if (role.personalityTags.isNotEmpty)
-                              Padding(
-                                  padding: const EdgeInsets.only(top: 14),
-                                  child: Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: [
-                                        for (final tag
-                                            in role.personalityTags.take(3))
-                                          Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 6),
-                                              decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xFFF6F6F6),
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          20)),
-                                              child: Text('#$tag',
-                                                  style: CompanionLaunch.text(
-                                                      12,
-                                                      color: const Color(
-                                                          0xFF666666)))),
-                                      ])),
-                          ]))))));
+      featured: true,
+      padding: const EdgeInsets.symmetric(vertical: 21, horizontal: 14),
+      onTap: () => _open(role),
+      child: Column(children: [
+        AssistantAvatar(role: role.name, size: 91, cornerRadius: 46),
+        const SizedBox(height: 10),
+        Text(role.displayName, style: ApricotScaffold.h1Style),
+        const SizedBox(height: 4),
+        Text(
+            role.description.isEmpty ? role.typeLabel : role.description,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: ApricotScaffold.smallStyle),
+      ]));
+
+  Widget _roleRow(RoleOption role, {required bool showDivider}) => ApricotRow(
+      key: ValueKey('library-role-${role.id}'),
+      title: role.displayName,
+      subtitle: role.description.isEmpty ? role.typeLabel : role.description,
+      leading: AssistantAvatar(role: role.name, size: 50, cornerRadius: 25),
+      showDivider: showDivider,
+      onTap: () => _open(role));
 }

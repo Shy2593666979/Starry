@@ -1,7 +1,16 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
+import 'package:bingo/features/chat/presentation/widgets/route_card.dart';
+import 'package:bingo/features/chat/presentation/widgets/place_card.dart';
+
+final routeMarkerPattern = RegExp(
+    r'\[\[(?:route|place):([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\]\]');
+
 class ReplyPart {
+  bool get isPlace => value.startsWith("[[place:") && routeId != null;
+  String? get routeId => routeMarkerPattern.firstMatch(value)?.group(1);
+  bool get isMedia => isImage || routeId != null;
   const ReplyPart(this.value, {this.isImage = false});
   final String value;
   final bool isImage;
@@ -28,6 +37,17 @@ String replyImageDisplayUrl(String url) {
 
 /// Only image links become media. Ordinary web links remain unchanged.
 List<ReplyPart> splitReplyImages(String content) {
+  if (routeMarkerPattern.hasMatch(content)) {
+    final result = <ReplyPart>[];
+    content.splitMapJoin(routeMarkerPattern, onMatch: (match) {
+      result.add(ReplyPart(match[0]!));
+      return '';
+    }, onNonMatch: (text) {
+      if (text.trim().isNotEmpty) result.addAll(splitReplyImages(text.trim()));
+      return '';
+    });
+    return result;
+  }
   final pattern = RegExp(
     r'!\[[^\]\n]*\]\((https?://[^\s<>]+?)\)|https?://[^\s<>“”「」，。！？；、]+',
     caseSensitive: false,
@@ -68,7 +88,13 @@ List<ReplyPart> splitReplyImages(String content) {
 
 class ReplyImages extends StatelessWidget {
   const ReplyImages(
-      {required this.parts, required this.textBuilder, super.key});
+      {required this.parts,
+      required this.textBuilder,
+      this.token,
+      this.voice,
+      super.key});
+  final String? token;
+  final Widget? voice;
   final List<ReplyPart> parts;
   final Widget Function(String) textBuilder;
 
@@ -77,18 +103,27 @@ class ReplyImages extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < parts.length; i++) ...[
-            if (i > 0) const SizedBox(height: 14),
-            if (parts[i].isImage)
-              ChatPhoto(
-                key: ValueKey('$i:${parts[i].value}'),
-                cacheKey: replyImageDisplayUrl(parts[i].value),
-                imageProvider:
-                    NetworkImage(replyImageDisplayUrl(parts[i].value)),
-              )
-            else
-              textBuilder(parts[i].value),
-          ],
+          if (voice != null) voice!,
+          for (var i = 0; i < parts.length; i++)
+            if (voice == null || parts[i].isMedia) ...[
+              if (i > 0) const SizedBox(height: 14),
+              if (parts[i].isPlace)
+                PlaceCard(
+                    key: ValueKey(parts[i].routeId),
+                    id: parts[i].routeId!,
+                    token: token)
+              else if (parts[i].routeId case final id?)
+                RouteCard(key: ValueKey(id), id: id, token: token)
+              else if (parts[i].isImage)
+                ChatPhoto(
+                  key: ValueKey('$i:${parts[i].value}'),
+                  cacheKey: replyImageDisplayUrl(parts[i].value),
+                  imageProvider:
+                      NetworkImage(replyImageDisplayUrl(parts[i].value)),
+                )
+              else
+                textBuilder(parts[i].value),
+            ],
         ],
       );
 }

@@ -659,12 +659,14 @@ class CommunityPageState extends State<CommunityPage> {
                                   fontSize: 11,
                                   height: 1.5,
                                   color: communityMuted)),
-                          const SizedBox(height: 7),
-                          Text('来自 ${share.authorName}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 10, color: communityMuted)),
+                          if (share.displayAuthor case final author?) ...[
+                            const SizedBox(height: 7),
+                            Text('来自 $author',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 10, color: communityMuted)),
+                          ],
                           const Spacer(),
                           Row(children: [
                             const Icon(Icons.favorite_border_rounded,

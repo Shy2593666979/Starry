@@ -1,3 +1,6 @@
+import 'package:bingo/features/chat/presentation/widgets/voice_playback_queue.dart';
+import 'package:bingo/features/stickers/chat_emoji.dart';
+import 'package:bingo/features/chat/presentation/widgets/chat_typing_hint.dart';
 import 'package:bingo/features/chat/presentation/widgets/chat_viewport_resize.dart';
 import 'package:bingo/features/chat/presentation/widgets/reply_images.dart';
 import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
@@ -56,6 +59,9 @@ class _GroupChatPageState extends State<GroupChatPage>
   late final _chat = GroupController(widget.gateway, widget.groupId);
   final _scroll = ScrollController();
   final _input = MentionEditingController();
+  late final _voiceQueue = VoicePlaybackQueue(
+      timeline: () => _replies.messages.map((m) =>
+          m.type == 'assistant' ? (m.voiceClip?['id'] as String?) : null));
   final _inputKey = GlobalKey<MessageInputState>();
   final _messageKeys = <String, GlobalKey>{};
   GroupChatMessage? _replyDraft;
@@ -76,7 +82,6 @@ class _GroupChatPageState extends State<GroupChatPage>
   @override
   void initState() {
     super.initState();
-    unawaited(ChatScene.setNativeChrome(true));
     WidgetsBinding.instance.addObserver(this);
     _chat.readLimit = () => _replies.readThrough;
     _replies.addListener(_presented);
@@ -98,12 +103,12 @@ class _GroupChatPageState extends State<GroupChatPage>
 
   @override
   void dispose() {
+    _voiceQueue.dispose();
     if (widget.gateway case final WelcomeRefreshGateway welcome) {
       welcome.welcomeRefresh.removeListener(_refreshWelcome);
     }
     _replies.removeListener(_presented);
     _replies.dispose();
-    unawaited(ChatScene.setNativeChrome(false));
     WidgetsBinding.instance.removeObserver(this);
     _chat.removeListener(_changed);
     widget.appearanceStore?.removeListener(_changed);
@@ -225,7 +230,7 @@ class _GroupChatPageState extends State<GroupChatPage>
   void _send(String text) {
     _replies.interrupt(runId: _chat.runId);
     _forceBottom = true;
-    final draftMatches = text == _input.text.trim();
+    final draftMatches = text == EmojiText.encode(_input.text.trim());
     final ids = draftMatches ? _input.roleIds : <String>[];
     final all = draftMatches && _input.mentionAll;
     final quoteId = _replyDraft?.id;
@@ -276,7 +281,7 @@ class _GroupChatPageState extends State<GroupChatPage>
 
   String _preview(String text) {
     final sticker = ChatSticker.parse(text);
-    return sticker == null ? text : '[表情：${sticker.label}]';
+    return sticker == null ? ChatSticker.preview(text) : '[表情：${sticker.label}]';
   }
 
   String _senderName(GroupChatMessage message) {
@@ -339,21 +344,21 @@ class _GroupChatPageState extends State<GroupChatPage>
         _chat.group?.humanName ?? '我',
     };
     final text = _displayContent(message);
-    if (labels.isEmpty) return TextSpan(text: text);
+    if (labels.isEmpty) return EmojiText.span(text);
     final sorted = labels.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     final pattern = RegExp(sorted.map((s) => '@${RegExp.escape(s)}').join('|'));
     final spans = <InlineSpan>[];
     var cursor = 0;
     for (final match in pattern.allMatches(text)) {
-      spans.add(TextSpan(text: text.substring(cursor, match.start)));
+      spans.add(EmojiText.span(text.substring(cursor, match.start)));
       spans.add(TextSpan(
           text: match.group(0),
           style: const TextStyle(
               color: BingoPalette.primaryText, fontWeight: FontWeight.w600)));
       cursor = match.end;
     }
-    spans.add(TextSpan(text: text.substring(cursor)));
+    spans.add(EmojiText.span(text.substring(cursor)));
     return TextSpan(children: spans);
   }
 
@@ -495,6 +500,15 @@ class _GroupChatPageState extends State<GroupChatPage>
   @override
   Widget build(BuildContext context) {
     final group = _chat.group;
+    final speakerId = _replies.nextSpeakerId ??
+        (_chat.busy ? _chat.typingRoleIds.firstOrNull : null);
+    final speaker = group?.members.where((m) => m.id == speakerId).firstOrNull;
+    final showTyping = speaker != null &&
+        !_calling &&
+        !_replies.messages.any((m) =>
+            m.status == 'streaming' &&
+            m.roleId == speakerId &&
+            m.content.isNotEmpty);
     final appearance =
         widget.appearanceStore?.effective('group:${widget.groupId}') ??
             const ChatAppearance();
@@ -511,10 +525,6 @@ class _GroupChatPageState extends State<GroupChatPage>
                       Container(
                           decoration: const BoxDecoration(
                             color: BingoPalette.chatCanvas,
-                            border: Border(
-                              bottom: BorderSide(
-                                  color: BingoPalette.line, width: 0.7),
-                            ),
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           child: SizedBox(
@@ -523,7 +533,7 @@ class _GroupChatPageState extends State<GroupChatPage>
                                   Stack(alignment: Alignment.center, children: [
                                 Positioned(
                                     left: 54,
-                                    right: 80,
+                                    right: 54,
                                     child: Column(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
@@ -552,25 +562,12 @@ class _GroupChatPageState extends State<GroupChatPage>
                                             color: BingoPalette.ink))),
                                 Align(
                                     alignment: Alignment.centerRight,
-                                    child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (_chat.busy || _replies.busy)
-                                            IconButton(
-                                                tooltip: '停止本轮回复',
-                                                onPressed: _cancelRun,
-                                                icon: const Icon(
-                                                    Icons.stop_circle_outlined,
-                                                    size: 22,
-                                                    color: BingoPalette.ink)),
-                                          IconButton(
-                                              tooltip: '群聊信息',
-                                              onPressed: _info,
-                                              icon: const Icon(
-                                                  Icons.menu_rounded,
-                                                  size: 24,
-                                                  color: BingoPalette.ink)),
-                                        ])),
+                                    child: IconButton(
+                                        tooltip: '群聊信息',
+                                        onPressed: _info,
+                                        icon: const Icon(Icons.menu_rounded,
+                                            size: 24,
+                                            color: BingoPalette.ink))),
                               ]))),
                       if (_chat.error != null)
                         Container(
@@ -607,7 +604,8 @@ class _GroupChatPageState extends State<GroupChatPage>
                                                         fontSize: 13,
                                                         color: BingoPalette
                                                             .muted)))
-                                            : _replies.messages.isEmpty
+                                            : _replies.messages.isEmpty &&
+                                                    !showTyping
                                                 ? Center(
                                                     child: Column(
                                                         mainAxisSize:
@@ -680,6 +678,14 @@ class _GroupChatPageState extends State<GroupChatPage>
                                                                             .messages[
                                                                         index -
                                                                             1])),
+                                                      if (showTyping)
+                                                        ChatTypingHint(
+                                                            key: ValueKey(
+                                                                'group-typing-$speakerId'),
+                                                            name: speaker.name,
+                                                            role: speaker
+                                                                .roleName,
+                                                            group: true),
                                                     ])))),
                                 if (_newMessageCount > 0)
                                   Positioned(
@@ -893,8 +899,15 @@ class _GroupChatPageState extends State<GroupChatPage>
     final replyParts = !user && message.attachment == null
         ? splitReplyImages(message.content)
         : const <ReplyPart>[];
-    final hasReplyImages = replyParts.any((part) => part.isImage);
-    final sticker = ChatSticker.parse(message.content);
+    final hasReplyImages = replyParts.any((part) => part.isMedia);
+    final legacy = ChatSticker.parse(message.content);
+    final sticker = legacy != null
+        ? StickerMessageView(legacy)
+        : message.attachment == null &&
+                message.mentions.isEmpty &&
+                !message.mentionAll
+            ? EmojiText.bare(message.content)
+            : null;
     final member = _chat.group?.members
         .where((person) => person.id == message.roleId)
         .firstOrNull;
@@ -913,18 +926,27 @@ class _GroupChatPageState extends State<GroupChatPage>
                 size: 36)
             : AssistantAvatar(role: member?.roleName, size: 36));
     return LocalMessageView(
+        queue: _voiceQueue,
         key: ValueKey('local-group-view-${message.id}'),
         account: _chat.group?.humanId ?? 'local',
-        messageKey: message.type == 'user' && message.clientMessageId != null
-            ? 'group:${widget.groupId}:client:${message.clientMessageId}'
-            : 'group:${widget.groupId}:message:${message.id}',
+        voiceClip: message.voiceClip,
+        loadVoiceClip: widget.gateway is HttpApiGateway
+            ? (widget.gateway as HttpApiGateway).loadVoiceClip
+            : null,
+        messageKey: message.voiceClip != null
+            ? 'clip:${message.voiceClip!['id']}'
+            : message.type == 'user' && message.clientMessageId != null
+                ? 'group:${widget.groupId}:client:${message.clientMessageId}'
+                : 'group:${widget.groupId}:message:${message.id}',
         text: _preview(message.content),
         isUser: user,
         onReply: message.status == 'completed' && message.content.isNotEmpty
             ? () => setState(() => _replyDraft = message)
             : null,
         beforePlayback: () async {
-          _replies.interrupt(runId: _chat.runId);
+          if (_replies.speakingId != null) {
+            _replies.interrupt(runId: _chat.runId);
+          }
         },
         builder: (voice) => AnimatedContainer(
             duration: const Duration(milliseconds: 200),
@@ -973,75 +995,85 @@ class _GroupChatPageState extends State<GroupChatPage>
                                       ]
                                     ]
                                   ])),
-                        if (sticker != null && message.replyToId == null)
-                          StickerMessageView(sticker)
+                        if (sticker != null &&
+                            voice == null &&
+                            message.replyToId == null)
+                          sticker
                         else
                           Container(
                               constraints: BoxConstraints(
                                   maxWidth: MediaQuery.sizeOf(context).width *
                                       (message.replyToId == null ? .72 : .78)),
-                              child: _GroupMessageSurface(
-                                  key: ValueKey(
-                                      'group-message-surface-${message.id}'),
-                                  isUser: user,
-                                  isMedia: message.attachment != null ||
-                                      hasReplyImages,
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        if (message.replyToId != null)
-                                          _quoteCard(message),
-                                        if (message.attachment != null)
-                                          _attachment(message)
-                                        else if (sticker != null)
-                                          StickerMessageView(sticker)
-                                        else if (voice != null)
-                                          voice
-                                        else if (hasReplyImages)
-                                          ReplyImages(
-                                              parts: replyParts,
-                                              textBuilder: (text) =>
-                                                  _GroupMessageSurface(
-                                                      isUser: false,
-                                                      child: Text(text,
-                                                          style: const TextStyle(
-                                                              fontSize: 16,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w400,
-                                                              height: 1.4,
-                                                              color: ChatScene
-                                                                  .ink))))
-                                        else
-                                          Text.rich(_contentSpan(message),
-                                              style: const TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w400,
-                                                  height: 1.4,
-                                                  color: ChatScene.ink)),
-                                        if (message.status == 'failed')
-                                          const Text('回复未完成',
-                                              style: TextStyle(
-                                                  fontSize: 10,
-                                                  color: ChatScene.muted)),
-                                        if (message.status == 'sending' &&
-                                            voice == null)
-                                          const Text('发送中…',
-                                              style: TextStyle(
-                                                  fontSize: 10,
-                                                  color: ChatScene.muted)),
-                                        if (message.status == 'send_failed')
-                                          TextButton(
-                                              onPressed: () =>
-                                                  _retry(message.id),
-                                              child: const Text('发送未确认，点此重试')),
-                                        if (message.status == 'interrupted')
-                                          const Text('已中断',
-                                              style: TextStyle(
-                                                  fontSize: 10,
-                                                  color: ChatScene.muted))
-                                      ]))),
+                              child: VoiceBar.decorate(
+                                  voice,
+                                  _GroupMessageSurface(
+                                      key: ValueKey(
+                                          'group-message-surface-${message.id}'),
+                                      isUser: user,
+                                      isMedia: message.attachment != null ||
+                                          hasReplyImages,
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            if (message.replyToId != null)
+                                              _quoteCard(message),
+                                            if (message.attachment != null)
+                                              _attachment(message)
+                                            else if (sticker != null &&
+                                                voice == null)
+                                              sticker
+                                            else if (voice != null && !replyParts.any((part)=>part.routeId!=null))
+                                              voice
+                                            else if (hasReplyImages)
+                                              ReplyImages(
+                                                  voice:voice,
+                                                  token:widget.gateway is GroupMediaGateway?(widget.gateway as GroupMediaGateway).groupMediaToken:null,
+                                                  parts: replyParts,
+                                                  textBuilder: (text) =>
+                                                      _GroupMessageSurface(
+                                                          isUser: false,
+                                                          child: EmojiText.message(
+                                                              text,
+                                                              style: const TextStyle(
+                                                                  fontSize: 16,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w400,
+                                                                  height: 1.4,
+                                                                  color: ChatScene
+                                                                      .ink))))
+                                            else
+                                              Text.rich(_contentSpan(message),
+                                                  style: const TextStyle(
+                                                      fontSize: 16,
+                                                      fontWeight:
+                                                          FontWeight.w400,
+                                                      height: 1.4,
+                                                      color: ChatScene.ink)),
+                                            if (message.status == 'failed')
+                                              const Text('回复未完成',
+                                                  style: TextStyle(
+                                                      fontSize: 10,
+                                                      color: ChatScene.muted)),
+                                            if (message.status == 'sending' &&
+                                                voice == null)
+                                              const Text('发送中…',
+                                                  style: TextStyle(
+                                                      fontSize: 10,
+                                                      color: ChatScene.muted)),
+                                            if (message.status == 'send_failed')
+                                              TextButton(
+                                                  onPressed: () =>
+                                                      _retry(message.id),
+                                                  child:
+                                                      const Text('发送未确认，点此重试')),
+                                            if (message.status == 'interrupted')
+                                              const Text('已中断',
+                                                  style: TextStyle(
+                                                      fontSize: 10,
+                                                      color: ChatScene.muted))
+                                          ])))),
                       ])),
                   if (user) ...[const SizedBox(width: 6), avatar],
                 ])));

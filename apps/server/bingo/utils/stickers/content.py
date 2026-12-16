@@ -55,5 +55,8 @@ def model_sticker_text(content):
 
 
 def preview_content(content):
+    from bingo.utils.speech_text import PLACE, ROUTE
+
+    content = PLACE.sub("[地点]", ROUTE.sub("[路线]", content))
     value = parse_sticker(content)
     return f"[表情] {value['label']}" if value else content

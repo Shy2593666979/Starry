@@ -55,7 +55,11 @@ class _RecentConversationPreviewState extends State<RecentConversationPreview> {
     if (_account == null) return render(null);
     return LocalMessageView(
         account: _account!,
-        messageKey: 'message:${message.id}',
+        messageKey: message.voiceClip == null
+            ? 'message:${message.id}'
+            : 'clip:${message.voiceClip!['id']}',
+        voiceClip: message.voiceClip,
+        loadVoiceClip: http?.loadVoiceClip,
         text: message.content,
         isUser: message.role == ChatRole.user,
         builder: render);

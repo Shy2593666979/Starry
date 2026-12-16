@@ -7,7 +7,7 @@ from sqlalchemy import inspect, select
 
 from bingo.db.models import Role, Voice
 from bingo.db.time import beijing_now
-from bingo.roles.catalog import BUILTIN_NICKNAMES
+from bingo.roles.catalog import BUILTIN_NICKNAMES, TEACHER_VOICE, TEACHER_VOICE_ID
 
 SYSTEM_NAMES = {
     "girlfriend": ("温柔女声", "female"),
@@ -26,6 +26,8 @@ SYSTEM_NAMES = {
 
 
 def legacy_voice_id(provider_voice: str, owner_id: str | None = None) -> str:
+    if owner_id is None and provider_voice == TEACHER_VOICE:
+        return TEACHER_VOICE_ID
     return str(uuid5(NAMESPACE_URL, f"bingo-voice:{owner_id or 'public'}:{provider_voice}"))
 
 

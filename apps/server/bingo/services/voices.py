@@ -9,7 +9,7 @@ from bingo.db.models import Role, RolePreference, Voice, VoiceJob
 from bingo.db.repositories import RoleRepository
 from bingo.db.seeds.voices import legacy_voice_id
 from bingo.db.time import beijing_now
-from bingo.roles.catalog import default_personality
+from bingo.roles.catalog import TEACHER_VOICE, TEACHER_VOICE_ID, default_personality
 from bingo.schemas.voices import VoicePayload
 from bingo.services.exceptions import ServiceError
 from bingo.services.voice_cloning import pcm_has_signal, pcm_wav
@@ -111,6 +111,23 @@ async def effective_role(session, user_id, role):
     identifier = (preference.voice_id if preference else None) or role.voice_id
     if not identifier:
         return role
+    # The official teacher can speak with its configured voice without granting
+    # listeners access to the owner's private library or clone sample.
+    if (
+        role.owner_id is None
+        and role.code == "teacher"
+        and role.voice_id == identifier == TEACHER_VOICE_ID
+        and role.voice == TEACHER_VOICE
+    ):
+        asset = await session.get(Voice, identifier)
+        if (
+            asset
+            and not asset.deleted
+            and asset.status == "ready"
+            and asset.provider_voice == role.voice
+        ):
+            return role
+        return role.model_copy(update={"voice": ""})
     try:
         voice = await get_voice(session, user_id, identifier, ready=True)
     except ServiceError:

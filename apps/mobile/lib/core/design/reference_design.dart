@@ -251,7 +251,9 @@ class ReferenceNavigation extends StatelessWidget {
             : switch (selected) { 0 => 0, 1 => 1, 2 => 3, _ => 4 };
     final extra = (MediaQuery.textScalerOf(context).scale(11.5) - 11.5) * 1.4;
     return Material(
-        color: HomePalette.navBackground,
+        color: entertainment && selected == 1
+            ? Colors.white
+            : HomePalette.navBackground,
         child: DecoratedBox(
             decoration: const BoxDecoration(
                 border: Border(top: BorderSide(color: HomePalette.navTopLine))),
@@ -288,68 +290,70 @@ class ReferenceNavigation extends StatelessWidget {
                                                 ? (slot == 2 ? 4 : 9)
                                                 : 7),
                                         child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                          if (entertainment)
-                                            EditorialNavIcon(
-                                              slot: slot,
-                                              selected: slot == page,
-                                              size: 25,
-                                              color: slot == page
-                                                  ? HomePalette.accent
-                                                  : HomePalette.navInk,
-                                            )
-                                          else if (homeStyle)
-                                            HomeArtworkIcon(
-                                              const [
-                                                HomeArtwork.home,
-                                                HomeArtwork.chatTab,
-                                                HomeArtwork.create,
-                                                HomeArtwork.compass,
-                                                HomeArtwork.profile
-                                              ][slot],
-                                              size: slot == 2 ? 32 : 22,
-                                              color: slot == 0 || slot == 2
-                                                  ? HomePalette.accent
-                                                  : HomePalette.navMuted,
-                                            )
-                                          else
-                                            ApprovedNavIcon(
-                                                page: page,
-                                                item: slot,
-                                                activeColor: HomePalette.accent,
-                                                inactiveColor:
-                                                    HomePalette.navInk),
-                                          if (entertainment ||
-                                              slot != 2 ||
-                                              homeStyle) ...[
-                                            const SizedBox(height: 3),
-                                            Text(
-                                                [
-                                                  '首页',
-                                                  '聊天',
-                                                  if (entertainment)
-                                                    '娱乐'
-                                                  else if (homeStyle)
-                                                    '创建'
-                                                  else
-                                                    '',
-                                                  '社区',
-                                                  '我的'
-                                                ][slot],
-                                                style: TextStyle(
-                                                    fontSize: entertainment
-                                                        ? 11.5
-                                                        : 12,
-                                                    height: 1.25,
-                                                    fontWeight: slot == page
-                                                        ? FontWeight.w700
-                                                        : FontWeight.w600,
-                                                    color: slot == page
-                                                        ? HomePalette.accent
-                                                        : HomePalette.navInk))
-                                          ],
-                                        ])))))
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (entertainment)
+                                                EditorialNavIcon(
+                                                  slot: slot,
+                                                  selected: slot == page,
+                                                  size: 25,
+                                                  color: slot == page
+                                                      ? HomePalette.accent
+                                                      : HomePalette.navInk,
+                                                )
+                                              else if (homeStyle)
+                                                HomeArtworkIcon(
+                                                  const [
+                                                    HomeArtwork.home,
+                                                    HomeArtwork.chatTab,
+                                                    HomeArtwork.create,
+                                                    HomeArtwork.compass,
+                                                    HomeArtwork.profile
+                                                  ][slot],
+                                                  size: slot == 2 ? 32 : 22,
+                                                  color: slot == 0 || slot == 2
+                                                      ? HomePalette.accent
+                                                      : HomePalette.navMuted,
+                                                )
+                                              else
+                                                ApprovedNavIcon(
+                                                    page: page,
+                                                    item: slot,
+                                                    activeColor:
+                                                        HomePalette.accent,
+                                                    inactiveColor:
+                                                        HomePalette.navInk),
+                                              if (entertainment ||
+                                                  slot != 2 ||
+                                                  homeStyle) ...[
+                                                const SizedBox(height: 3),
+                                                Text(
+                                                    [
+                                                      '首页',
+                                                      '聊天',
+                                                      if (entertainment)
+                                                        '娱乐'
+                                                      else if (homeStyle)
+                                                        '创建'
+                                                      else
+                                                        '',
+                                                      '社区',
+                                                      '我的'
+                                                    ][slot],
+                                                    style: TextStyle(
+                                                        fontSize: entertainment
+                                                            ? 11.5
+                                                            : 12,
+                                                        height: 1.25,
+                                                        fontWeight: slot == page
+                                                            ? FontWeight.w700
+                                                            : FontWeight.w600,
+                                                        color: slot == page
+                                                            ? HomePalette.accent
+                                                            : HomePalette
+                                                                .navInk))
+                                              ],
+                                            ])))))
                     ])))));
   }
 }

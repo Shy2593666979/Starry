@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bingo/core/design/bingo_icon.dart';
 import 'package:bingo/core/role_avatar_store.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/theme/home_palette.dart';
@@ -18,7 +17,6 @@ import 'package:bingo/shared/widgets/assistant_avatar.dart';
 import 'package:bingo/shared/widgets/avatar_frame.dart';
 import 'package:bingo/shared/widgets/group_avatar.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 class CompanionSpacePage extends StatefulWidget {
   const CompanionSpacePage(
@@ -185,180 +183,188 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
                 ]))
               ]))));
 
-  Widget _editorialFeatureCard({
-    required Widget illustration,
-    required String title,
-    required String subtitle,
-    required Color startColor,
-    required Color endColor,
-    required Color badgeColor,
-    required VoidCallback onTap,
-    required bool compact,
-  }) {
-    return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(24),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [startColor, endColor],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withValues(alpha: .55)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x149B6443),
-                  blurRadius: 18,
-                  offset: Offset(0, 8),
-                ),
-              ],
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: compact ? 82 : 96),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(compact ? 4 : 4, compact ? 10 : 10,
-                    compact ? 7 : 9, compact ? 10 : 10),
-                child: Row(
-                  children: [
-                    illustration,
-                    SizedBox(width: compact ? 3 : 4),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: BingoTypography.itemTitle.copyWith(
-                              fontSize: compact ? 14 : 16,
-                              fontWeight: FontWeight.w800,
-                              color: HomePalette.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: compact ? 9.5 : 10,
-                                    color: HomePalette.heroSubInk,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 2),
-                              Container(
-                                width: 16,
-                                height: 16,
-                                decoration: BoxDecoration(
-                                  color: badgeColor,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 12.5,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+  Widget _quickActionBar() {
+    Widget half({
+      required Widget icon,
+      required String title,
+      required VoidCallback onTap,
+    }) =>
+        Expanded(
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  icon,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: BingoTypography.itemTitle.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: HomePalette.ink,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 17,
+                    color: Color(0xFF6E5F55),
+                  ),
+                ],
               ),
             ),
+          ),
+        );
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: HomePalette.recentSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: HomePalette.entryBorder.withValues(alpha: .7),
+        ),
+        boxShadow: HomePalette.cardShadow,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 58),
+          child: Row(
+            children: [
+              half(
+                icon: const ClayGamepadIllustration(size: 36),
+                title: '搭子小聚',
+                onTap: widget.onEntertainment ?? widget.onAllGroups,
+              ),
+              Container(
+                width: 1,
+                height: 24,
+                color: HomePalette.divider,
+              ),
+              half(
+                icon: const ClayLightbulbIllustration(size: 36),
+                title: '社区灵感',
+                onTap: widget.onCommunity,
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
+  static String _formatRecentTime(DateTime date) {
+    final local = date.toUtc().add(const Duration(hours: 8));
+    final now = DateTime.now().toUtc().add(const Duration(hours: 8));
+    final day = DateTime(local.year, local.month, local.day);
+    final today = DateTime(now.year, now.month, now.day);
+    if (day == today) {
+      return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    }
+    if (today.difference(day).inDays == 1) return '昨天';
+    return '${local.month}/${local.day}';
+  }
+
   Widget _recentRow({
     required Widget avatar,
     required String name,
     required String preview,
+    required String time,
     required int unread,
     required VoidCallback onTap,
-    bool group = false,
     bool showDivider = true,
   }) =>
       RecentChatFeedback(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            border: showDivider
-                ? const Border(bottom: BorderSide(color: HomePalette.divider))
-                : null,
-          ),
-          child: Row(
-            children: [
-              avatar,
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Flexible(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: BingoTypography.itemTitle.copyWith(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                            color: HomePalette.ink,
-                          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(
+                children: [
+                  avatar,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: BingoTypography.itemTitle.copyWith(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: HomePalette.ink,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              time,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF9C8E84),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      if (group) ...[
-                        const SizedBox(width: 5),
-                        const BingoIcon(
-                          BingoSymbol.group,
-                          size: 14,
-                          color: HomePalette.muted,
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                ChatSticker.preview(preview),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF85756A),
+                                ),
+                              ),
+                            ),
+                            if (unread > 0) ...[
+                              const SizedBox(width: 8),
+                              UnreadBadge(
+                                  count: unread, color: HomePalette.accent),
+                            ],
+                          ],
                         ),
                       ],
-                    ]),
-                    const SizedBox(height: 4),
-                    Text(
-                      ChatSticker.preview(preview),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: HomePalette.muted,
-                      ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 17,
+                    color: Color(0xFF9C8E84),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              if (unread > 0) ...[
-                UnreadBadge(count: unread, color: HomePalette.accent),
-                const SizedBox(width: 6),
-              ],
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 19,
-                color: Color(0xFFC2B9B0),
+            ),
+            if (showDivider)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                indent: 74,
+                endIndent: 16,
+                color: HomePalette.divider,
               ),
-            ],
-          ),
+          ],
         ),
       );
 
@@ -369,7 +375,6 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
       String name,
       String preview,
       int unread,
-      bool group,
       VoidCallback onTap,
     })>[];
     for (final g
@@ -377,20 +382,19 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
       items.add((
         date: g.lastActivity,
         avatar: Container(
-          width: 54,
-          height: 54,
+          width: 46,
+          height: 46,
           decoration: const BoxDecoration(
             shape: BoxShape.circle,
             color: Color(0xFFF9ECE3),
           ),
           child: ClipOval(
-            child: GroupAvatar(members: g.activeMembers, size: 54),
+            child: GroupAvatar(members: g.activeMembers, size: 46),
           ),
         ),
         name: g.name,
         preview: '${g.senderNameFor(g.lastMessage!)}：${g.lastMessage!.content}',
         unread: g.unread,
-        group: true,
         onTap: () => widget.onOpenGroup(g),
       ));
     }
@@ -399,8 +403,8 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
       items.add((
         date: r.lastMessageAt ?? DateTime(2000),
         avatar: Container(
-          width: 54,
-          height: 54,
+          width: 46,
+          height: 46,
           decoration: const BoxDecoration(
             shape: BoxShape.circle,
             color: Color(0xFFF9ECE3),
@@ -408,8 +412,8 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
           child: ClipOval(
             child: AssistantAvatar(
               role: r.name,
-              size: 54,
-              cornerRadius: 27,
+              size: 46,
+              cornerRadius: 23,
               closePortrait: true,
             ),
           ),
@@ -417,7 +421,6 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
         name: r.displayName,
         preview: r.lastMessage ?? '和搭子聊聊吧',
         unread: r.unreadCount,
-        group: false,
         onTap: () => widget.onChat(r),
       ));
     }
@@ -429,8 +432,8 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
           avatar: top[i].avatar,
           name: top[i].name,
           preview: top[i].preview,
+          time: _formatRecentTime(top[i].date),
           unread: top[i].unread,
-          group: top[i].group,
           showDivider: i < top.length - 1,
           onTap: top[i].onTap,
         ),
@@ -441,210 +444,109 @@ class CompanionSpacePageState extends State<CompanionSpacePage> {
   Widget build(BuildContext context) {
     final roles = _roles;
     final recent = _recentChats();
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: HomePalette.canvas,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
-      child: ColoredBox(
-        color: HomePalette.canvas,
-        child: SafeArea(
-          bottom: false,
-          child: RefreshIndicator(
-            color: HomePalette.accent,
-            onRefresh: refresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
-              children: [
-                if (widget.showHeader)
-                  HomeGreeting(
+    return MainApricotBackdrop(
+      child: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          color: HomePalette.accent,
+          backgroundColor: HomePalette.recentSurface,
+          onRefresh: refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              if (widget.showHeader)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: HomeGreeting(
                     nickname: widget.nickname,
                     onCreateRole: widget.onCreateRole,
                   ),
-                if (roles == null && !_failed)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
-                    child: Center(
-                      child:
-                          CircularProgressIndicator(color: HomePalette.accent),
-                    ),
-                  )
-                else if (roles == null)
-                  TextButton(onPressed: refresh, child: const Text('加载失败，点击重试'))
-                else if (roles.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: HomePalette.action,
-                        foregroundColor: Colors.white,
-                        shape: const StadiumBorder(),
-                      ),
-                      onPressed: widget.onCreateRole,
-                      child: const Text('创建自己的第一位搭子'),
-                    ),
-                  )
-                else
-                  HomeCompanionCarousel(
-                    key: ValueKey(
-                      (widget.userId, roles.map((r) => r.id).join('|')),
-                    ),
-                    roles: roles,
-                    active: widget.active,
-                    headline: widget.showHeader ? '今天，想和谁一起？' : null,
-                    onChat: widget.onChat,
-                    onDetail: widget.onDetail,
-                    onAll: _allPartners,
+                ),
+              if (roles == null && !_failed)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: CircularProgressIndicator(color: HomePalette.accent),
                   ),
-                const SizedBox(height: 11),
-                LayoutBuilder(builder: (context, constraints) {
-                  final compact = constraints.maxWidth < 330 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 17.5;
-                  final iconSize = compact ? 50.0 : 72.0;
-                  return IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _editorialFeatureCard(
-                          illustration: ClayGamepadIllustration(size: iconSize),
-                          title: '搭子小聚',
-                          subtitle: '组队 · 派对',
-                          startColor: HomePalette.partyStart,
-                          endColor: HomePalette.partyEnd,
-                          badgeColor: HomePalette.accent,
-                          onTap: widget.onEntertainment ?? widget.onAllGroups,
-                          compact: compact,
-                        ),
-                        const SizedBox(width: 10),
-                        _editorialFeatureCard(
-                          illustration:
-                              ClayLightbulbIllustration(size: iconSize),
-                          title: '社区灵感',
-                          subtitle: '热门 · 搭子',
-                          startColor: HomePalette.communityStart,
-                          endColor: HomePalette.communityEnd,
-                          badgeColor: const Color(0xFFE78946),
-                          onTap: widget.onCommunity,
-                          compact: compact,
-                        ),
-                      ],
+                )
+              else if (roles == null)
+                TextButton(onPressed: refresh, child: const Text('加载失败，点击重试'))
+              else if (roles.isEmpty)
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: HomePalette.action,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
                     ),
-                  );
-                }),
-                const SizedBox(height: 10),
-                Row(
+                    onPressed: widget.onCreateRole,
+                    child: const Text('创建自己的第一位搭子'),
+                  ),
+                )
+              else
+                HomeCompanionCarousel(
+                  key: ValueKey(
+                    (widget.userId, roles.map((r) => r.id).join('|')),
+                  ),
+                  roles: roles,
+                  active: widget.active,
+                  headline: widget.showHeader ? '今天，想和谁一起？' : null,
+                  onChat: widget.onChat,
+                  onDetail: widget.onDetail,
+                  onAll: _allPartners,
+                ),
+              _quickActionBar(),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: HomePalette.recentSurface,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: HomePalette.entryBorder.withValues(alpha: .7),
+                  ),
+                  boxShadow: HomePalette.cardShadow,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Material(
-                      color: HomePalette.pillIdle,
-                      borderRadius: BorderRadius.circular(999),
-                      child: InkWell(
-                        onTap: widget.onCommunity,
-                        borderRadius: BorderRadius.circular(999),
-                        child: const Padding(
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.explore_outlined,
-                                size: 15,
-                                color: HomePalette.ink,
-                              ),
-                              SizedBox(width: 5),
-                              Text(
-                                '社区推荐',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
+                    InkWell(
+                      onTap: widget.onMessages,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 15, 16, 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '最近聊天',
+                                style: BingoTypography.sectionTitle.copyWith(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
                                   color: HomePalette.ink,
                                 ),
                               ),
-                              SizedBox(width: 3),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 15,
-                                color: HomePalette.muted,
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: _allPartners,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(44, 28),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        foregroundColor: HomePalette.muted,
+                    if (recent.isNotEmpty)
+                      ...recent
+                    else if (roles != null)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 8, 16, 18),
+                        child: Text(
+                          '最近的对话会显示在这里',
+                          style: BingoTypography.caption,
+                        ),
                       ),
-                      child: const Text(
-                        '全部 ›',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: HomePalette.recentSurface,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: HomePalette.entryBorder.withValues(alpha: .75),
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x0660412E),
-                        blurRadius: 14,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      InkWell(
-                        onTap: widget.onMessages,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '最近聊天',
-                                  style: BingoTypography.sectionTitle.copyWith(
-                                    fontSize: 17.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: HomePalette.ink,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (recent.isNotEmpty)
-                        ...recent
-                      else if (roles != null)
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(16, 8, 16, 18),
-                          child: Text(
-                            '最近的对话会显示在这里',
-                            style: BingoTypography.caption,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -16,3 +16,12 @@ abstract interface class PartySpeechGateway {
   Stream<Uint8List> partyMessageSpeech(String gameId, String messageId);
   void stopPartySpeech();
 }
+
+abstract interface class CardDecisionGateway {
+  Future<int?> decideCards(Map<String, dynamic> state);
+}
+
+abstract interface class DoudizhuSpeechGateway {
+  Stream<Uint8List> doudizhuSpeech(String roleId, String text);
+  void stopDoudizhuSpeech();
+}

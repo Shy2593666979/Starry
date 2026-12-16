@@ -31,6 +31,7 @@ class EnvelopeRoute(APIRoute):
             "/groups/{identifier}/messages/{message_id}/speech",
             "/groups/{identifier}/messages/{message_id}/image",
             "/games/{identifier}/messages/{message_id}/speech",
+            "/games/doudizhu/speech",
             "/voices/{identifier}/preview/stream",
         }
         plain = kwargs.get("status_code") == 204 or any(

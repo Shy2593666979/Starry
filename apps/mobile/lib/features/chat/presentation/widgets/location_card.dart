@@ -1,3 +1,5 @@
+import 'package:bingo/features/chat/presentation/widgets/chat_map_cache.dart';
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/features/chat/models/chat_location.dart';
@@ -33,62 +35,68 @@ class _LocationMapState extends State<LocationMap> {
   }
 
   @override
-  Widget build(BuildContext context) => AspectRatio(
-      aspectRatio: widget.compact ? 1 : 480 / 220,
-      child: widget.location.hasCoordinates && widget.url != null
-          ? Image.network(_mapUrl!,
-              key: ValueKey('${widget.url}:$_retry'),
-              headers: {
-                if (widget.accessToken != null)
-                  'Authorization': 'Bearer ${widget.accessToken}'
-              },
-              fit: BoxFit.contain,
-              loadingBuilder: (_, child, progress) => progress == null
-                  ? child
-                  : const ColoredBox(
-                      color: BingoPalette.mintTint,
-                      child: Center(
-                          child: SizedBox.square(
-                              dimension: 20,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2)))),
-              errorBuilder: (_, error, trace) => Material(
-                  color: BingoPalette.mintTint,
-                  child: InkWell(
-                      onTap: () {
-                        PaintingBinding.instance.imageCache.evict(
-                            NetworkImage(_mapUrl!, headers: {
-                          if (widget.accessToken != null)
-                            'Authorization': 'Bearer ${widget.accessToken}'
-                        }));
-                        setState(() => _retry++);
-                      },
-                      child: Center(
-                          child:
-                              Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.map_outlined,
-                            color: BingoPalette.mintPrimary),
-                        if (!widget.compact) ...[
-                          const SizedBox(height: 8),
-                          const Text('地图未加载，点击重试',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: BingoPalette.mintPrimary)),
-                        ],
-                      ])))))
-          : ColoredBox(
-              color: BingoPalette.mintTint,
-              child: Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.location_on_outlined,
-                    color: BingoPalette.mintPrimary),
-                if (!widget.compact) ...[
-                  const SizedBox(height: 8),
-                  const Text('仅分享区县，不包含精确位置',
-                      style: TextStyle(
-                          fontSize: 12, color: BingoPalette.mintPrimary)),
-                ],
-              ]))));
+  Widget build(BuildContext context) {
+    if (widget.location.hasCoordinates && _mapUrl != null) {
+      ChatMapCache.retain(_mapUrl!, widget.accessToken);
+    }
+    return AspectRatio(
+        aspectRatio: widget.compact ? 1 : 480 / 220,
+        child: widget.location.hasCoordinates && widget.url != null
+            ? Image.network(_mapUrl!,
+                key: ValueKey('${widget.url}:$_retry'),
+                headers: {
+                  if (widget.accessToken != null)
+                    'Authorization': 'Bearer ${widget.accessToken}'
+                },
+                fit: BoxFit.contain,
+                loadingBuilder: (_, child, progress) => progress == null
+                    ? child
+                    : const ColoredBox(
+                        color: BingoPalette.mintTint,
+                        child: Center(
+                            child: SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2)))),
+                errorBuilder: (_, error, trace) => Material(
+                    color: BingoPalette.mintTint,
+                    child: InkWell(
+                        onTap: () {
+                          PaintingBinding.instance.imageCache.evict(
+                              NetworkImage(_mapUrl!, headers: {
+                            if (widget.accessToken != null)
+                              'Authorization': 'Bearer ${widget.accessToken}'
+                          }));
+                          setState(() => _retry++);
+                        },
+                        child: Center(
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                              const Icon(Icons.map_outlined,
+                                  color: BingoPalette.mintPrimary),
+                              if (!widget.compact) ...[
+                                const SizedBox(height: 8),
+                                const Text('地图未加载，点击重试',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: BingoPalette.mintPrimary)),
+                              ],
+                            ])))))
+            : ColoredBox(
+                color: BingoPalette.mintTint,
+                child: Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.location_on_outlined,
+                      color: BingoPalette.mintPrimary),
+                  if (!widget.compact) ...[
+                    const SizedBox(height: 8),
+                    const Text('仅分享区县，不包含精确位置',
+                        style: TextStyle(
+                            fontSize: 12, color: BingoPalette.mintPrimary)),
+                  ],
+                ]))));
+  }
 }
 
 class LocationCard extends StatelessWidget {
@@ -210,11 +218,11 @@ class LocationDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Theme(
       data: buildMintTheme(context),
-      child: Scaffold(
+      child: ApricotScaffold(
           appBar: AppBar(title: const Text('位置详情'), centerTitle: true),
           body: ListView(padding: const EdgeInsets.all(22), children: [
             ClipRRect(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(21),
                 child: LocationMap(
                     location: location, url: mapUrl, accessToken: accessToken)),
             const SizedBox(height: 20),

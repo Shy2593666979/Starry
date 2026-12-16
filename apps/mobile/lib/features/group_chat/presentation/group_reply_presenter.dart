@@ -40,6 +40,16 @@ class GroupReplyPresenter extends ChangeNotifier {
   bool get busy => _running || _pending.isNotEmpty;
   List<GroupChatMessage> get messages =>
       _source.where((m) => _visible.contains(m.id)).toList();
+  String? get nextSpeakerId {
+    GroupChatMessage? first;
+    for (final row in _source) {
+      if (_pending.contains(row.id) && (first == null || row.seq < first.seq)) {
+        first = row;
+      }
+    }
+    return first?.roleId;
+  }
+
   int? get readThrough {
     int? seq;
     final rows = _source.where((m) => !m.local).toList()
@@ -219,6 +229,7 @@ class GroupReplyPresenter extends ChangeNotifier {
         if (!_valid(generation)) return;
         row = _row(id);
         if (_sound &&
+            row?.voiceReply == false &&
             row?.status == 'completed' &&
             hasSpokenText(row!.content) &&
             !row.content.startsWith('[[bingo.sticker.v1]]') &&

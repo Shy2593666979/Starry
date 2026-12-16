@@ -1,3 +1,6 @@
+import 'package:bingo/features/chat/presentation/widgets/voice_playback_queue.dart';
+import 'package:bingo/features/auth/models/auth_models.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:bingo/features/chat/presentation/widgets/chat_viewport_resize.dart';
 import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
 import 'package:bingo/core/appearance/chat_appearance.dart';
@@ -42,6 +45,8 @@ class ChatPage extends StatefulWidget {
     required this.onOpenSettings,
     this.onBack,
     this.infoGateway,
+    this.partner,
+    this.onEditPartner,
     this.onOpenRoleDetails,
     super.key,
   });
@@ -64,6 +69,8 @@ class ChatPage extends StatefulWidget {
   final VoidCallback onOpenSettings;
   final VoidCallback? onBack;
   final ChatInfoGateway? infoGateway;
+  final ValueListenable<RoleOption>? partner;
+  final Future<void> Function(BuildContext)? onEditPartner;
   final VoidCallback? onOpenRoleDetails;
 
   @override
@@ -72,6 +79,11 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   final _scrollController = ScrollController();
+  late final _voiceQueue = VoicePlaybackQueue(
+      timeline: () => widget.controller.timelineItems.map((m) =>
+          m is ChatMessage && m.role == ChatRole.assistant
+              ? (m.voiceClip?['id'] as String?)
+              : null));
   final _inputKey = GlobalKey<MessageInputState>();
   int _lastTimelineLength = 0;
   int _lastRecommendationsLength = 0;
@@ -81,7 +93,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    unawaited(ChatScene.setNativeChrome(true));
     WidgetsBinding.instance.addObserver(this);
     unawaited(widget.controller.activateSpeech());
     widget.controller.setAssistantRole(widget.assistantRole);
@@ -110,13 +121,14 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
     if (oldWidget.assistantRole != widget.assistantRole ||
         oldWidget.controller != widget.controller) {
+      _voiceQueue.stop();
       widget.controller.setAssistantRole(widget.assistantRole);
     }
   }
 
   @override
   void dispose() {
-    unawaited(ChatScene.setNativeChrome(false));
+    _voiceQueue.dispose();
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.deactivateSpeech();
     widget.controller.removeListener(_onChanged);
@@ -135,11 +147,18 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
   }
 
-  ChatInfoPage _chatInfo() => ChatInfoPage(
+  Widget _chatInfo() {
+    final partner = widget.partner;
+    if (partner == null) return _infoFor(null);
+    return ValueListenableBuilder<RoleOption>(
+        valueListenable: partner, builder: (_, role, __) => _infoFor(role));
+  }
+
+  ChatInfoPage _infoFor(RoleOption? role) => ChatInfoPage(
       controller: widget.controller,
-      partnerName: widget.assistantName,
-      partnerRole: widget.assistantRole,
-      onCall: _startCall,
+      partnerName: role?.displayName ?? widget.assistantName,
+      partnerRole: role?.name ?? widget.assistantRole,
+      onEdit: widget.onEditPartner,
       gateway: widget.infoGateway,
       appearanceStore: widget.appearanceStore,
       roleId: widget.appearanceRoleId,
@@ -254,11 +273,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       onAvatarLongPress: _insertPartnerName,
                       assistantName: widget.assistantName,
                       onBack: widget.onBack,
-                      status: controller.errorMessage != null
-                          ? '连接异常'
-                          : controller.isBusy
-                              ? '正在输入…'
-                              : '在线',
+                      status: controller.errorMessage != null ? '连接异常' : '在线',
                       onInfo: () => Navigator.of(context).push<void>(
                           MaterialPageRoute(builder: (_) => _chatInfo())),
                     ),
@@ -327,12 +342,18 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                               index,
                                             );
                                             return LocalMessageView(
+                                                queue: _voiceQueue,
                                                 key: ValueKey(
                                                     'local-view-${message.id}'),
                                                 account: controller.userId ??
                                                     'local',
-                                                messageKey:
-                                                    'message:${message.id}',
+                                                messageKey: message.voiceClip ==
+                                                        null
+                                                    ? 'message:${message.id}'
+                                                    : 'clip:${message.voiceClip!['id']}',
+                                                voiceClip: message.voiceClip,
+                                                loadVoiceClip:
+                                                    controller.loadVoiceClip,
                                                 text: message.content,
                                                 isUser: message.role ==
                                                     ChatRole.user,
@@ -589,9 +610,6 @@ class _ChatHeader extends StatelessWidget {
     return DecoratedBox(
         decoration: const BoxDecoration(
           color: BingoPalette.chatCanvas,
-          border: Border(
-            bottom: BorderSide(color: BingoPalette.line, width: 0.7),
-          ),
         ),
         child: SizedBox(
             height: height,
@@ -686,28 +704,27 @@ class _RecommendationRows extends StatelessWidget {
             child: Row(children: [
               for (final item in items)
                 Padding(
-                    padding: const EdgeInsets.only(right: 7),
-                    child: Material(
-                        color: BingoPalette.assistantBubble,
-                        shape: const RoundedRectangleBorder(
-                            borderRadius: _questionRadius,
-                            side: BorderSide(color: BingoPalette.line)),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                            onTap: () => onSelected(item),
-                            borderRadius: _questionRadius,
-                            child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 8),
-                                child: Text(item,
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        color: BingoPalette.ink)),
-                              ),
-                            ),
-                          ),
-                        ),
+                  padding: const EdgeInsets.only(right: 7),
+                  child: Material(
+                    color: BingoPalette.assistantBubble,
+                    shape: const RoundedRectangleBorder(
+                        borderRadius: _questionRadius,
+                        side: BorderSide(color: BingoPalette.line)),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => onSelected(item),
+                      borderRadius: _questionRadius,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        child: Text(item,
+                            maxLines: 1,
+                            style: const TextStyle(
+                                fontSize: 12, color: BingoPalette.ink)),
+                      ),
+                    ),
+                  ),
+                ),
             ]))
       ]));
 }

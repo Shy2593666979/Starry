@@ -37,9 +37,11 @@ Map<String, dynamic> _message(
     };
 ChatGroup _group(
         {bool readAloud = false,
+        String? run,
         String firstName = '甜甜',
         String firstRole = '女朋友'}) =>
     ChatGroup.fromJson({
+      'active_run_id': run,
       'read_aloud': readAloud,
       'id': 'group-one',
       'human': {'id': 'human-one', 'name': '小鱼'},
@@ -167,6 +169,42 @@ class _Gateway
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TypingGateway extends _Gateway {
+  @override
+  Future<ChatGroup> getGroup(String id) async => _group(run: 'run-two');
+  @override
+  Future<Map<String, dynamic>> groupEvents(
+          String id, String run, int after) async =>
+      {
+        'events': [
+          if (after == 0)
+            {
+              'type': 'speaker_start',
+              'event_seq': 1,
+              'role_id': 'ai-one',
+              'name': '甜甜'
+            },
+          if (after == 1) ...[
+            {
+              'type': 'message_end',
+              'event_seq': 2,
+              'message': {
+                ..._message('four', 4, 'assistant', '甜甜', 'ai-one'),
+                'run_id': run
+              }
+            },
+            {
+              'type': 'speaker_start',
+              'event_seq': 3,
+              'role_id': 'ai-two',
+              'name': '暖暖'
+            }
+          ]
+        ],
+        'status': after >= 3 ? 'completed' : 'running'
+      };
 }
 
 class _DelayedGateway extends _Gateway {
@@ -516,6 +554,28 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('group typing follows speakers and clears on completion',
+      (tester) async {
+    final gateway = _TypingGateway();
+    await tester.pumpWidget(MaterialApp(
+        home: GroupChatPage(
+            groupId: 'group-one',
+            gateway: gateway,
+            roles: gateway,
+            speech: gateway)));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byTooltip('停止本轮回复'), findsNothing);
+    expect(find.byKey(const ValueKey('group-typing-ai-one')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 460));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('group-typing-ai-two')), findsOneWidget);
+    expect(find.byKey(const ValueKey('group-typing-ai-one')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 460));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('chat-typing-hint')), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets(
       'group messages have no waiting indicators or per-message audio controls',
       (tester) async {

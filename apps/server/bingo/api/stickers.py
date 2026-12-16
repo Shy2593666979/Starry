@@ -3,7 +3,6 @@ from fastapi.responses import FileResponse
 
 from bingo.api.dependencies import CurrentUserDependency, SessionDependency
 from bingo.api.response import EnvelopeRoute
-from bingo.schemas.stickers import StickerUpload
 from bingo.services import stickers as service
 
 router = APIRouter(tags=["stickers"], route_class=EnvelopeRoute)
@@ -12,13 +11,6 @@ router = APIRouter(tags=["stickers"], route_class=EnvelopeRoute)
 @router.get("/stickers")
 async def list_stickers(user: CurrentUserDependency, session: SessionDependency) -> list[dict]:
     return await service.list_stickers(user, session)
-
-
-@router.post("/stickers", status_code=201)
-async def upload_sticker(
-    payload: StickerUpload, user: CurrentUserDependency, session: SessionDependency
-) -> dict:
-    return await service.upload_sticker(payload, user, session)
 
 
 @router.get("/stickers/{identifier}/image")

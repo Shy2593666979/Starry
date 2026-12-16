@@ -14,12 +14,23 @@ class RegionLocationService {
           'setEnabled', {'user_id': userId, 'enabled': enabled});
 
   Future<Map<String, String>?> current({bool retry = false}) async {
+    return (await lookup(retry: retry)).region;
+  }
+
+  Future<({bool denied, Map<String, String>? region})> lookup(
+      {bool retry = false}) async {
     final value = await _channel
         .invokeMapMethod<String, String>('currentRegion', {'retry': retry});
-    if (value?['status'] != 'success') return null;
-    return {
-      for (final key in ['province', 'city', 'district']) key: value![key] ?? ''
-    };
+    if (value?['status'] != 'success') {
+      return (denied: value?['status'] == 'denied', region: null);
+    }
+    return (
+      denied: false,
+      region: {
+        for (final key in ['province', 'city', 'district'])
+          key: value![key] ?? ''
+      }
+    );
   }
 
   Future<void> cancel() => _channel.invokeMethod<void>('cancel');

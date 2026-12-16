@@ -1,4 +1,4 @@
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/shared/widgets/birthday_picker_sheet.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +23,7 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
   bool _busy = false;
   String? _error;
   bool get _changing => widget.onPasswordChanged != null;
+
   @override
   void dispose() {
     for (final controller in [_phone, _username, _code, _password, _confirm]) {
@@ -55,11 +56,9 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
             birthday: _birthday!,
             newPassword: _password.text);
         if (!mounted) return;
-        if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('密码已重置，请重新登录')));
-          Navigator.pop(context);
-        }
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('密码已重置，请重新登录')));
+        Navigator.pop(context);
       }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -71,85 +70,104 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: Text(_changing ? '修改密码' : '找回密码')),
-      body: DecoratedBox(
-          decoration: const BoxDecoration(gradient: BingoPalette.softGradient),
+  Widget build(BuildContext context) => ApricotScaffold(
+      appBar:
+          AppBar(title: Text(_changing ? '修改密码' : '找回密码'), centerTitle: true),
+      body: Form(
+          key: _form,
           child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
               children: [
-                Form(
-                    key: _form,
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(_changing ? '设置一个新的登录密码' : '验证你的账号信息',
-                              style: const TextStyle(
-                                  fontSize: 22, fontWeight: FontWeight.w500)),
-                          const SizedBox(height: 10),
-                          Text(
-                              _changing
-                                  ? '修改成功后，所有设备需要重新登录。'
-                                  : '核对注册手机号、用户昵称和生日后，即可设置新密码。',
-                              style:
-                                  const TextStyle(color: BingoPalette.muted)),
-                          const SizedBox(height: 24),
-                          if (!_changing) ...[
-                            _field(_phone, '注册手机号'),
-                            _field(_username, '用户昵称'),
-                            OutlinedButton.icon(
-                                icon: const Icon(Icons.cake_outlined),
-                                label: Text(_birthday
-                                        ?.toIso8601String()
-                                        .substring(0, 10) ??
-                                    '选择生日'),
-                                onPressed: _busy
-                                    ? null
-                                    : () async {
-                                        final date = await showBirthdayPicker(
-                                            context,
-                                            initialDate: _birthday);
-                                        if (date != null && mounted) {
-                                          setState(() => _birthday = date);
-                                        }
-                                      }),
-                            const SizedBox(height: 14),
-                          ],
-                          if (_changing)
-                            _field(_code, '当前密码', secret: true, minLength: 8),
-                          _field(_password, '新密码（至少 8 位）',
-                              secret: true, minLength: 8),
-                          _field(_confirm, '再次输入新密码',
-                              secret: true, confirm: true),
-                          if (_error != null)
-                            Padding(
-                                padding: const EdgeInsets.only(bottom: 16),
-                                child: Text(_error!,
-                                    style: TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .error))),
-                          FilledButton(
-                              onPressed: _busy ? null : _submit,
-                              child: Text(_busy
-                                  ? '正在验证…'
-                                  : _changing
-                                      ? '确认修改'
-                                      : '验证并重置密码')),
-                        ]))
-              ])));
+                ApricotPanel(
+                    featured: true,
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 21, horizontal: 16),
+                    child: Column(children: [
+                      const ApricotCircleIcon(Icons.lock_outline_rounded,
+                          size: 56, iconSize: 24),
+                      const SizedBox(height: 10),
+                      Text(_changing ? '修改密码' : '找回密码',
+                          style: ApricotScaffold.h1Style),
+                      const SizedBox(height: 6),
+                      Text(
+                          _changing
+                              ? '修改成功后，所有设备需要重新登录。'
+                              : '核对注册手机号、用户昵称和生日后，即可设置新密码。',
+                          style: ApricotScaffold.smallStyle,
+                          textAlign: TextAlign.center)
+                    ])),
+                const SizedBox(height: 12),
+                if (!_changing) ...[
+                  _field(_phone, '注册手机号', hint: '请输入手机号'),
+                  _field(_username, '用户昵称', hint: '请输入注册时的昵称'),
+                  ApricotPanel(
+                      child: ApricotRow(
+                          title: '生日',
+                          trailingText: _birthday == null
+                              ? '选择生日'
+                              : '${_birthday!.year} 年 ${_birthday!.month} 月 ${_birthday!.day} 日',
+                          showDivider: false,
+                          onTap: _busy
+                              ? null
+                              : () async {
+                                  final date = await showBirthdayPicker(context,
+                                      initialDate: _birthday);
+                                  if (date != null && mounted) {
+                                    setState(() => _birthday = date);
+                                  }
+                                })),
+                  const SizedBox(height: 12),
+                ],
+                if (_changing)
+                  _field(_code, '当前密码',
+                      hint: '••••••••', secret: true, minLength: 8),
+                _field(_password, '新密码（至少 8 位）',
+                    hint: '••••••••', secret: true, minLength: 8),
+                _field(_confirm, '再次输入新密码',
+                    hint: '请再次输入密码', secret: true, confirm: true),
+                if (_error != null)
+                  Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(_error!,
+                          style: const TextStyle(color: ApricotScaffold.danger))),
+              ])),
+      bottomNavigationBar: ApricotFooter(
+          child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                  onPressed: _busy ? null : _submit,
+                  child: Text(_busy
+                      ? '正在验证…'
+                      : _changing
+                          ? '确认修改'
+                          : '验证并重置密码')))));
+
   Widget _field(TextEditingController controller, String label,
-          {bool secret = false, int minLength = 1, bool confirm = false}) =>
+          {String? hint,
+          bool secret = false,
+          int minLength = 1,
+          bool confirm = false}) =>
       Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: TextFormField(
-              controller: controller,
-              obscureText: secret,
-              enabled: !_busy,
-              decoration: InputDecoration(labelText: label),
-              validator: (value) => confirm && value != _password.text
-                  ? '两次密码不一致'
-                  : (value?.length ?? 0) < minLength
-                      ? '请填写有效信息'
-                      : null));
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ApricotFieldBox(
+              label: label,
+              child: TextFormField(
+                  controller: controller,
+                  obscureText: secret,
+                  enabled: !_busy,
+                  style:
+                      const TextStyle(fontSize: 15, color: ApricotScaffold.ink),
+                  decoration: InputDecoration(
+                      hintText: hint,
+                      filled: false,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none),
+                  validator: (value) => confirm && value != _password.text
+                      ? '两次密码不一致'
+                      : (value?.length ?? 0) < minLength
+                          ? '请填写有效信息'
+                          : null)));
 }

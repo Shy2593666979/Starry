@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
@@ -70,23 +71,38 @@ class _AppearancePageState extends State<AppearancePage> {
     final skins = _tab == 1 ? ChatSkin.originals : ChatSkin.all;
     return PopScope(
         canPop: !_saving && !_picking,
-        child: Scaffold(
-            backgroundColor: BingoPalette.pageTop,
+        child: ApricotScaffold(
             appBar:
                 AppBar(title: const Text('聊天外观'), centerTitle: true, actions: [
               TextButton(
                   onPressed:
                       _saving || _picking ? null : () => _save(reset: true),
                   child: Text(widget.roleId == null ? '恢复默认' : '跟随全局',
-                      style: const TextStyle(fontSize: 11)))
+                      style: ApricotScaffold.emStyle))
             ]),
             body: Column(children: [
               Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                  child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ApricotTabs(
+                          padding: EdgeInsets.zero,
+                          tabs: const [
+                            (value: 1, label: '背景'),
+                            (value: 2, label: '气泡'),
+                          ],
+                          selected: _tab,
+                          onSelected: (i) {
+                            if (!_saving && !_picking) {
+                              setState(() => _tab = i);
+                            }
+                          }))),
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                   child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(19),
                       child: SizedBox(
-                          height: 154,
+                          height: 150,
                           child: AppearanceScope(
                               value: _draft,
                               child: ChatWallpaper(
@@ -107,7 +123,8 @@ class _AppearancePageState extends State<AppearancePage> {
                                                         children: [
                                                           const AssistantAvatar(
                                                               role: '女朋友',
-                                                              size: 40),
+                                                              size: 36,
+                                                              cornerRadius: 18),
                                                           const SizedBox(
                                                               width: 8),
                                                           Flexible(
@@ -120,10 +137,10 @@ class _AppearancePageState extends State<AppearancePage> {
                                                                       vertical:
                                                                           9),
                                                                   child: const Text(
-                                                                      '今天的心情也很棒呢～',
+                                                                      '今天的心情怎么样？',
                                                                       style: TextStyle(
                                                                           fontSize:
-                                                                              12))))
+                                                                              13))))
                                                         ]),
                                                     const SizedBox(height: 12),
                                                     Align(
@@ -139,38 +156,11 @@ class _AppearancePageState extends State<AppearancePage> {
                                                                     vertical:
                                                                         9),
                                                             child: const Text(
-                                                                '这个气泡好可爱！✨',
+                                                                '这个颜色好温柔。',
                                                                 style: TextStyle(
                                                                     fontSize:
-                                                                        12))))
+                                                                        13))))
                                                   ])))))))))),
-              Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16)),
-                      child: Row(children: [
-                        for (final (i, label) in [(1, '背景'), (2, '气泡')])
-                          Expanded(
-                              child: TextButton(
-                                  onPressed: _saving || _picking
-                                      ? null
-                                      : () => setState(() => _tab = i),
-                                  style: TextButton.styleFrom(
-                                      backgroundColor: _tab == i
-                                          ? BingoPalette.primary
-                                          : Colors.transparent,
-                                      foregroundColor: _tab == i
-                                          ? Colors.white
-                                          : BingoPalette.muted,
-                                      minimumSize: const Size(0, 37)),
-                                  child: Text(label,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w700))))
-                      ]))),
-              const SizedBox(height: 10),
               Expanded(
                   child: IgnorePointer(
                       ignoring: _saving || _picking,
@@ -237,10 +227,9 @@ class _AppearancePageState extends State<AppearancePage> {
                                   ]))
                           ])))
             ]),
-            bottomNavigationBar: SafeArea(
-                top: false,
-                child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
+            bottomNavigationBar: ApricotFooter(
+                child: SizedBox(
+                    width: double.infinity,
                     child: FilledButton(
                         onPressed: _saving || _picking ? null : () => _save(),
                         child: Text(_saving
@@ -288,11 +277,11 @@ class _AppearancePageState extends State<AppearancePage> {
             onTap: () => setState(() => _draft = _draft.copyWith(
                 background: _tab == 1 ? skin.id : null,
                 bubble: _tab == 2 ? skin.id : null)),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(21),
             child: Container(
                 decoration: BoxDecoration(
                     color: Color.lerp(skin.user, Colors.white, .55),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(21),
                     border: Border.all(
                         color: selected
                             ? BingoPalette.primary

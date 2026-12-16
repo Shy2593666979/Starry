@@ -23,6 +23,7 @@ class ChatMessage {
     this.callDurationSeconds,
     this.location,
     this.deviceAction,
+    this.voiceClip,
   });
 
   final String id;
@@ -39,6 +40,7 @@ class ChatMessage {
   final int? callDurationSeconds;
   final ChatLocation? location;
   final Map<String, dynamic>? deviceAction;
+  final Map<String, dynamic>? voiceClip;
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
         id: json['id'] as String,
@@ -70,6 +72,7 @@ class ChatMessage {
 
   ChatMessage copyWith({
     String? id,
+    Map<String, dynamic>? voiceClip,
     String? content,
     DateTime? createdAt,
     String? imageId,
@@ -84,6 +87,7 @@ class ChatMessage {
   }) {
     return ChatMessage(
       id: id ?? this.id,
+      voiceClip: voiceClip ?? this.voiceClip,
       role: role,
       content: content ?? this.content,
       type: type ?? this.type,

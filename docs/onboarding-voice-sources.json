@@ -22,10 +22,11 @@
   },
   {
     "code": "teacher",
-    "voice_fingerprint": "5a5d875f317bf9ff24383d5ae76ca5ad184d3e91c4474904ba9f5c8beaa23bc0",
-    "text_sha256": "4dd0b3abba3cf6ff62ae36dacfb2b2e2587870882eac5637ec9d0ca7115725d5",
-    "wav_sha256": "ac655447de0e4d051512712e02b56cc0d2cb3e05d58c9e481b9ebb9297a28002",
-    "seconds": 8.8
+    "voice_fingerprint": "b41ae649fe0c4fd570cf0b0c48282d28d92aeb71d110539deccebe636dce6183",
+    "text_sha256": "7595f1210f5e807b0f091a142be5802215c6f20e63eadf2e956b2235c62a44f0",
+    "wav_sha256": "b2cf1f62fa22dc79c9d3518d41814edfd325e772c6fc0ee1cc19356260492ca8",
+    "seconds": 9.408,
+    "wav_source": "decoded from bundled teacher.m4a"
   },
   {
     "code": "bestie",

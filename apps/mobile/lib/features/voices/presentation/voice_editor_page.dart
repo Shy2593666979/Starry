@@ -1,12 +1,11 @@
-import 'package:bingo/core/design/bingo_page.dart';
-import 'package:bingo/core/theme/app_theme.dart';
 import 'dart:async';
-import 'package:bingo/core/design/companion_launch_ui.dart';
+
+import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:bingo/features/auth/presentation/role_edit_summary.dart';
 import 'package:bingo/features/auth/presentation/voice_record_page.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/features/voices/data/voice_gateway.dart';
 import 'package:bingo/features/voices/models/voice_option.dart';
-import 'package:bingo/features/voices/presentation/voice_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,6 +27,7 @@ class _VoiceEditorPageState extends State<VoiceEditorPage>
   bool _busy = false, _playing = false;
   String? _error, _stage;
   int _generation = 0;
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +48,7 @@ class _VoiceEditorPageState extends State<VoiceEditorPage>
 
   Future<void> _stop() =>
       _device.invokeMethod<void>('stopPreviewAudio').catchError((_) {});
+
   @override
   void dispose() {
     _generation++;
@@ -172,100 +173,133 @@ class _VoiceEditorPageState extends State<VoiceEditorPage>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
+  Widget build(BuildContext context) => ApricotScaffold(
         appBar: AppBar(
             title: Text(widget.voice == null ? '创建新音色' : '编辑音色'),
             centerTitle: true),
         body: Form(
             key: _form,
-            child: ListView(padding: const EdgeInsets.all(20), children: [
-              BingoSection(
-                  child: Row(children: [
-                VoiceCover(id: _asset?.id ?? 'new-voice', size: 64),
-                const SizedBox(width: 16),
-                const Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text('留住熟悉的声音',
-                          style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w500)),
-                      SizedBox(height: 6),
-                      Text('独立保存，多个搭子都能使用',
-                          style: TextStyle(
-                              fontSize: 12, color: BingoPalette.muted)),
-                    ])),
-              ])),
-              const SizedBox(height: 28),
-              Text('音色名称',
-                  style: CompanionLaunch.text(15, weight: FontWeight.w600)),
-              const SizedBox(height: 10),
-              TextFormField(
-                  key: const ValueKey('voice-name'),
-                  controller: _name,
-                  maxLength: 60,
-                  decoration: const InputDecoration(
-                      hintText: '给这个声音起个名字', counterText: ''),
-                  validator: (value) =>
-                      value?.trim().isNotEmpty == true ? null : '请填写音色名称'),
-              const SizedBox(height: 24),
-              Text('声音类型',
-                  style: CompanionLaunch.text(15, weight: FontWeight.w600)),
-              const SizedBox(height: 10),
-              Wrap(spacing: 10, children: [
-                for (final entry in [
-                  ('unknown', '不限'),
-                  ('male', '男声'),
-                  ('female', '女声')
-                ])
-                  ChoiceChip(
-                      label: Text(entry.$2),
-                      selected: _gender == entry.$1,
-                      onSelected: _busy
-                          ? null
-                          : (_) => setState(() => _gender = entry.$1))
-              ]),
-              const SizedBox(height: 24),
-              Text('音色描述',
-                  style: CompanionLaunch.text(15, weight: FontWeight.w600)),
-              const SizedBox(height: 10),
-              TextFormField(
-                  controller: _description,
-                  minLines: 2,
-                  maxLines: 3,
-                  maxLength: 200,
-                  decoration: const InputDecoration(
-                      hintText: '例如：温柔、自然、语速舒缓', counterText: '')),
-              const SizedBox(height: 26),
-              OutlinedButton.icon(
-                  onPressed: _busy ? null : _record,
-                  icon: const Icon(Icons.mic_none_rounded),
-                  label: Text(_asset?.hasAudio == true ? '重新录制声音' : '录制我的声音')),
-              const SizedBox(height: 8),
-              Text('按引导录制 15～60 秒。音色独立保存，可供多个搭子使用。',
-                  style: CompanionLaunch.text(12,
-                      color: CompanionLaunch.muted, height: 1.5)),
-              if (_busy)
-                const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 18),
-                    child: LinearProgressIndicator()),
-              if (_stage != null)
-                Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(_stage!)),
-              if (_error != null)
-                Text(_error!, style: const TextStyle(color: Colors.red)),
-              if (_asset?.hasAudio == true)
-                TextButton.icon(
-                    onPressed: _busy ? null : _preview,
-                    icon: Icon(_playing
-                        ? Icons.stop_rounded
-                        : Icons.play_arrow_rounded),
-                    label: Text(_playing ? '停止试听' : '试听音色')),
-            ])),
-        bottomNavigationBar: BingoActionBar(
-            child: FilledButton(
-                onPressed: _busy ? null : _save, child: const Text('保存音色'))),
+            child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                children: [
+                  ApricotPanel(
+                      featured: true,
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 21, horizontal: 14),
+                      child: Column(children: [
+                        Container(
+                            width: 112,
+                            height: 112,
+                            decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: const Color(0xFFFFFAF6),
+                                border: Border.all(
+                                    color: const Color(0xFFF6E6DA), width: 8)),
+                            child: const Center(
+                                child: Icon(Icons.mic_none_rounded,
+                                    size: 34, color: ApricotScaffold.accent))),
+                        const SizedBox(height: 12),
+                        const Text('我的声音', style: ApricotScaffold.h2Style),
+                        const SizedBox(height: 4),
+                        const Text('独立保存，多个搭子都能使用',
+                            style: ApricotScaffold.smallStyle),
+                      ])),
+                  const SizedBox(height: 12),
+                  ApricotFieldBox(
+                      label: '音色名称',
+                      child: TextFormField(
+                          key: const ValueKey('voice-name'),
+                          controller: _name,
+                          maxLength: 60,
+                          style: const TextStyle(
+                              fontSize: 15, color: ApricotScaffold.ink),
+                          decoration: const InputDecoration(
+                              hintText: '给这个声音起个名字',
+                              counterText: '',
+                              filled: false,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none),
+                          validator: (value) =>
+                              value?.trim().isNotEmpty == true
+                                  ? null
+                                  : '请填写音色名称')),
+                  const ApricotLabel('声音类型', top: 18, bottom: 10),
+                  Wrap(spacing: 9, runSpacing: 9, children: [
+                    for (final entry in [
+                      ('unknown', '不限'),
+                      ('male', '男声'),
+                      ('female', '女声')
+                    ])
+                      ApricotChip(
+                          label: entry.$2,
+                          selected: _gender == entry.$1,
+                          onTap: _busy
+                              ? null
+                              : () => setState(() => _gender = entry.$1)),
+                  ]),
+                  const SizedBox(height: 12),
+                  ApricotFieldBox(
+                      label: '音色描述',
+                      child: TextFormField(
+                          controller: _description,
+                          minLines: 2,
+                          maxLines: 3,
+                          maxLength: 200,
+                          style: const TextStyle(
+                              fontSize: 15, color: ApricotScaffold.ink),
+                          decoration: const InputDecoration(
+                              hintText: '例如：温柔、自然、语速舒缓',
+                              counterText: '',
+                              filled: false,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none))),
+                  const SizedBox(height: 12),
+                  if (_asset?.hasAudio == true) ...[
+                    VoiceSummary(
+                        label: _name.text.trim().isEmpty
+                            ? '当前录音'
+                            : _name.text.trim(),
+                        playing: _playing,
+                        preview: _busy ? null : _preview,
+                        select: null),
+                    const SizedBox(height: 12),
+                  ],
+                  ApricotPanel(
+                      child: ApricotRow(
+                          title: _asset?.hasAudio == true ? '重新录制声音' : '录制我的声音',
+                          leading:
+                              const ApricotCircleIcon(Icons.mic_none_rounded),
+                          showDivider: false,
+                          onTap: _busy ? null : _record)),
+                  const SizedBox(height: 10),
+                  const Text('请选择人声清晰、没有背景音乐的片段，按引导录制 15～60 秒。',
+                      style: ApricotScaffold.paragraphStyle),
+                  if (_busy)
+                    const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 14),
+                        child: LinearProgressIndicator()),
+                  if (_stage != null)
+                    Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(_stage!, style: ApricotScaffold.emStyle)),
+                  if (_error != null)
+                    Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(_error!,
+                            style:
+                                const TextStyle(color: ApricotScaffold.danger))),
+                ])),
+        bottomNavigationBar: ApricotFooter(
+            child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                    onPressed: _busy ? null : _save,
+                    child: const Text('保存音色')))),
       );
 }

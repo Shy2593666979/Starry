@@ -154,7 +154,7 @@ async def test_existing_role_table_is_upgraded_and_seeded_with_voices(tmp_path: 
         )
         assert voices["girlfriend"] == "longanqian_v3.1"
         assert voices["parent"].startswith("qwen-audio-3.1-realtime-plus-parent-")
-        assert voices["teacher"].startswith("qwen-audio-3.1-realtime-plus-teacher-")
+        assert voices["teacher"] == next(r.voice for r in BUILTIN_ROLES if r.code == "teacher")
         assert voices["child"].startswith("qwen-audio-3.1-realtime-plus-child-")
         assert voices["colleague"].startswith("qwen-audio-3.1-realtime-plus-colleague-")
     finally:

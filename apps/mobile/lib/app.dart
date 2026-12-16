@@ -1,3 +1,4 @@
+import 'package:bingo/features/chat/presentation/widgets/chat_map_cache.dart';
 import 'package:bingo/features/stickers/sticker_widgets.dart';
 import 'package:bingo/core/widgets/startup_reveal.dart';
 import 'dart:async';
@@ -92,6 +93,7 @@ class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _gateway.resumeConnections();
       unawaited(_controller.syncActiveConversation());
       unawaited(_controller.refreshEngagement());
     }
@@ -133,6 +135,7 @@ class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
   }
 
   Future<void> _logout() async {
+    ChatMapCache.clear();
     await _controller.stopSpeech();
     try {
       await CompanionReminders().cancelAll();
@@ -195,8 +198,18 @@ class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Bingo',
-      builder: (context, child) => StickerScope(
-          gateway: _gateway, child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+          systemStatusBarContrastEnforced: false,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+        child: StickerScope(
+            gateway: _gateway, child: child ?? const SizedBox.shrink()),
+      ),
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

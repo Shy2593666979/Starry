@@ -156,13 +156,27 @@ async def list_messages(
         if action_ids
         else []
     )
+    from bingo.db.models.conversations import ReplyClip
+
+    clips = {}
+    if messages:
+        rows = await session.exec(
+            select(
+                ReplyClip.message_id, ReplyClip.id, ReplyClip.segment, ReplyClip.duration_ms
+            ).where(
+                ReplyClip.owner_id == user.id, ReplyClip.message_id.in_([m.id for m in messages])
+            )
+        )
+        for mid, cid, idx, ms in rows:
+            clips.setdefault(mid, []).append({"id": cid, "segment": idx, "duration_ms": ms})
     by_id = {action.id: action for action in actions}
     return [
         MessageResponse.model_validate(message, from_attributes=True).model_copy(
             update={
+                "voice_clips": clips.get(message.id, []),
                 "device_action": (
                     device_action_response(by_id[message.id]) if message.id in by_id else None
-                )
+                ),
             }
         )
         for message in messages

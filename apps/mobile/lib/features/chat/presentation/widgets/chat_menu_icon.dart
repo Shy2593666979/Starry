@@ -4,30 +4,37 @@ import 'package:flutter/material.dart';
 enum ChatMenuSymbol { photo, camera, call, point, focus, promise, sleep, diary }
 
 class ChatMenuIcon extends StatelessWidget {
-  const ChatMenuIcon({super.key, required this.symbol, this.size = 22});
+  const ChatMenuIcon({
+    super.key,
+    required this.symbol,
+    this.size = 22,
+    this.color = BingoPalette.chatMenuInk,
+  });
 
   final ChatMenuSymbol symbol;
   final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size.square(size),
-      painter: _ChatMenuIconPainter(symbol),
+      painter: _ChatMenuIconPainter(symbol, color),
     );
   }
 }
 
 class _ChatMenuIconPainter extends CustomPainter {
-  const _ChatMenuIconPainter(this.symbol);
+  const _ChatMenuIconPainter(this.symbol, this.color);
 
   final ChatMenuSymbol symbol;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24, size.height / 24);
     final stroke = Paint()
-      ..color = BingoPalette.chatMenuInk
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.7
       ..strokeCap = StrokeCap.round
@@ -129,5 +136,5 @@ class _ChatMenuIconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ChatMenuIconPainter oldDelegate) =>
-      symbol != oldDelegate.symbol;
+      symbol != oldDelegate.symbol || color != oldDelegate.color;
 }

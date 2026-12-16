@@ -1,7 +1,7 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -179,81 +179,125 @@ class _VoiceRecordPageState extends State<VoiceRecordPage>
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-      data: buildMintTheme(context),
-      child: PopScope(
+  Widget build(BuildContext context) {
+    final seconds = (_byteCount / 32000).floor();
+    final timeStr =
+        '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+    return PopScope(
         canPop: !_busy,
-        child: Scaffold(
+        child: ApricotScaffold(
           appBar: AppBar(title: const Text('录制你的声音'), centerTitle: true),
-          body: Material(
-            color: BingoPalette.mintBackground,
-            child: SafeArea(
-                child: ListView(padding: const EdgeInsets.all(24), children: [
-              const Text('让声音，也熟悉起来',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
-              const SizedBox(height: 10),
-              const Text('找一个安静的地方，用平时说话的语气朗读下面的文字，约需 20～30 秒。',
-                  style: TextStyle(color: BingoPalette.muted, height: 1.6)),
-              const SizedBox(height: 24),
-              Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                      color: BingoPalette.softSurface,
-                      borderRadius: BorderRadius.circular(16)),
-                  child: const Text(voiceReadingText,
-                      style: TextStyle(
-                          fontSize: 16, height: 1.9, color: BingoPalette.ink))),
-              const SizedBox(height: 26),
-              Center(
-                  child: Text(
-                      '${(_byteCount / 32000).floor().toString().padLeft(2, '0')} 秒',
-                      style: const TextStyle(
-                          fontSize: 32,
-                          color: BingoPalette.mintPrimary,
-                          fontWeight: FontWeight.w700))),
-              const SizedBox(height: 6),
-              Center(
-                  child: Text(_recording ? '正在录音，读完后点击结束' : '至少录制 15 秒，最长 60 秒',
-                      style: const TextStyle(color: BingoPalette.muted))),
-              const SizedBox(height: 22),
-              FilledButton.icon(
-                  onPressed: _busy ? null : (_recording ? _stop : _start),
-                  icon:
-                      Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded),
-                  label: Text(_recording
-                      ? '结束录音'
-                      : (_recorded == null ? '开始录音' : '重新录制'))),
-              if (_recorded != null) ...[
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                    onPressed: _play,
-                    icon: Icon(_playing
-                        ? Icons.stop_rounded
-                        : Icons.play_arrow_rounded),
-                    label: Text(_playing ? '停止回听' : '回听录音')),
-                const SizedBox(height: 12),
-                CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: _consent,
-                    onChanged: (value) =>
-                        setState(() => _consent = value ?? false),
-                    title: const Text('这是我的声音，或我已获得声音本人的授权',
-                        style: TextStyle(fontSize: 13))),
-                FilledButton(
-                    onPressed: !_consent || _busy
-                        ? null
-                        : () async {
-                            await _device
-                                .invokeMethod<void>('stopPreviewAudio');
-                            if (context.mounted) {
-                              Navigator.of(context).pop(_recorded);
-                            }
-                          },
-                    child: const Text('使用这段录音复刻')),
-              ],
-            ])),
-          ),
-        ),
-      ));
+          body: SafeArea(
+              top: false,
+              bottom: false,
+              child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                  children: [
+                    ApricotPanel(
+                        featured: true,
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 21, horizontal: 16),
+                        child: Column(children: [
+                          const Text('我的声音', style: ApricotScaffold.h2Style),
+                          const SizedBox(height: 12),
+                          const ApricotWaveform(barCount: 30, height: 32),
+                          const SizedBox(height: 18),
+                          SizedBox.square(
+                              dimension: 158,
+                              child: Stack(alignment: Alignment.center, children: [
+                                Positioned.fill(
+                                    child: CircularProgressIndicator(
+                                        value: (_byteCount / (32000 * 60))
+                                            .clamp(0.0, 1.0),
+                                        strokeWidth: 7,
+                                        backgroundColor:
+                                            const Color(0xFFF6E6DA),
+                                        color: ApricotScaffold.accent)),
+                                Text(
+                                    '${seconds.toString().padLeft(2, '0')} 秒',
+                                    style: const TextStyle(
+                                        fontSize: 30,
+                                        color: Color(0xFF412B21),
+                                        fontWeight: FontWeight.w500))
+                              ])),
+                          const SizedBox(height: 10),
+                          Text(
+                              _recording
+                                  ? '录制中，读完后点击结束'
+                                  : '至少录制 15 秒，最长 60 秒',
+                              style: ApricotScaffold.smallStyle),
+                        ])),
+                    const SizedBox(height: 12),
+                    ApricotPanel(
+                        padding: const EdgeInsets.all(18),
+                        child: const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(voiceReadingText,
+                                  style: TextStyle(
+                                      fontSize: 15,
+                                      height: 1.85,
+                                      color: ApricotScaffold.ink)),
+                              SizedBox(height: 8),
+                              Text('朗读文本', style: ApricotScaffold.smallStyle),
+                            ])),
+                    if (_recorded != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                              color: ApricotScaffold.playerBg,
+                              borderRadius: BorderRadius.circular(18)),
+                          child: Row(children: [
+                            ApricotPlayBadge(
+                                playing: _playing, onTap: _play),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                                child: ApricotWaveform(barCount: 28)),
+                            const SizedBox(width: 10),
+                            Text(timeStr, style: ApricotScaffold.smallStyle),
+                          ])),
+                      const SizedBox(height: 10),
+                      CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: _consent,
+                          activeColor: ApricotScaffold.accent,
+                          onChanged: (value) =>
+                              setState(() => _consent = value ?? false),
+                          title: const Text('这是我的声音，或我已获得声音本人的授权',
+                              style: ApricotScaffold.smallStyle)),
+                    ],
+                  ])),
+          bottomNavigationBar: ApricotFooter(
+              child: _recorded != null
+                  ? Row(children: [
+                      Expanded(
+                          flex: 55,
+                          child: ApricotAltButton(
+                              label: '重新录制',
+                              onPressed: _busy ? null : _start)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          flex: 100,
+                          child: FilledButton(
+                              onPressed: !_consent || _busy
+                                  ? null
+                                  : () async {
+                                      await _device.invokeMethod<void>(
+                                          'stopPreviewAudio');
+                                      if (context.mounted) {
+                                        Navigator.of(context).pop(_recorded);
+                                      }
+                                    },
+                              child: const Text('使用这段录音复刻'))),
+                    ])
+                  : SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                          onPressed:
+                              _busy ? null : (_recording ? _stop : _start),
+                          child: Text(_recording ? '结束录音' : '开始录音')))),
+        ));
+  }
 }

@@ -1,4 +1,4 @@
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -97,7 +97,7 @@ class _AvatarCropPageState extends State<AvatarCropPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ApricotScaffold(
         appBar: AppBar(title: const Text('裁剪头像')),
         body: SafeArea(
             child: Padding(
@@ -121,10 +121,10 @@ class _AvatarCropPageState extends State<AvatarCropPage> {
               final display = _displaySize(diameter);
               return Container(
                 foregroundDecoration: BoxDecoration(
-                    borderRadius: AvatarFrame.radius(diameter),
-                    border: Border.all(color: BingoPalette.cyan, width: 3)),
+                    borderRadius: BorderRadius.circular(diameter / 2),
+                    border: Border.all(color: Colors.white, width: 2)),
                 child: ClipRSuperellipse(
-                    borderRadius: AvatarFrame.radius(diameter),
+                    borderRadius: BorderRadius.circular(diameter / 2),
                     child: SizedBox.square(
                       dimension: diameter,
                       child: InteractiveViewer(

@@ -11,7 +11,7 @@ from bingo.agent.handoffs import (
     ensure_human_mention,
     normalize_agent_addresses,
 )
-from bingo.agent.model_client import ModelMessage, ModelTextDelta
+from bingo.agent.model_client import ModelMessage, ModelTextDelta, ModelToolCalls
 from bingo.agent.social_runtime import ReplyHeader, ReplyIntent
 from bingo.db.models import Role, User
 from bingo.db.models.groups import (
@@ -21,7 +21,10 @@ from bingo.db.models.groups import (
     GroupRun,
 )
 from bingo.services.exceptions import ServiceError
+from bingo.services.voices import effective_role
+from bingo.tools.base import ToolContext
 from bingo.utils.assistant_text import clean_assistant_text
+from bingo.utils.reply_images import PLACE_REPLY_GUIDANCE, ReplyImageReferences
 from bingo.utils.stickers.content import preview_content
 
 from .shared import (
@@ -32,6 +35,49 @@ from .shared import (
 
 
 class GroupSpeaker:
+    async def route_stream(self, messages, owner, group_id=None):
+        registry = self.service.route_tools
+        definitions = [
+            d
+            for d in registry.definitions()
+            if d["function"]["name"] in {"route_planning", "nearby_search"}
+        ]
+        refs = ReplyImageReferences()
+        async for delta in self.service.model.stream(messages, tools=definitions):
+            if isinstance(delta, ModelToolCalls) and delta.calls:
+                follow = [*messages, ModelMessage(role="assistant", tool_calls=delta.calls)]
+                async with self.service.database.session_factory() as session:
+                    user = await session.get(User, owner)
+                    if not user:
+                        return
+                    for i, call in enumerate(delta.calls):
+                        result = "本轮仅支持一次地图查询"
+                        if i == 0 and call.name in {"route_planning", "nearby_search"}:
+                            reply = await registry.execute(
+                                call.name,
+                                call.arguments,
+                                ToolContext(session, user, "Asia/Shanghai", group_id=group_id),
+                            )
+                            result = (
+                                refs.register_places(reply.content)
+                                if call.name == "nearby_search"
+                                else refs.register_route(reply.content)
+                            )
+                        follow.append(
+                            ModelMessage(role="tool", content=result, tool_call_id=call.call_id)
+                        )
+                    await session.commit()
+                if refs.has_places:
+                    follow.insert(1, ModelMessage(role="system", content=PLACE_REPLY_GUIDANCE))
+                async for event in self.service.model.stream(follow):
+                    if isinstance(event, ModelTextDelta) and (text := refs.feed(event.content)):
+                        yield ModelTextDelta(text)
+                break
+            if isinstance(delta, ModelTextDelta) and (text := refs.feed(delta.content)):
+                yield ModelTextDelta(text)
+        if tail := refs.feed("", final=True):
+            yield ModelTextDelta(tail)
+
     def __init__(self, service):
         self.service = service
 
@@ -114,6 +160,15 @@ class GroupSpeaker:
         async with self.service.database.session_factory() as session:
             run = await session.get(GroupRun, run_id)
             group_id = run.group_id
+            wants_audio = self.service.reply_tts and json.loads(run.request_json).get("voice_reply")
+            use_routes = self.service.route_tools and run.emitted_ai_messages == 0
+            if wants_audio or use_routes:
+                owner = (await session.get(ChatGroup, group_id)).owner_id
+            if wants_audio:
+                role = await session.get(Role, role_id)
+                if not role or role.deleted or role.owner_id not in {None, owner}:
+                    return False
+                voice = (await effective_role(session, owner, role)).voice
         context = await self.service.context.context(group_id, role_id)
         if context is None:
             return False
@@ -173,7 +228,11 @@ class GroupSpeaker:
             await session.commit()
         message_id = None
         content = ""
-        stream = self.service.model.stream(messages).__aiter__()
+        stream = (
+            self.route_stream(messages, owner, group_id)
+            if use_routes
+            else self.service.model.stream(messages)
+        ).__aiter__()
         next_chunk = None
         header = ReplyHeader() if direct else None
         metadata_applied = False
@@ -185,7 +244,7 @@ class GroupSpeaker:
                         next_chunk = asyncio.create_task(anext(stream))
                     ready, _ = await asyncio.wait({next_chunk}, timeout=0.25)
                     if not ready:
-                        if content != saved:
+                        if not wants_audio and content != saved:
                             await self.text(run_id, message_id, content)
                             saved = content
                         else:
@@ -232,7 +291,7 @@ class GroupSpeaker:
                                     )
                             metadata_applied = True
                         content = (content + chunk)[:2000]
-                        if not content:
+                        if not content or wants_audio:
                             continue
                         if message_id is None:
                             message_id = await self.open_response(
@@ -246,8 +305,14 @@ class GroupSpeaker:
                 content = clean_assistant_text(content).strip()
                 if not content:
                     raise ValueError("Empty model response")
-                await self.text(run_id, message_id, content, done=True)
-                return True
+            clip = None
+            if wants_audio:
+                clip = await self.service.reply_tts.render(owner, content, voice)
+                message_id = await self.open_response(run_id, group_id, role_id, name, intent, "")
+                if not message_id:
+                    return False
+            await self.text(run_id, message_id, content, done=True, clip=clip)
+            return True
         except (StaleRun, asyncio.CancelledError):
             raise
         except Exception:
@@ -265,7 +330,7 @@ class GroupSpeaker:
                 with suppress(Exception):
                     await stream.aclose()
 
-    async def text(self, run_id, message_id, content, done=False):
+    async def text(self, run_id, message_id, content, done=False, clip=None):
         async with self.service.database.session_factory() as session:
             run = await session.get(GroupRun, run_id)
             if run is None:
@@ -336,6 +401,12 @@ class GroupSpeaker:
                     message.mentions_json = json.dumps(
                         [t["id"] for t in merged.values() if t["type"] == "role"]
                     )
+            if clip:
+                clip.group_message_id = message.id
+                session.add(clip)
+                message.attachment_json = json.dumps({"type": "voice", **clip.descriptor()})
+            elif done and json.loads(run.request_json).get("voice_reply"):
+                message.attachment_json = json.dumps({"type": "voice_fallback"})
             message.content = content
             message.status = "completed" if done else "streaming"
             await event(

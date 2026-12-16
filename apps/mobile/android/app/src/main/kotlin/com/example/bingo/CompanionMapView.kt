@@ -73,10 +73,6 @@ class CompanionMapFactory(private val activity: Activity, private val messenger:
                                 .getBoolean("agreed", false)) session(activity).warm()
                         result.success(null)
                     }
-                    "pickerOverlay" -> {
-                        (activity as? MainActivity)?.setLocationMapChrome(call.argument<Boolean>("enabled") == true)
-                        result.success(null)
-                    }
                     "privacyPolicy" -> {
                         runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW,
                             Uri.parse("https://lbs.amap.com/pages/privacy/"))) }

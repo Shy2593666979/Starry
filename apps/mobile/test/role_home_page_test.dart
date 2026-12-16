@@ -203,7 +203,7 @@ void main() {
     await tester.tap(find.text('倾听搭子'));
     await tester.pumpAndSettle();
     expect(find.byType(RoleDetailPage), findsOneWidget);
-    await tester.tap(find.byTooltip('编辑搭子'));
+    await tester.tap(find.text('编辑搭子'));
     await tester.pumpAndSettle();
     expect(tester.widget<RoleEditorPage>(find.byType(RoleEditorPage)).role?.id,
         'custom');

@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/theme/home_palette.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
@@ -113,19 +114,16 @@ class _AuthPageState extends State<AuthPage> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isLogin = _mode == _AuthMode.login;
-    final screenH = MediaQuery.sizeOf(context).height;
-    final heroHeight = (screenH * 0.34).clamp(210.0, 296.0);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: HomePalette.canvas,
+        statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
-        systemNavigationBarColor: HomePalette.canvas,
+        systemNavigationBarColor: ApricotScaffold.canvas,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
-      child: Scaffold(
-        backgroundColor: HomePalette.canvas,
+      child: ApricotScaffold(
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.only(bottom: 24),
@@ -135,27 +133,35 @@ class _AuthPageState extends State<AuthPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Concept 2: Warm Peach Cloud Welcome Hero with real 3D 甜甜 & 暖暖
-                    _CompanionWelcomeHero(height: heroHeight),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
+                        padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
+                        child: ApricotPanel(
+                            featured: true,
+                            padding: const EdgeInsets.symmetric(vertical: 21),
+                            child: Column(children: [
+                              ClipOval(
+                                  child: Image.asset(
+                                      'assets/images/bingo_logo.webp',
+                                      width: 72,
+                                      height: 72)),
+                              const SizedBox(height: 9),
+                              Text(isLogin ? '欢迎回来' : '创建 Bingo 账号',
+                                  style: const TextStyle(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 4),
+                              const Text('账号与安全',
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      color: ApricotScaffold.muted))
+                            ]))),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                       child: Form(
                         key: _formKey,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              isLogin ? '欢迎回来' : '创建 Bingo 账号',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                height: 1.25,
-                                fontWeight: FontWeight.w800,
-                                color: HomePalette.ink,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
                             _modeSelector(),
                             const SizedBox(height: 22),
                             TextFormField(
@@ -394,9 +400,8 @@ class _AuthPageState extends State<AuthPage> {
                         fontSize: 15,
                         fontWeight:
                             _mode == mode ? FontWeight.w700 : FontWeight.w500,
-                        color: _mode == mode
-                            ? HomePalette.ink
-                            : HomePalette.muted,
+                        color:
+                            _mode == mode ? HomePalette.ink : HomePalette.muted,
                       ),
                     ),
                   ),
@@ -461,196 +466,4 @@ class _AuthPageState extends State<AuthPage> {
           ),
         ),
       );
-}
-
-/// Concept 2 upper welcome banner: sunlit organic peach cloud + real 3D 甜甜 & 暖暖
-/// + scalloped cream bottom wave + coral "Bingo" speech-bubble brand badge.
-class _CompanionWelcomeHero extends StatelessWidget {
-  const _CompanionWelcomeHero({required this.height});
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final w = constraints.maxWidth;
-          final h = constraints.maxHeight;
-          final standeeH = (h * 0.82).clamp(160.0, 246.0);
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // Organic multi-puff sunlit peach cloud
-              Positioned.fill(
-                child: CustomPaint(painter: _WelcomeCloudPainter()),
-              ),
-              // Real 3D 暖暖 (right)
-              Positioned(
-                right: w * 0.01,
-                bottom: h * 0.06,
-                height: standeeH * 1.02,
-                width: w * 0.56,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/avatars_square/boyfriend.webp',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomCenter,
-                    cacheWidth: 520,
-                  ),
-                ),
-              ),
-              // Real 3D 甜甜 + little orange cat (left-front, lifted so kitten face shows cleanly!)
-              Positioned(
-                left: 0,
-                bottom: h * 0.06,
-                height: standeeH,
-                width: w * 0.58,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/avatars_square/girlfriend.webp',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomCenter,
-                    cacheWidth: 520,
-                  ),
-                ),
-              ),
-              // Scalloped warm cream wave covering bottom edge smoothly
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: -1,
-                height: h * 0.18,
-                child: const IgnorePointer(
-                  child: CustomPaint(painter: _BottomCreamWavePainter()),
-                ),
-              ),
-              // Top-left coral speech-bubble "Bingo" badge + 3 sparks
-              Positioned(
-                left: 20,
-                top: 12,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CustomPaint(
-                      painter: _SpeechBadgePainter(),
-                      child: const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 7, 16, 12),
-                        child: Text(
-                          'Bingo',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            height: 1.1,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.4,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Transform.translate(
-                      offset: const Offset(0, -4),
-                      child: const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CustomPaint(painter: _AuthSparksPainter()),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _WelcomeCloudPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final cloud = Path()
-      ..addOval(Rect.fromLTWH(-w * 0.08, h * 0.24, w * 0.56, h * 0.72))
-      ..addOval(Rect.fromLTWH(w * 0.18, h * 0.09, w * 0.64, h * 0.84))
-      ..addOval(Rect.fromLTWH(w * 0.52, h * 0.19, w * 0.56, h * 0.76))
-      ..addRect(Rect.fromLTWH(0, h * 0.52, w, h * 0.48));
-    canvas.drawPath(
-      cloud,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFFEE7D7), Color(0xFFFAD2B7), Color(0xFFF5C1A0)],
-          stops: [0.0, 0.55, 1.0],
-        ).createShader(Offset.zero & size),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _WelcomeCloudPainter oldDelegate) => false;
-}
-
-class _BottomCreamWavePainter extends CustomPainter {
-  const _BottomCreamWavePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final path = Path()
-      ..moveTo(0, h * 0.46)
-      ..quadraticBezierTo(w * 0.25, h * 0.02, w * 0.50, h * 0.42)
-      ..quadraticBezierTo(w * 0.76, h * 0.00, w, h * 0.44)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(path, Paint()..color = HomePalette.canvas);
-  }
-
-  @override
-  bool shouldRepaint(covariant _BottomCreamWavePainter oldDelegate) => false;
-}
-
-class _SpeechBadgePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bodyH = size.height - 6;
-    final rrect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, size.width, bodyH),
-      Radius.circular(bodyH / 2),
-    );
-    final paint = Paint()..color = HomePalette.accent;
-    canvas.drawRRect(rrect, paint);
-    final tail = Path()
-      ..moveTo(size.width - 24, bodyH - 2)
-      ..lineTo(size.width - 11, size.height)
-      ..lineTo(size.width - 12, bodyH - 7)
-      ..close();
-    canvas.drawPath(tail, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SpeechBadgePainter oldDelegate) => false;
-}
-
-class _AuthSparksPainter extends CustomPainter {
-  const _AuthSparksPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = HomePalette.accent
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(const Offset(2, 9), const Offset(5.5, 1.5), paint);
-    canvas.drawLine(const Offset(7.5, 12.5), const Offset(16, 6.5), paint);
-    canvas.drawLine(const Offset(9.5, 18), const Offset(18, 17), paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _AuthSparksPainter oldDelegate) => false;
 }

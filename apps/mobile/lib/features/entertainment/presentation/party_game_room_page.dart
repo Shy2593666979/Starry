@@ -1,8 +1,8 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:bingo/core/appearance/chat_appearance.dart';
 import 'package:bingo/core/design/chat_scene.dart';
-import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/features/chat/data/message_presentation_store.dart';
@@ -72,8 +72,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
   SpeechGateway get _speechGateway => widget.gateway is SpeechGateway
       ? widget.gateway as SpeechGateway
       : const _NoopSpeechGateway();
-  String? get myIdentity =>
-      (s['private'] as Map?)?['identity'] as String?;
+  String? get myIdentity => (s['private'] as Map?)?['identity'] as String?;
   List<GameCompanion> get people => (s['people'] as List)
       .map((v) => Map<String, dynamic>.from(v as Map))
       .where((p) => p['id'] != 'self')
@@ -146,7 +145,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
     } else {
       _maybeOpenActionModal();
     }
-    timer = Timer.periodic(const Duration(milliseconds: 1000), (_) => refresh());
+    timer =
+        Timer.periodic(const Duration(milliseconds: 1000), (_) => refresh());
   }
 
   Future<void> _dismissIdentityIntro() async {
@@ -168,7 +168,11 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
       (s['phase'] == 'vote' || s['phase'] == 'night');
 
   void _maybeOpenActionModal() {
-    if (!mounted || !_hasModalAction || _replies.busy || _showIdentityIntro || _sheetOpen) {
+    if (!mounted ||
+        !_hasModalAction ||
+        _replies.busy ||
+        _showIdentityIntro ||
+        _sheetOpen) {
       return;
     }
     final stageKey =
@@ -176,7 +180,11 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
     if (_promptedModalStage == stageKey) return;
     _promptedModalStage = stageKey;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _hasModalAction && !_replies.busy && !_showIdentityIntro && !_sheetOpen) {
+      if (mounted &&
+          _hasModalAction &&
+          !_replies.busy &&
+          !_showIdentityIntro &&
+          !_sheetOpen) {
         unawaited(_openActionModal());
       }
     });
@@ -195,8 +203,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients) {
         scroll.animateTo(scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut);
+            duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
       }
     });
   }
@@ -215,8 +222,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
     final follow = !scroll.hasClients ||
         scroll.position.maxScrollExtent - scroll.offset < 120;
     final incoming = (next['messages'] as List? ?? const []);
-    _optimistic.removeWhere((pending) => incoming
-        .any((m) => (m as Map)['client_message_id'] == pending['client_message_id']));
+    _optimistic.removeWhere((pending) => incoming.any((m) =>
+        (m as Map)['client_message_id'] == pending['client_message_id']));
     setState(() {
       final prevPhase = s['phase'] as String?;
       if (prevPhase != null && prevPhase != 'finished') {
@@ -316,8 +323,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
       if (mounted) {
         setState(() => _optimistic.remove(optimistic));
         showCenterToast(
-            context,
-            error is ApiException ? error.toString() : '语音发送未确认，请重试');
+            context, error is ApiException ? error.toString() : '语音发送未确认，请重试');
       }
       await refresh();
     } finally {
@@ -537,8 +543,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
         width: double.infinity,
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-            color: bg, borderRadius: BorderRadius.circular(14)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, size: 18, color: accent),
           const SizedBox(width: 10),
@@ -594,8 +600,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
       return Container(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           decoration: BoxDecoration(
-              color: surface,
-              border: Border(top: BorderSide(color: line))),
+              color: surface, border: Border(top: BorderSide(color: line))),
           child: SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -618,8 +623,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
     return Container(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         decoration: BoxDecoration(
-            color: surface,
-            border: Border(top: BorderSide(color: line))),
+            color: surface, border: Border(top: BorderSide(color: line))),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (paused)
             SizedBox(
@@ -737,7 +741,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
               night ? const Color(0xFF232A42) : const Color(0xFFFAF7FA);
           final ink = night ? const Color(0xFFF2F0F7) : gameInk;
           final muted = night ? const Color(0xFF9EA5C0) : gameMuted;
-          final line = night ? const Color(0xFF313958) : const Color(0xFFEEE8EE);
+          final line =
+              night ? const Color(0xFF313958) : const Color(0xFFEEE8EE);
           final accent = isVote
               ? gameRose
               : isWitch
@@ -769,7 +774,10 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
               .where((e) => e.key.startsWith('poison:'))
               .toList();
           final targets = snapshotChoices.entries
-              .where((e) => e.key != 'skip' && !e.key.startsWith('poison:') && e.key != 'save')
+              .where((e) =>
+                  e.key != 'skip' &&
+                  !e.key.startsWith('poison:') &&
+                  e.key != 'save')
               .toList();
           return Container(
             constraints: BoxConstraints(
@@ -834,7 +842,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                         ),
                         onPressed: () => Navigator.pop(sheetCtx),
-                        child: const Text('看发言', style: TextStyle(fontSize: 12)),
+                        child:
+                            const Text('看发言', style: TextStyle(fontSize: 12)),
                       ),
                     ]),
                     const SizedBox(height: 18),
@@ -845,8 +854,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 11),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFD94A5A)
-                                .withValues(alpha: .16),
+                            color:
+                                const Color(0xFFD94A5A).withValues(alpha: .16),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                                 color: const Color(0xFFD94A5A)
@@ -902,11 +911,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                           _modalTargetGrid(
                             entries: [
                               for (final e in poisons)
-                                MapEntry(
-                                    e.key,
-                                    e.value
-                                        .toString()
-                                        .replaceFirst('毒杀', ''))
+                                MapEntry(e.key,
+                                    e.value.toString().replaceFirst('毒杀', ''))
                             ],
                             picked: picked,
                             accent: const Color(0xFFE05A74),
@@ -918,10 +924,10 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                           ),
                           const SizedBox(height: 12),
                           FilledButton(
-                            onPressed: picked != null &&
-                                    picked!.startsWith('poison:')
-                                ? () => Navigator.pop(sheetCtx, picked)
-                                : null,
+                            onPressed:
+                                picked != null && picked!.startsWith('poison:')
+                                    ? () => Navigator.pop(sheetCtx, picked)
+                                    : null,
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFFE05A74),
                               foregroundColor: Colors.white,
@@ -1226,8 +1232,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
             borderRadius: BorderRadius.circular(20),
             onTap: onTap,
             child: Container(
-                padding: EdgeInsets.fromLTRB(
-                    person != null ? 5 : 12, 5, 12, 5),
+                padding: EdgeInsets.fromLTRB(person != null ? 5 : 12, 5, 12, 5),
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: accent.withValues(alpha: .48))),
@@ -1264,13 +1269,12 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
   }) {
     final disabled = busy || paused || retry != null;
     return ConstrainedBox(
-        constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * .26),
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .26),
         child: SingleChildScrollView(
             child: Wrap(spacing: 8, runSpacing: 7, children: [
           for (final option in choices.entries)
-            if (option.key != 'skip' &&
-                people.any((p) => p.id == option.key))
+            if (option.key != 'skip' && people.any((p) => p.id == option.key))
               _playerChoicePill(
                   playerId: option.key,
                   label: option.value.toString(),
@@ -1298,8 +1302,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                   onPressed: disabled ? null : () => act('choice', option.key)),
           if (truth && s['actor'] == 'self' && s['phase'] == 'answer')
             ActionChip(
-                avatar:
-                    const Icon(Icons.refresh_rounded, size: 16, color: gameRose),
+                avatar: const Icon(Icons.refresh_rounded,
+                    size: 16, color: gameRose),
                 backgroundColor: const Color(0xFFFFF2F7),
                 side: BorderSide(color: gameRose.withValues(alpha: .4)),
                 label: const Text('换一题',
@@ -1385,8 +1389,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                     color: accent, borderRadius: BorderRadius.circular(10)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1405,8 +1408,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                 ])),
             const SizedBox(width: 8),
             Expanded(
-                child: Text(
-                    actor == 'self' ? '轮到你来回应' : '轮到 $responder 回应',
+                child: Text(actor == 'self' ? '轮到你来回应' : '轮到 $responder 回应',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1515,8 +1517,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
         : phase;
     final paused = s['paused'] == true;
     final night = nightMode;
-    final bg = night ? const Color(0xFF141826) : BingoPalette.chatCanvas;
-    final barBg = night ? const Color(0xFF1A1F31) : BingoPalette.chatCanvas;
+    final bg = night ? const Color(0xFF141826) : Colors.transparent;
+    final barBg = night ? const Color(0xFF1A1F31) : ApricotScaffold.canvas;
     final ink = night ? const Color(0xFFF2F0F7) : gameInk;
     final muted = night ? const Color(0xFF9EA5C0) : gameMuted;
     final accent = night ? const Color(0xFFA78BFA) : gameRose;
@@ -1566,8 +1568,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
         actorId == 'self' &&
         const {'speech', 'answer', 'last_words'}.contains(phase);
     final visibleMessages = [..._replies.messages, ..._optimistic];
-    return Scaffold(
-        backgroundColor: bg,
+    return ApricotScaffold(
         appBar: AppBar(
             leading: Transform.translate(
                 offset: const Offset(0, 12),
@@ -1580,11 +1581,11 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
             foregroundColor: ink,
             systemOverlayStyle: night
                 ? const SystemUiOverlayStyle(
-                    statusBarColor: Color(0xFF1A1F31),
+                    statusBarColor: Colors.transparent,
                     statusBarIconBrightness: Brightness.light,
                     statusBarBrightness: Brightness.dark)
                 : const SystemUiOverlayStyle(
-                    statusBarColor: BingoPalette.chatCanvas,
+                    statusBarColor: Colors.transparent,
                     statusBarIconBrightness: Brightness.dark,
                     statusBarBrightness: Brightness.light),
             centerTitle: true,
@@ -1663,303 +1664,314 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
             ]),
         body: Stack(children: [
           AnimatedContainer(
-            duration: const Duration(milliseconds: 280),
-            color: bg,
-            child: Column(children: [
-              Container(
-                  width: double.infinity,
-                  color: barBg,
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                  child: Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 6),
-                            decoration: BoxDecoration(
-                                color: pillBg,
-                                borderRadius: BorderRadius.circular(25)),
-                            child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(phaseIcon, size: 15, color: pillFg),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                      child: Text(
-                                          truth && s['rounds'] is int
-                                              ? '第 ${s['round']}/${s['rounds']} 轮 · ${paused ? '已暂停' : phases[displayPhase] ?? displayPhase}'
-                                              : '第 ${s['round']} ${truth ? '轮' : displayPhase == 'night' ? '夜' : '天'} · ${paused ? '已暂停' : phases[displayPhase] ?? displayPhase}',
-                                          style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: pillFg))),
-                                ])),
-                        if (!truth && roleMeta != null)
-                          InkWell(
-                              borderRadius: BorderRadius.circular(25),
-                              onTap: identity,
-                              child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 6),
-                                  decoration: BoxDecoration(
-                                      color: roleMeta.color
-                                          .withValues(alpha: night ? .22 : .10),
-                                      border: Border.all(
-                                          color: roleMeta.color
-                                              .withValues(alpha: .45)),
-                                      borderRadius: BorderRadius.circular(25)),
-                                  child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(roleMeta.icon,
-                                            size: 14, color: roleMeta.color),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                            revealIdentity
-                                                ? roleMeta.name
-                                                : '身份牌',
-                                            style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w600,
-                                                color: night
-                                                    ? ink
-                                                    : roleMeta.color)),
-                                        const SizedBox(width: 4),
-                                        GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () => setState(() =>
-                                                revealIdentity =
-                                                    !revealIdentity),
-                                            child: Icon(
-                                                revealIdentity
-                                                    ? Icons.visibility_outlined
-                                                    : Icons
-                                                        .visibility_off_outlined,
-                                                size: 14,
-                                                color: muted)),
-                                      ]))),
-                      ])),
-              RepaintBoundary(
-                  child: Container(
-                      color: barBg,
-                      child: PartySeatStrip(
-                          people: people,
-                          hostId: s['host_id'] as String?,
-                          username: widget.profile.username ?? '我',
-                          userAvatarData: widget.profile.userAvatarData,
-                          nightMode: night,
-                          showSeatNumbers: !truth,
-                          eliminatedIds: {
-                            for (final p in s['people'] as List)
-                              if (!(s['alive'] as List).contains(p['id']))
-                                p['id'] as String
-                          },
-                          activeId: highlightActor))),
-              if (truth &&
-                  !showFinished &&
-                  s['question'] is String &&
-                  (s['question'] as String).trim().isNotEmpty)
-                _truthSpotlightCard(),
-              if (networkError != null || s['error'] != null)
+              duration: const Duration(milliseconds: 280),
+              color: bg,
+              child: Column(children: [
                 Container(
-                    margin: const EdgeInsets.fromLTRB(16, 8, 16, 2),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                        color: gameRose.withValues(alpha: night ? .20 : .10),
-                        borderRadius: BorderRadius.circular(14),
-                        border:
-                            Border.all(color: gameRose.withValues(alpha: .3))),
-                    child: Row(children: [
-                      const Icon(Icons.info_outline_rounded,
-                          size: 16, color: gameRose),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: Text(networkError ?? s['error'] as String,
-                              style: TextStyle(
-                                  color: night ? ink : gameRose,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500))),
-                      if (retry != null)
-                        TextButton(
-                            style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 28),
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 8)),
-                            onPressed: busy
-                                ? null
-                                : () => act(retry!.type, retry!.value),
-                            child: const Text('重试',
-                                style: TextStyle(fontSize: 12))),
-                    ]))
-              else if (retry != null)
-                Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextButton.icon(
-                        onPressed:
-                            busy ? null : () => act(retry!.type, retry!.value),
-                        icon: const Icon(Icons.refresh_rounded, size: 16),
-                        label: const Text('重试上一次操作'))),
-              Expanded(
-                  child: Stack(children: [
-                GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onTap: () => FocusScope.of(context).unfocus(),
-                    child: Builder(builder: (context) {
-                      final trailing = <Widget>[
-                        if (mySpeakTurn)
-                          Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 12),
-                              child: Row(children: [
-                                Expanded(
-                                    child: Divider(
-                                        color: accent.withValues(alpha: .28),
-                                        thickness: 1)),
-                                Padding(
+                    width: double.infinity,
+                    color: barBg,
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 6),
+                              decoration: BoxDecoration(
+                                  color: pillBg,
+                                  borderRadius: BorderRadius.circular(25)),
+                              child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(phaseIcon, size: 15, color: pillFg),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                        child: Text(
+                                            truth && s['rounds'] is int
+                                                ? '第 ${s['round']}/${s['rounds']} 轮 · ${paused ? '已暂停' : phases[displayPhase] ?? displayPhase}'
+                                                : '第 ${s['round']} ${truth ? '轮' : displayPhase == 'night' ? '夜' : '天'} · ${paused ? '已暂停' : phases[displayPhase] ?? displayPhase}',
+                                            style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: pillFg))),
+                                  ])),
+                          if (!truth && roleMeta != null)
+                            InkWell(
+                                borderRadius: BorderRadius.circular(25),
+                                onTap: identity,
+                                child: Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 10),
+                                        horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                        color: roleMeta.color.withValues(
+                                            alpha: night ? .22 : .10),
+                                        border: Border.all(
+                                            color: roleMeta.color
+                                                .withValues(alpha: .45)),
+                                        borderRadius:
+                                            BorderRadius.circular(25)),
                                     child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.mic_none_rounded,
-                                              size: 14, color: accent),
-                                          const SizedBox(width: 4),
+                                          Icon(roleMeta.icon,
+                                              size: 14, color: roleMeta.color),
+                                          const SizedBox(width: 5),
                                           Text(
-                                              phase == 'last_words'
-                                                  ? '你已出局 · 可留下遗言'
-                                                  : '轮到你发言',
+                                              revealIdentity
+                                                  ? roleMeta.name
+                                                  : '身份牌',
                                               style: TextStyle(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w600,
-                                                  color: accent)),
-                                        ])),
-                                Expanded(
-                                    child: Divider(
-                                        color: accent.withValues(alpha: .28),
-                                        thickness: 1)),
-                              ])),
-                        if (!finished &&
-                            !_replies.busy &&
-                            s['waiting_user'] == true)
-                          Container(
-                              margin: const EdgeInsets.symmetric(vertical: 10),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
-                              decoration: BoxDecoration(
-                                  color: accent.withValues(
-                                      alpha: night ? .16 : .09),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                      color: accent.withValues(alpha: .24))),
-                              child: Row(children: [
-                                Icon(Icons.waving_hand_rounded,
-                                    size: 16, color: accent),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                    child: Text(
-                                        truth
-                                            ? '大家在等你回应，可以直接文字或语音说说'
-                                            : '大家聊得差不多了，你可以补充发言，或点击进入投票',
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w500,
-                                            color: night ? ink : gameInk))),
-                              ])),
-                        if (showFinished && s['identities'] is Map)
-                          _settlementCard(
-                              Map<String, dynamic>.from(
-                                  s['identities'] as Map),
-                              night),
-                        if (showFinished && truth) _truthSummaryCard(),
-                      ];
-                      final messageCount = visibleMessages.length;
-                      return ListView.builder(
-                          controller: scroll,
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 52),
-                          addAutomaticKeepAlives: false,
-                          itemCount: messageCount + trailing.length,
-                          itemBuilder: (context, index) => index < messageCount
-                              ? bubble(visibleMessages[index])
-                              : trailing[index - messageCount]);
-                    })),
-                if (!finished && !paused && !_replies.busy)
-                  Positioned(
-                      right: 14,
-                      bottom: 10,
-                      child: Wrap(spacing: 8, children: [
-                        if (truth &&
-                            s['actor'] == 'self' &&
-                            s['phase'] == 'answer')
-                          _floatingPill(
-                              icon: Icons.refresh_rounded,
-                              label: '换一题',
-                              accent: gameRose,
-                              night: night,
-                              onTap: busy || retry != null
+                                                  color: night
+                                                      ? ink
+                                                      : roleMeta.color)),
+                                          const SizedBox(width: 4),
+                                          GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: () => setState(() =>
+                                                  revealIdentity =
+                                                      !revealIdentity),
+                                              child: Icon(
+                                                  revealIdentity
+                                                      ? Icons
+                                                          .visibility_outlined
+                                                      : Icons
+                                                          .visibility_off_outlined,
+                                                  size: 14,
+                                                  color: muted)),
+                                        ]))),
+                        ])),
+                RepaintBoundary(
+                    child: Container(
+                        color: barBg,
+                        child: PartySeatStrip(
+                            people: people,
+                            hostId: s['host_id'] as String?,
+                            username: widget.profile.username ?? '我',
+                            userAvatarData: widget.profile.userAvatarData,
+                            nightMode: night,
+                            showSeatNumbers: !truth,
+                            eliminatedIds: {
+                              for (final p in s['people'] as List)
+                                if (!(s['alive'] as List).contains(p['id']))
+                                  p['id'] as String
+                            },
+                            activeId: highlightActor))),
+                if (truth &&
+                    !showFinished &&
+                    s['question'] is String &&
+                    (s['question'] as String).trim().isNotEmpty)
+                  _truthSpotlightCard(),
+                if (networkError != null || s['error'] != null)
+                  Container(
+                      margin: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                          color: gameRose.withValues(alpha: night ? .20 : .10),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                              color: gameRose.withValues(alpha: .3))),
+                      child: Row(children: [
+                        const Icon(Icons.info_outline_rounded,
+                            size: 16, color: gameRose),
+                        const SizedBox(width: 8),
+                        Expanded(
+                            child: Text(networkError ?? s['error'] as String,
+                                style: TextStyle(
+                                    color: night ? ink : gameRose,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500))),
+                        if (retry != null)
+                          TextButton(
+                              style: TextButton.styleFrom(
+                                  minimumSize: const Size(0, 28),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8)),
+                              onPressed: busy
                                   ? null
-                                  : () => act('change_question')),
-                        if (truth && s['waiting_user'] == true)
-                          _floatingPill(
-                              icon: Icons.skip_next_rounded,
-                              label: '下一轮',
-                              accent: gameRose,
-                              night: night,
-                              onTap: busy || retry != null
-                                  ? null
-                                  : () => act('advance')),
-                        if (!truth && s['can_advance'] == true)
-                          _floatingPill(
-                              icon: Icons.how_to_vote_outlined,
-                              label: '进入投票',
-                              accent: accent,
-                              night: night,
-                              onTap: busy || retry != null
-                                  ? null
-                                  : () => act('advance')),
-                      ])),
+                                  : () => act(retry!.type, retry!.value),
+                              child: const Text('重试',
+                                  style: TextStyle(fontSize: 12))),
+                      ]))
+                else if (retry != null)
+                  Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () => act(retry!.type, retry!.value),
+                          icon: const Icon(Icons.refresh_rounded, size: 16),
+                          label: const Text('重试上一次操作'))),
+                Expanded(
+                    child: Stack(children: [
+                  GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: () => FocusScope.of(context).unfocus(),
+                      child: Builder(builder: (context) {
+                        final trailing = <Widget>[
+                          if (mySpeakTurn)
+                            Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 12),
+                                child: Row(children: [
+                                  Expanded(
+                                      child: Divider(
+                                          color: accent.withValues(alpha: .28),
+                                          thickness: 1)),
+                                  Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10),
+                                      child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.mic_none_rounded,
+                                                size: 14, color: accent),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                                phase == 'last_words'
+                                                    ? '你已出局 · 可留下遗言'
+                                                    : '轮到你发言',
+                                                style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: accent)),
+                                          ])),
+                                  Expanded(
+                                      child: Divider(
+                                          color: accent.withValues(alpha: .28),
+                                          thickness: 1)),
+                                ])),
+                          if (!finished &&
+                              !_replies.busy &&
+                              s['waiting_user'] == true)
+                            Container(
+                                margin:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                    color: accent.withValues(
+                                        alpha: night ? .16 : .09),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                        color: accent.withValues(alpha: .24))),
+                                child: Row(children: [
+                                  Icon(Icons.waving_hand_rounded,
+                                      size: 16, color: accent),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                      child: Text(
+                                          truth
+                                              ? '大家在等你回应，可以直接文字或语音说说'
+                                              : '大家聊得差不多了，你可以补充发言，或点击进入投票',
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                              color: night ? ink : gameInk))),
+                                ])),
+                          if (showFinished && s['identities'] is Map)
+                            _settlementCard(
+                                Map<String, dynamic>.from(
+                                    s['identities'] as Map),
+                                night),
+                          if (showFinished && truth) _truthSummaryCard(),
+                        ];
+                        final messageCount = visibleMessages.length;
+                        return ListView.builder(
+                            controller: scroll,
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 52),
+                            addAutomaticKeepAlives: false,
+                            itemCount: messageCount + trailing.length,
+                            itemBuilder: (context, index) =>
+                                index < messageCount
+                                    ? bubble(visibleMessages[index])
+                                    : trailing[index - messageCount]);
+                      })),
+                  if (!finished && !paused && !_replies.busy)
+                    Positioned(
+                        right: 14,
+                        bottom: 10,
+                        child: Wrap(spacing: 8, children: [
+                          if (truth &&
+                              s['actor'] == 'self' &&
+                              s['phase'] == 'answer')
+                            _floatingPill(
+                                icon: Icons.refresh_rounded,
+                                label: '换一题',
+                                accent: gameRose,
+                                night: night,
+                                onTap: busy || retry != null
+                                    ? null
+                                    : () => act('change_question')),
+                          if (truth && s['waiting_user'] == true)
+                            _floatingPill(
+                                icon: Icons.skip_next_rounded,
+                                label: '下一轮',
+                                accent: gameRose,
+                                night: night,
+                                onTap: busy || retry != null
+                                    ? null
+                                    : () => act('advance')),
+                          if (!truth && s['can_advance'] == true)
+                            _floatingPill(
+                                icon: Icons.how_to_vote_outlined,
+                                label: '进入投票',
+                                accent: accent,
+                                night: night,
+                                onTap: busy || retry != null
+                                    ? null
+                                    : () => act('advance')),
+                        ])),
+                ])),
+                if (!showFinished) controls(),
+                if (showFinished)
+                  SafeArea(
+                      top: false,
+                      child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+                          child: GameButton('返回娱乐页',
+                              onPressed: () => Navigator.pop(context)))),
+                if (!showFinished)
+                  MessageInput(
+                      enabled: canSpeak && !busy && retry == null,
+                      onSend: (v) => act('say', v),
+                      onVoiceSend: _sendVoice,
+                      onVoiceRecordStart: _replies.interrupt,
+                      speechGateway: _speechGateway,
+                      onCall: startVoice,
+                      textController: input,
+                      hintText: finished
+                          ? '正在播报本局结果…'
+                          : canSpeak
+                              ? (night
+                                  ? '在狼队私聊中说点什么…'
+                                  : mySpeakTurn
+                                      ? '轮到你发言，打字或按住说话…'
+                                      : '说点什么吧…')
+                              : '等待当前阶段完成',
+                      referenceStyle: true,
+                      initialVoiceMode: false,
+                      partyMode: true,
+                      darkSurface: night),
               ])),
-              if (!showFinished) controls(),
-              if (showFinished)
-                SafeArea(
-                    top: false,
-                    child: Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-                        child: GameButton('返回娱乐页',
-                            onPressed: () => Navigator.pop(context)))),
-              if (!showFinished)
-                MessageInput(
-                    enabled: canSpeak && !busy && retry == null,
-                    onSend: (v) => act('say', v),
-                    onVoiceSend: _sendVoice,
-                    onVoiceRecordStart: _replies.interrupt,
-                    speechGateway: _speechGateway,
-                    onCall: startVoice,
-                    textController: input,
-                    hintText: finished
-                        ? '正在播报本局结果…'
-                        : canSpeak
-                            ? (night
-                                ? '在狼队私聊中说点什么…'
-                                : mySpeakTurn
-                                    ? '轮到你发言，打字或按住说话…'
-                                    : '说点什么吧…')
-                            : '等待当前阶段完成',
-                    referenceStyle: true,
-                    initialVoiceMode: false,
-                    partyMode: true,
-                    darkSurface: night),
-            ])),
           if (_showIdentityIntro && roleMeta != null)
             _buildIdentityIntroOverlay(roleMeta),
         ]));
   }
 
   Widget _buildIdentityIntroOverlay(
-      ({String name, String camp, String tip, Color color, IconData icon}) meta) {
+      ({
+        String name,
+        String camp,
+        String tip,
+        Color color,
+        IconData icon
+      }) meta) {
     final data = Map<String, dynamic>.from(s['private'] as Map? ?? {});
     final teammates = data['teammates'] is List
         ? (data['teammates'] as List)
@@ -1974,12 +1986,11 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
         parent: _identityIntroCtrl,
         curve: Curves.easeOutBack,
         reverseCurve: Curves.easeInCubic));
-    final slide =
-        Tween<Offset>(begin: const Offset(0, -0.22), end: Offset.zero).animate(
-            CurvedAnimation(
-                parent: _identityIntroCtrl,
-                curve: Curves.easeOutCubic,
-                reverseCurve: Curves.easeInCubic));
+    final slide = Tween<Offset>(begin: const Offset(0, -0.22), end: Offset.zero)
+        .animate(CurvedAnimation(
+            parent: _identityIntroCtrl,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic));
     return Positioned.fill(
       child: GestureDetector(
         onTap: _dismissIdentityIntro,
@@ -2250,8 +2261,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                                     : const Color(0xFFD97706)
                                         .withValues(alpha: .16),
                                 borderRadius: BorderRadius.circular(10)),
-                            child: Text(
-                                '${entry.key} · ${entry.value.length}票',
+                            child: Text('${entry.key} · ${entry.value.length}票',
                                 style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -2331,10 +2341,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: accent.withValues(alpha: .32))),
           child: Row(children: [
-            Icon(
-                safe ? Icons.wb_sunny_rounded : Icons.campaign_rounded,
-                size: 16,
-                color: accent),
+            Icon(safe ? Icons.wb_sunny_rounded : Icons.campaign_rounded,
+                size: 16, color: accent),
             const SizedBox(width: 8),
             Expanded(
                 child: Text(text,
@@ -2443,7 +2451,8 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
               ? DefaultTextStyle.merge(
                   style: TextStyle(color: textColor),
                   child: IconTheme.merge(
-                      data: IconThemeData(color: textColor), child: voiceBubble))
+                      data: IconThemeData(color: textColor),
+                      child: voiceBubble))
               : Text(m['text'] as String? ?? '',
                   style:
                       TextStyle(fontSize: 15, height: 1.45, color: textColor));
@@ -2570,8 +2579,8 @@ Widget _floatingPill({
   required VoidCallback? onTap,
 }) {
   return Material(
-    color: (night ? const Color(0xFF232A42) : Colors.white)
-        .withValues(alpha: .95),
+    color:
+        (night ? const Color(0xFF232A42) : Colors.white).withValues(alpha: .95),
     elevation: 4,
     shadowColor: Colors.black.withValues(alpha: night ? .35 : .10),
     shape: StadiumBorder(
@@ -2587,9 +2596,7 @@ Widget _floatingPill({
           const SizedBox(width: 5),
           Text(label,
               style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: accent)),
+                  fontSize: 12.5, fontWeight: FontWeight.w600, color: accent)),
         ]),
       ),
     ),

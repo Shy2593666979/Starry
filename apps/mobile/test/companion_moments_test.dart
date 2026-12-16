@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:async';
-import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/features/chat/presentation/chat_controller.dart';
 import 'package:bingo/features/chat/presentation/chat_page.dart';
@@ -147,13 +146,17 @@ void main() {
               .every((icon) => icon.symbol == kind.icon),
           isTrue);
       expect(find.byType(ChatMenuIcon), findsWidgets);
-      for (final button
-          in tester.widgetList<FilledButton>(find.byType(FilledButton))) {
-        expect(button.style?.backgroundColor?.resolve({}),
-            BingoPalette.chatMenuSurface);
-        expect(button.style?.foregroundColor?.resolve({}),
-            BingoPalette.chatMenuInk);
+      for (final button in tester
+          .elementList(find.byType(FilledButton))) {
+        final widget = button.widget as FilledButton;
+        final style = widget.style ?? FilledButtonTheme.of(button).style;
+        expect(style?.foregroundColor?.resolve({}), Colors.white);
       }
+      expect(
+          tester
+              .widgetList<ChatMenuIcon>(find.byType(ChatMenuIcon))
+              .every((icon) => icon.color == Colors.white),
+          isTrue);
       expect(find.text('和甜甜'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

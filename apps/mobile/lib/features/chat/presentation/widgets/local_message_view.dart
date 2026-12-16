@@ -1,3 +1,4 @@
+import 'package:bingo/features/chat/presentation/widgets/voice_playback_queue.dart';
 import 'package:bingo/features/chat/presentation/widgets/bubble_message_menu.dart';
 import 'dart:async';
 import 'package:bingo/core/widgets/center_toast.dart';
@@ -15,9 +16,15 @@ class LocalMessageView extends StatefulWidget {
       required this.builder,
       this.onReply,
       this.beforePlayback,
+      this.queue,
+      this.voiceClip,
+      this.loadVoiceClip,
       super.key});
+  final VoicePlaybackQueue? queue;
   final String account, messageKey, text;
   final bool isUser;
+  final Map<String, dynamic>? voiceClip;
+  final Future<Uint8List> Function(String)? loadVoiceClip;
   final Widget Function(Widget? voice) builder;
   final VoidCallback? onReply;
   final Future<void> Function()? beforePlayback;
@@ -26,23 +33,57 @@ class LocalMessageView extends StatefulWidget {
 }
 
 class _LocalMessageViewState extends State<LocalMessageView>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late MessagePresentationStore store;
-  static String? _playbackOwner;
-  String get owner => '${widget.account}:${widget.messageKey}';
+  late final VoicePlaybackQueue _queue = widget.queue ?? VoicePlaybackQueue();
+  bool _ownsQueue = false;
   bool playing = false, failed = false;
-  (bool, bool, bool, Object?, Object?, bool, bool)? _lastSignature;
+  void _playbackChanged() {
+    final active = _queue.value == widget.messageKey;
+    if (active == playing) return;
+    if (active) {
+      pulse.repeat(reverse: true);
+    } else {
+      pulse.stop();
+    }
+    setState(() => playing = active);
+  }
+
+  (bool, bool, bool, Object?, Object?, bool, bool, bool)? _lastSignature;
   late final pulse = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 650));
-  static const device = MethodChannel('bingo/device_tools');
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    _ownsQueue = widget.queue == null;
+    _queue.addListener(_playbackChanged);
+    _playbackChanged();
     _bind();
+    _warmClip();
   }
 
-  (bool, bool, bool, Object?, Object?, bool, bool) _signature() {
+  Future<void> _warmClip() async {
+    final id = widget.voiceClip?['id'] as String?;
+    final load = widget.loadVoiceClip;
+    if (id == null || load == null || widget.isUser) return;
+    final source = store;
+    try {
+      await source.load();
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted ||
+          source != store ||
+          widget.voiceClip?['id'] != id ||
+          source.item(widget.messageKey)['hidden'] == true) {
+        return;
+      }
+      await source.replyAudio(id, load);
+    } catch (_) {
+      // Tap retries a failed speculative download.
+    }
+  }
+
+  (bool, bool, bool, Object?, Object?, bool, bool, bool) _signature() {
     final data = store.item(widget.messageKey);
     return (
       store.ready,
@@ -52,6 +93,7 @@ class _LocalMessageViewState extends State<LocalMessageView>
       data['transcript'],
       data['transcript_visible'] == true,
       data['transcription_pending'] == true,
+      data['heard'] == true,
     );
   }
 
@@ -75,34 +117,27 @@ class _LocalMessageViewState extends State<LocalMessageView>
   @override
   void didUpdateWidget(covariant LocalMessageView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.account != widget.account ||
+        oldWidget.voiceClip?['id'] != widget.voiceClip?['id']) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _warmClip();
+      });
+    }
     if (oldWidget.account != widget.account) {
       store.removeListener(_changed);
-      _stop();
+      _queue.stop(key: oldWidget.messageKey);
       _bind();
     } else if (oldWidget.messageKey != widget.messageKey) {
       _lastSignature = _signature();
+      _playbackChanged();
     }
-  }
-
-  void _stop() {
-    if (_playbackOwner == owner) {
-      _playbackOwner = null;
-      unawaited(device
-          .invokeMethod<void>('stopPreviewAudio')
-          .catchError((Object _) {}));
-    }
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _stop();
   }
 
   @override
   void dispose() {
-    _stop();
+    _queue.removeListener(_playbackChanged);
+    if (_ownsQueue) _queue.dispose();
     store.removeListener(_changed);
-    WidgetsBinding.instance.removeObserver(this);
     pulse.dispose();
     super.dispose();
   }
@@ -121,7 +156,8 @@ class _LocalMessageViewState extends State<LocalMessageView>
   Future<void> _menu(LongPressStartDetails details) async {
     unawaited(HapticFeedback.lightImpact());
     unawaited(SystemSound.play(SystemSoundType.click));
-    final voice = store.item(widget.messageKey)['voice'] == true;
+    final voice = widget.voiceClip != null ||
+        store.item(widget.messageKey)['voice'] == true;
     final transcriptVisible =
         store.item(widget.messageKey)['transcript_visible'] == true;
     final box = context.findRenderObject() as RenderBox;
@@ -158,35 +194,21 @@ class _LocalMessageViewState extends State<LocalMessageView>
         await Clipboard.setData(ClipboardData(text: _transcript));
         if (mounted) showCenterToast(context, '已复制');
       case 'delete':
-        _stop();
+        _queue.stop(key: widget.messageKey);
         await _update({'hidden': true});
     }
   }
 
-  Future<void> _play() async {
-    if (playing) {
-      _stop();
-      return;
-    }
-    try {
-      await widget.beforePlayback?.call();
-      final bytes = await store.readVoice(widget.messageKey);
-      if (bytes == null || bytes.isEmpty) throw StateError('missing recording');
-      if (!mounted) return;
-      _playbackOwner = owner;
-      setState(() => playing = true);
-      pulse.repeat(reverse: true);
-      await device.invokeMethod<void>('playPreviewAudio', bytes);
-    } catch (_) {
-      if (mounted) showCenterToast(context, '录音暂时无法播放，请重试');
-    } finally {
-      if (_playbackOwner == owner) _playbackOwner = null;
-      if (mounted) {
-        pulse.stop();
-        setState(() => playing = false);
-      }
-    }
-  }
+  Future<void> _play() => _queue.toggle(
+      store: store,
+      key: widget.messageKey,
+      clipId: widget.voiceClip?['id'] as String?,
+      incoming: !widget.isUser,
+      load: widget.loadVoiceClip,
+      before: widget.beforePlayback,
+      onError: (message) {
+        if (mounted) showCenterToast(context, message);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -205,58 +227,72 @@ class _LocalMessageViewState extends State<LocalMessageView>
     final data = store.item(widget.messageKey);
     if (data['hidden'] == true) return const SizedBox.shrink();
     Widget? voice;
-    if (data['voice'] == true) {
-      final seconds = ((data['duration_ms'] as num? ?? 1000) / 1000).ceil();
-      voice = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            label: '语音消息，$seconds 秒',
-            button: true,
-            child: GestureDetector(
-              onTap: _play,
-              behavior: HitTestBehavior.opaque,
-              child: SizedBox(
-                width: (92 + seconds * 3).clamp(115, 190).toDouble(),
-                height: 32,
-                child: Row(children: [
-                  Icon(playing ? Icons.stop_rounded : Icons.volume_up_rounded,
-                      size: 20),
-                  const SizedBox(width: 9),
-                  Expanded(
-                      child: AnimatedBuilder(
-                    animation: pulse,
-                    builder: (context, _) => Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: List.generate(
-                          12,
-                          (i) => Container(
-                                width: 2.5,
-                                height: playing
-                                    ? 5 +
-                                        ((i % 3 + 1) * 5) *
-                                            (.35 + pulse.value * .65)
-                                    : 5 + (i % 3) * 5,
-                                decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: .65),
-                                    borderRadius: BorderRadius.circular(3)),
-                              )),
-                    ),
-                  )),
-                  const SizedBox(width: 9),
-                  Text('$seconds″', style: const TextStyle(fontSize: 13)),
-                ]),
+    if (widget.voiceClip != null || data['voice'] == true) {
+      final seconds =
+          (((widget.voiceClip?['duration_ms'] ?? data['duration_ms']) as num? ??
+                      1000) /
+                  1000)
+              .ceil();
+      voice = VoiceBar(
+          unheard: !widget.isUser &&
+              widget.voiceClip != null &&
+              !playing &&
+              data['heard'] != true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                label: '语音消息，$seconds 秒',
+                button: true,
+                child: GestureDetector(
+                  onTap: _play,
+                  behavior: HitTestBehavior.opaque,
+                  child: SizedBox(
+                    width: (106 + seconds * 2).clamp(118, 190).toDouble(),
+                    height: 32,
+                    child: Row(children: [
+                      DecoratedBox(
+                        decoration: const BoxDecoration(
+                          color: _voiceOrange,
+                          shape: BoxShape.circle,
+                        ),
+                        child: SizedBox.square(
+                          dimension: 24,
+                          child: Icon(
+                            playing
+                                ? Icons.stop_rounded
+                                : Icons.play_arrow_rounded,
+                            color: Colors.white,
+                            size: 19,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _VoiceWave(playing: playing, pulse: pulse),
+                      ),
+                      const SizedBox(width: 9),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 46),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('$seconds″',
+                              style: const TextStyle(
+                                  fontSize: 15, color: Color(0xFF28201C))),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
               ),
-            ),
-          ),
-          if (data['transcript_visible'] == true)
-            Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_transcript,
-                    style: const TextStyle(fontSize: 14, height: 1.45))),
-        ],
-      );
+              if (data['transcript_visible'] == true)
+                Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(_transcript,
+                        style: const TextStyle(fontSize: 14, height: 1.45))),
+            ],
+          ));
     }
 
     return GestureDetector(
@@ -264,4 +300,66 @@ class _LocalMessageViewState extends State<LocalMessageView>
         behavior: HitTestBehavior.translucent,
         child: widget.builder(voice));
   }
+}
+
+/// Keep the unread marker outside the surface, even with custom bubble skins.
+class VoiceBar extends StatelessWidget {
+  const VoiceBar({required this.unheard, required this.child, super.key});
+  final bool unheard;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
+  static Widget decorate(Widget? voice, Widget surface) {
+    if (voice is! VoiceBar || !voice.unheard) return surface;
+    return Stack(clipBehavior: Clip.none, children: [
+      surface,
+      Positioned(
+          right: -14,
+          top: 8,
+          child: Semantics(
+              label: '未收听',
+              child: const DecoratedBox(
+                  key: ValueKey('voice-unheard'),
+                  decoration: BoxDecoration(
+                      color: Color(0xfffa5151), shape: BoxShape.circle),
+                  child: SizedBox.square(dimension: 8)))),
+    ]);
+  }
+}
+
+const _voiceOrange = Color(0xFFDF600E);
+
+class _VoiceWave extends StatelessWidget {
+  const _VoiceWave({required this.playing, required this.pulse});
+
+  final bool playing;
+  final Animation<double> pulse;
+  static const _heights = <double>[4, 8, 15, 21, 13, 6, 4, 8, 16, 10, 13, 7, 4];
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: pulse,
+        builder: (context, _) => Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final (i, height) in _heights.indexed)
+              Flexible(
+                child: Container(
+                  width: 2.6,
+                  height: playing
+                      ? 3 +
+                          (height - 3) *
+                              (i.isEven
+                                  ? .4 + .6 * pulse.value
+                                  : 1 - .6 * pulse.value)
+                      : height,
+                  decoration: const BoxDecoration(
+                    color: _voiceOrange,
+                    borderRadius: BorderRadius.all(Radius.circular(2)),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
 }

@@ -1,3 +1,4 @@
+import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'dart:async';
@@ -10,12 +11,11 @@ import 'package:bingo/features/chat/models/chat_message.dart';
 import 'package:bingo/features/chat/presentation/chat_controller.dart';
 import 'package:bingo/features/chat/presentation/companion_records_page.dart';
 import 'package:bingo/features/chat/presentation/widgets/message_bubble.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-const _pageColor = BingoPalette.ice;
-const _ink = BingoPalette.ink;
+const _pageColor = ApricotScaffold.paper;
+const _ink = ApricotScaffold.ink;
 
 class ChatInfoPage extends StatefulWidget {
   const ChatInfoPage(
@@ -23,18 +23,18 @@ class ChatInfoPage extends StatefulWidget {
       required this.partnerName,
       required this.partnerRole,
       this.gateway,
+      this.onEdit,
       this.appearanceStore,
       this.roleId,
-      this.onCall,
       this.imageUrlBuilder,
       this.imageAccessToken,
       super.key});
   final ChatController controller;
   final String partnerName;
+  final Future<void> Function(BuildContext)? onEdit;
   final String? partnerRole, roleId;
   final ChatInfoGateway? gateway;
   final AppearanceStore? appearanceStore;
-  final VoidCallback? onCall;
   final String Function(String)? imageUrlBuilder;
   final String? imageAccessToken;
 
@@ -50,6 +50,20 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  bool _editing = false;
+
+  Future<void> _edit() async {
+    if (_editing) return;
+    setState(() => _editing = true);
+    try {
+      await widget.onEdit!(context);
+    } on Exception {
+      if (mounted) showCenterToast(context, '搭子资料加载失败，请稍后重试');
+    } finally {
+      if (mounted) setState(() => _editing = false);
+    }
   }
 
   Future<void> _load() async {
@@ -120,10 +134,7 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = widget.appearanceStore == null
-        ? BingoPalette.primary
-        : ChatSkin.find(widget.appearanceStore!.effective(widget.roleId).bubble)
-            .accent;
+    const accent = ApricotScaffold.accent;
     final canSave = !_loading &&
         !_failed &&
         !_saving &&
@@ -131,47 +142,36 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
         widget.controller.conversationId != null;
     return PopScope(
         canPop: !_clearing && !_saving,
-        child: Scaffold(
-          backgroundColor: _pageColor,
+        child: ApricotScaffold(
           appBar: _appBar('聊天信息'),
           body: AbsorbPointer(
               absorbing: _clearing,
               child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   children: [
-                    Container(
-                        decoration: BoxDecoration(
-                            color: BingoPalette.softSurface,
-                            borderRadius: BorderRadius.circular(14)),
-                        padding: const EdgeInsets.all(18),
-                        alignment: Alignment.centerLeft,
-                        child: Row(children: [
-                          AssistantAvatar(role: widget.partnerRole, size: 56),
-                          const SizedBox(width: 16),
-                          Expanded(
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                Text(widget.partnerName,
-                                    style: const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w500)),
-                                const SizedBox(height: 6),
-                                const Text('聊天偏好与陪伴记录',
-                                    style: TextStyle(
-                                        fontSize: 12,
-                                        color: BingoPalette.muted)),
-                              ])),
-                        ])),
-                    const SizedBox(height: 12),
                     _group([
+                      if (widget.onEdit != null)
+                        _row('编辑搭子',
+                            onTap: _editing ? null : _edit,
+                            trailing: _editing
+                                ? const SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2))
+                                : null),
                       _row('查找聊天记录',
                           onTap: () => Navigator.of(context).push<void>(
                               MaterialPageRoute(
                                   builder: (_) =>
                                       ChatSearchPage(info: widget)))),
-                      if (widget.onCall != null)
-                        _row('语音通话', onTap: widget.onCall)
+                      if (widget.controller.userId != null)
+                        _row('陪伴记录',
+                            onTap: () => Navigator.of(context).push<void>(
+                                MaterialPageRoute(
+                                    builder: (_) => CompanionRecordsPage(
+                                        userId: widget.controller.userId!,
+                                        conversationId: widget
+                                            .controller.conversationId)))),
                     ]),
                     if (_loading) const LinearProgressIndicator(minHeight: 2),
                     if (_failed)
@@ -197,25 +197,18 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
                               accent)),
                     ]),
                     if (widget.appearanceStore != null)
-                      _group([
-                        _row('聊天外观',
-                            icon: Icons.palette_outlined,
-                            onTap: () => _appearance(2)),
-                      ]),
-                    if (widget.controller.userId != null)
-                      _group([
-                        _row('陪伴记录',
-                            onTap: () => Navigator.of(context).push<void>(
-                                MaterialPageRoute(
-                                    builder: (_) => CompanionRecordsPage(
-                                        userId: widget.controller.userId!,
-                                        conversationId: widget
-                                            .controller.conversationId)))),
-                      ]),
+                      _group([_row('聊天外观', onTap: () => _appearance(2))]),
                     if (widget.gateway != null)
                       _group([
-                        _row(_clearing ? '正在清空…' : '清空聊天记录',
-                            onTap: _clearing ? null : _clear),
+                        TextButton(
+                            onPressed: _clearing ? null : _clear,
+                            style: TextButton.styleFrom(
+                                minimumSize: const Size(double.infinity, 54),
+                                foregroundColor: ApricotScaffold.danger,
+                                shape: const RoundedRectangleBorder()),
+                            child: Text(_clearing ? '正在清空…' : '清空聊天记录',
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.w500)))
                       ]),
                   ])),
         ));
@@ -223,66 +216,66 @@ class _ChatInfoPageState extends State<ChatInfoPage> {
 }
 
 AppBar _appBar(String title) => AppBar(
-    backgroundColor: _pageColor,
+    backgroundColor: Colors.transparent,
     foregroundColor: _ink,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
     centerTitle: true,
     title: Text(title,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
     leading: Builder(
         builder: (context) => IconButton(
             tooltip: '返回',
             onPressed: () => Navigator.maybePop(context),
             icon: const Icon(Icons.chevron_left_rounded, size: 28))));
 
-Widget _group(List<Widget> rows) => Container(
-    decoration: BoxDecoration(
-        color: BingoPalette.softSurface,
-        borderRadius: BorderRadius.circular(16)),
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.only(left: 20),
-    child: Column(children: [
-      for (var i = 0; i < rows.length; i++) ...[
-        if (i > 0)
-          const Divider(height: 1, thickness: .5, color: BingoPalette.line),
-        rows[i],
-      ]
-    ]));
+Widget _group(List<Widget> rows) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: ApricotPanel(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Column(children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                  indent: 16,
+                  endIndent: 16,
+                  height: 1,
+                  thickness: 1,
+                  color: ApricotScaffold.line),
+            rows[i],
+          ]
+        ])));
 
-Widget _row(String title,
-        {VoidCallback? onTap, Widget? trailing, IconData? icon}) =>
-    Material(
-        color: Colors.transparent,
-        child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 57),
-                child: Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 10, 16, 10),
-                    child: Row(children: [
-                      if (icon != null) ...[
-                        Icon(icon, size: 23, color: _ink),
-                        const SizedBox(width: 14),
-                      ],
-                      Expanded(
-                          child: Text(title,
-                              style:
-                                  const TextStyle(fontSize: 15, color: _ink))),
-                      const SizedBox(width: 12),
-                      trailing ??
-                          const Icon(Icons.chevron_right_rounded,
-                              size: 24, color: BingoPalette.muted),
-                    ])))));
+Widget _row(String title, {VoidCallback? onTap, Widget? trailing}) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                child: Row(children: [
+                  Expanded(
+                      child: Text(title, style: ApricotScaffold.rowTitleStyle)),
+                  const SizedBox(width: 12),
+                  trailing ??
+                      const Icon(Icons.chevron_right_rounded,
+                          size: 18, color: ApricotScaffold.muted),
+                ])))));
 
 Widget _toggle(String title, bool value, ValueChanged<bool>? onChanged,
         Color accent) =>
     _row(title,
         onTap: onChanged == null ? null : () => onChanged(!value),
-        trailing: Semantics(
-            label: title,
-            child: CupertinoSwitch(
-                value: value, activeTrackColor: accent, onChanged: onChanged)));
+        trailing: Transform.scale(
+            scale: .8,
+            alignment: Alignment.centerRight,
+            child: Semantics(
+                label: title,
+                child: CupertinoSwitch(
+                    value: value,
+                    activeTrackColor: accent,
+                    onChanged: onChanged))));
 
 class ChatSearchPage extends StatefulWidget {
   const ChatSearchPage({required this.info, super.key});
@@ -337,12 +330,10 @@ class ChatSearchPageState extends State<ChatSearchPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      backgroundColor: _pageColor,
+  Widget build(BuildContext context) => ApricotScaffold(
       appBar: _appBar('查找聊天记录'),
       body: Column(children: [
-        Container(
-            color: Colors.white,
+        Padding(
             padding: const EdgeInsets.all(16),
             child: TextField(
                 autofocus: true,
@@ -401,13 +392,10 @@ class ChatSearchPageState extends State<ChatSearchPage> {
                                                   fontSize: 11)),
                                       onTap: () => Navigator.of(context)
                                           .push<void>(MaterialPageRoute(
-                                              builder: (_) => Scaffold(
-                                                  backgroundColor: _pageColor,
+                                              builder: (_) => ApricotScaffold(
                                                   appBar: _appBar('聊天记录'),
                                                   body: SingleChildScrollView(
-                                                      padding:
-                                                          const EdgeInsets.all(
-                                                              20),
+                                                      padding: const EdgeInsets.all(20),
                                                       child: Column(children: [
                                                         if (message.createdAt !=
                                                             null)
