@@ -1,4 +1,4 @@
-from sqlalchemy import delete, or_
+from sqlalchemy import delete, or_, tuple_
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -8,10 +8,13 @@ from bingo.db.models import (
     MemoryCheckpoint,
     Message,
 )
+from bingo.db.models.memories import EventCheckpoint
 from bingo.db.time import beijing_now
 
 
 class MemoryCheckpointRepository:
+    model = MemoryCheckpoint
+
     def __init__(self, session: AsyncSession, user_id: str) -> None:
         self._session = session
         self._user_id = user_id
@@ -22,8 +25,9 @@ class MemoryCheckpointRepository:
         completed_message_id: str,
         role_id: str | None,
     ) -> list[Message]:
-        statement = (
-            select(Message)
+        # Both extractors use this window, so never load the entire chat to slice it.
+        bounds = (
+            select(Message.created_at, Message.id)
             .join(Conversation, Conversation.id == Message.conversation_id)
             .where(
                 Message.conversation_id == conversation_id,
@@ -31,31 +35,28 @@ class MemoryCheckpointRepository:
                 Message.status != "streaming",
                 Message.message_type == "chat",
             )
-            .order_by(Message.created_at, Message.id)
         )
-        messages = list((await self._session.exec(statement)).all())
-        checkpoint = await self._get(conversation_id, role_id)
-        start = 0
-        if checkpoint is not None:
-            start = next(
-                (
-                    index + 1
-                    for index, message in enumerate(messages)
-                    if message.id == checkpoint.last_message_id
-                ),
-                0,
-            )
-        end = next(
-            (
-                index + 1
-                for index, message in enumerate(messages)
-                if message.id == completed_message_id
-            ),
-            0,
-        )
-        if end == 0 or end <= start:
+        end = (await self._session.exec(bounds.where(Message.id == completed_message_id))).first()
+        if end is None:
             return []
-        return [message for message in messages[start:end] if message.role_id in {None, role_id}]
+        checkpoint = await self._get(conversation_id, role_id)
+        position = tuple_(Message.created_at, Message.id)
+        statement = select(Message).where(
+            Message.conversation_id == conversation_id,
+            Message.status != "streaming",
+            Message.message_type == "chat",
+            or_(Message.role_id.is_(None), Message.role_id == role_id),
+            position <= tuple(end),
+        )
+        if checkpoint:
+            start = (
+                await self._session.exec(bounds.where(Message.id == checkpoint.last_message_id))
+            ).first()
+            if start:
+                statement = statement.where(position > tuple(start))
+        return list(
+            (await self._session.exec(statement.order_by(Message.created_at, Message.id))).all()
+        )
 
     async def advance(
         self,
@@ -65,7 +66,7 @@ class MemoryCheckpointRepository:
     ) -> None:
         checkpoint = await self._get(conversation_id, role_id)
         if checkpoint is None:
-            checkpoint = MemoryCheckpoint(
+            checkpoint = self.model(
                 user_id=self._user_id,
                 conversation_id=conversation_id,
                 role_id=role_id,
@@ -77,21 +78,25 @@ class MemoryCheckpointRepository:
             checkpoint.updated_at = beijing_now()
         await self._session.commit()
 
-    async def _get(self, conversation_id: str, role_id: str | None) -> MemoryCheckpoint | None:
+    async def _get(
+        self, conversation_id: str, role_id: str | None
+    ) -> MemoryCheckpoint | EventCheckpoint | None:
         role_filter = (
-            MemoryCheckpoint.role_id.is_(None)
-            if role_id is None
-            else MemoryCheckpoint.role_id == role_id
+            self.model.role_id.is_(None) if role_id is None else self.model.role_id == role_id
         )
         return (
             await self._session.exec(
-                select(MemoryCheckpoint).where(
-                    MemoryCheckpoint.user_id == self._user_id,
-                    MemoryCheckpoint.conversation_id == conversation_id,
+                select(self.model).where(
+                    self.model.user_id == self._user_id,
+                    self.model.conversation_id == conversation_id,
                     role_filter,
                 )
             )
         ).first()
+
+
+class EventCheckpointRepository(MemoryCheckpointRepository):
+    model = EventCheckpoint
 
 
 class MemoryRepository:
@@ -115,6 +120,7 @@ class MemoryRepository:
         *,
         scope: str = "user",
         role_id: str | None = None,
+        commit: bool = True,
     ) -> Memory:
         if scope not in {"user", "role", "user_role"}:
             raise ValueError("Invalid memory scope")
@@ -142,8 +148,11 @@ class MemoryRepository:
             category=category,
         )
         self._session.add(memory)
-        await self._session.commit()
-        await self._session.refresh(memory)
+        if commit:
+            await self._session.commit()
+            await self._session.refresh(memory)
+        else:
+            await self._session.flush()
         return memory
 
     async def delete(self, memory_id: str) -> bool:

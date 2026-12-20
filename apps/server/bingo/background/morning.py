@@ -12,7 +12,9 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from bingo.agent.context import build_context
 from bingo.agent.model_client import ModelClient, ModelMessage
+from bingo.background.contact_policy import blocked, lock_user
 from bingo.db.models import Conversation, Message, MorningGreeting
+from bingo.db.models.engagement import CompanionContactLog
 from bingo.db.repositories import (
     ConversationRepository,
     MemoryRepository,
@@ -70,7 +72,7 @@ class MorningGreetingService:
         if now.hour >= 9:
             return
         await self._discover(now)
-        if now.hour < 7:
+        if now.hour < 8:
             return
         async with self._session_factory() as session:
             due = list(
@@ -133,7 +135,7 @@ class MorningGreetingService:
         latest = dict()
         for user_id, role_id, conversation_id in rows:
             latest.setdefault((user_id, role_id or conversation_id), conversation_id)
-        earliest = max(day_start + timedelta(hours=7), now)
+        earliest = max(day_start + timedelta(hours=8), now)
         window_end = day_start + timedelta(hours=9)
         for (user_id, partner_key), conversation_id in latest.items():
             async with self._session_factory() as session:
@@ -167,7 +169,7 @@ class MorningGreetingService:
 
     async def _send(self, greeting_id: str) -> None:
         now = beijing_now().astimezone(self._zone)
-        if not 7 <= now.hour < 9:
+        if not 8 <= now.hour < 9:
             return
         lease = now + timedelta(minutes=5)
         async with self._session_factory() as session:
@@ -207,9 +209,33 @@ class MorningGreetingService:
                     await session.commit()
             raise
 
+    async def _defer(self, session, greeting, lease, retry):
+        resume = retry.astimezone(self._zone)
+        possible = resume.date().isoformat() == greeting.greeting_date and resume.hour < 9
+        await session.exec(
+            update(MorningGreeting)
+            .where(
+                MorningGreeting.id == greeting.id,
+                MorningGreeting.claim_until == lease,
+                MorningGreeting.status == "processing",
+            )
+            .values(
+                status="pending" if possible else "skipped",
+                claim_until=None,
+                scheduled_at=resume if possible else greeting.scheduled_at,
+            )
+        )
+        await session.commit()
+
     async def _generate(self, greeting_id: str, lease: datetime) -> None:
         async with self._session_factory() as session:
             greeting = await session.get(MorningGreeting, greeting_id)
+            now = beijing_now().astimezone(self._zone)
+            if wait := await blocked(
+                session, greeting.user_id, greeting.conversation_id, now, morning=True
+            ):
+                await self._defer(session, greeting, lease, wait[1])
+                return
             user = await UserRepository(session).get(greeting.user_id)
             if user is None:
                 raise ServiceError(404, "用户已失效")
@@ -270,6 +296,10 @@ class MorningGreetingService:
             raise ValueError("Empty morning greeting")
         async with self._session_factory() as session:
             now = beijing_now().astimezone(self._zone)
+            await lock_user(session, user.id)
+            if wait := await blocked(session, user.id, greeting.conversation_id, now, morning=True):
+                await self._defer(session, greeting, lease, wait[1])
+                return
             locked = await session.exec(
                 update(MorningGreeting)
                 .where(
@@ -284,7 +314,7 @@ class MorningGreetingService:
             )
             if locked.rowcount != 1:
                 return
-            if now.date() != today.date() or not 7 <= now.hour < 9:
+            if now.date() != today.date() or not 8 <= now.hour < 9:
                 await session.commit()
                 return
             await ConversationRepository(session, user.id).context_user(
@@ -296,6 +326,17 @@ class MorningGreetingService:
                 0,
                 assistant_role=user.role,
                 role_id=user.role_id,
+            )
+            session.add(
+                CompanionContactLog(
+                    user_id=user.id,
+                    role_id=user.role_id,
+                    conversation_id=greeting.conversation_id,
+                    action="sent",
+                    reason="morning",
+                    created_at=now,
+                    message_id=proactive.message_id,
+                )
             )
             if self._push:
                 await self._push.enqueue(

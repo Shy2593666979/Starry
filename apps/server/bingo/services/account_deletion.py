@@ -25,6 +25,8 @@ from bingo.db.models import (
     Voice,
     VoiceJob,
 )
+from bingo.db.models.engagement import CompanionContactLog, CompanionEvent
+from bingo.db.models.memories import EventCheckpoint
 from bingo.db.models.stickers import UserSticker
 from bingo.db.models.welcome import WelcomeJob
 from bingo.services.chat import IMAGE_DIRECTORY
@@ -108,9 +110,12 @@ async def delete_account(user: User, session: AsyncSession, context: ServiceCont
     for model in (
         PushOutbox,
         PushDevice,
+        CompanionEvent,
+        CompanionContactLog,
         MorningGreeting,
         CallInvitation,
         ProactiveMessage,
+        EventCheckpoint,
         MemoryCheckpoint,
         Memory,
         DeviceAction,

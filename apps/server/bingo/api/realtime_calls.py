@@ -1,5 +1,6 @@
 from fastapi import APIRouter, WebSocket
 
+from bingo.background.contact_policy import active_call
 from bingo.services import realtime_session as session_service
 from bingo.services.exceptions import ServiceError
 from bingo.services.realtime_call import RealtimeCallProxy, derive_realtime_url
@@ -47,7 +48,8 @@ async def realtime_call(websocket: WebSocket) -> None:
     tool_definitions = [
         definition
         for definition in tool_registry.definitions()
-        if definition["function"]["name"] not in {"device_alarm_create", "assistant_call_invite", "create_report"}
+        if definition["function"]["name"]
+        not in {"device_alarm_create", "assistant_call_invite", "create_report"}
     ]
 
     async def execute_tool(name: str, arguments: str) -> tuple[str, dict[str, object] | None]:
@@ -71,11 +73,12 @@ async def realtime_call(websocket: WebSocket) -> None:
         timeout_seconds=call_settings.timeout_seconds,
         start_with_response=invitation is not None,
     )
-    await proxy.run(
-        websocket,
-        user_id=user.id,
-        conversation_id=conversation.id,
-        on_transcript=handle_transcript,
-        on_tool_call=execute_tool,
-        on_finished=persist_call,
-    )
+    with active_call(user.id):
+        await proxy.run(
+            websocket,
+            user_id=user.id,
+            conversation_id=conversation.id,
+            on_transcript=handle_transcript,
+            on_tool_call=execute_tool,
+            on_finished=persist_call,
+        )

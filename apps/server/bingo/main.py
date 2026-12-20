@@ -66,6 +66,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         poll_seconds=resolved_settings.push.worker_poll_seconds,
     )
     location_service = LocationService(resolved_settings.redis.url)
+    from bingo.agent.decision_model_client import DecisionModelClient
+
+    decision = (
+        DecisionModelClient(resolved_settings.decision_model)
+        if resolved_settings.decision_model.enabled
+        else None
+    )
     engagement_service = (
         None
         if resolved_settings.app.environment == "test"
@@ -73,9 +80,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             database.session_factory,
             model_client,
             redis_url=resolved_settings.redis.url,
-            follow_up_delays=resolved_settings.engagement.follow_up_delays_seconds,
+            decision=decision,
             recommendation_delay=resolved_settings.engagement.recommendation_delay_seconds,
             poll_seconds=resolved_settings.engagement.worker_poll_seconds,
+            worker_concurrency=resolved_settings.engagement.worker_concurrency,
             push_service=push_service,
             timezone=resolved_settings.app.timezone,
             location=location_service,
@@ -96,13 +104,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     reply_tts = ReplyTTS(voice_cloning)
     chat_runs = ChatRunService(database.session_factory, runtime, reply_tts)
     chat_speech = ChatSpeechService(voice_cloning)
-    from bingo.agent.decision_model_client import DecisionModelClient
-
-    decision = (
-        DecisionModelClient(resolved_settings.decision_model)
-        if resolved_settings.decision_model.enabled
-        else None
-    )
     groups = GroupChatService(
         database,
         create_group_model_client(resolved_settings),
@@ -170,6 +171,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if scheduler:
                 scheduler.cancel()
                 await asyncio.gather(scheduler, return_exceptions=True)
+        if engagement_service is not None:
+            await engagement_service.close()
         await welcomes.close()
         await games.close()
         await groups.close()
@@ -179,8 +182,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await voice_cloning.close()
         await application.state.services.maps.close()
         await location_service.close()
-        if engagement_service is not None:
-            await engagement_service.close()
         await push_service.close()
         await tool_registry.aclose()
         if close_model := getattr(model_client, "aclose", None):

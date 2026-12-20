@@ -7,7 +7,7 @@ import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart
 import 'package:bingo/core/appearance/chat_appearance.dart';
 import 'package:bingo/features/chat/presentation/chat_info_page.dart';
 import 'dart:async';
-import 'package:bingo/core/design/chat_scene.dart';
+import 'package:bingo/features/chat/presentation/widgets/message_time_divider.dart';
 import 'package:bingo/shared/widgets/avatar_frame.dart';
 
 import 'package:bingo/core/theme/app_theme.dart';
@@ -379,7 +379,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                           MainAxisSize.min,
                                                       children: [
                                                         if (showTime)
-                                                          _MessageTimeDivider(
+                                                          MessageTimeDivider(
                                                             value: message
                                                                 .createdAt!,
                                                           ),
@@ -557,50 +557,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           const Duration(minutes: 10);
     }
     return true;
-  }
-}
-
-class _MessageTimeDivider extends StatelessWidget {
-  const _MessageTimeDivider({required this.value});
-
-  final DateTime value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 14, 0, 9),
-      child: Center(
-          child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: BingoPalette.chatTimePill.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  child: Text(_format(value),
-                      style: const TextStyle(
-                          color: ChatScene.muted,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w400))))),
-    );
-  }
-
-  String _format(DateTime value) {
-    final local = value.toUtc().add(const Duration(hours: 8));
-    final now = DateTime.now().toUtc().add(const Duration(hours: 8));
-    final today = DateTime(now.year, now.month, now.day);
-    final messageDay = DateTime(local.year, local.month, local.day);
-    final time =
-        '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
-    if (messageDay == today) return time;
-    if (messageDay == today.subtract(const Duration(days: 1))) {
-      return '昨天 $time';
-    }
-    if (local.year == now.year) {
-      return '${local.month}月${local.day}日 $time';
-    }
-    return '${local.year}年${local.month}月${local.day}日 $time';
   }
 }
 

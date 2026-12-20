@@ -6,10 +6,11 @@ import pytest
 from sqlmodel import select
 
 from bingo.agent.model_client import ModelMessage
-from bingo.background.broker import InMemoryTaskBroker
+from bingo.background.broker import BackgroundJob, InMemoryTaskBroker
 from bingo.background.service import EngagementService
-from bingo.config import Settings
 from bingo.db.models import Conversation, MemoryCheckpoint, Message, RolePreference, User
+from bingo.db.models.engagement import CompanionEvent
+from bingo.db.models.memories import EventCheckpoint
 from bingo.db.repositories import MemoryRepository, ProactiveMessageRepository, RoleRepository
 from bingo.db.session import Database
 from bingo.db.time import beijing_now
@@ -33,10 +34,8 @@ class EngagementModel:
 
 
 @pytest.mark.asyncio
-async def test_only_one_hour_followup_is_scheduled_and_legacy_stages_are_ignored(tmp_path):
-    assert Settings().engagement.follow_up_delays_seconds == (3600,)
+async def test_fixed_followups_are_no_longer_scheduled_or_executed(tmp_path):
     database, service, user_id, conversation_id = await _build_service(tmp_path)
-    service._follow_up_delays = (3600,)
     try:
         version = await service.record_user_activity(user_id)
         await service.schedule_after_turn(
@@ -46,10 +45,19 @@ async def test_only_one_hour_followup_is_scheduled_and_legacy_stages_are_ignored
             completed_message_id="completed-message",
         )
         followups = [job for _, _, job in service._broker._jobs if job.kind == "follow_up"]
-        assert len(followups) == 1 and followups[0].payload["stage"] == 1
-        for stage in (2, 3):
-            await service._create_follow_up(
-                {"stage": stage, "user_id": user_id, "conversation_id": conversation_id}
+        assert not followups
+        for stage in (1, 2, 3):
+            await service._execute(
+                BackgroundJob(
+                    "old",
+                    "follow_up",
+                    {
+                        "stage": stage,
+                        "user_id": user_id,
+                        "conversation_id": conversation_id,
+                        "activity_version": version,
+                    },
+                )
             )
         async with database.session_factory() as session:
             assert await ProactiveMessageRepository(session, user_id).list_pending() == []
@@ -68,7 +76,14 @@ async def _build_service(tmp_path: Path) -> tuple[Database, EngagementService, s
         conversation = Conversation(user_id=user.id, title="咖啡")
         session.add(conversation)
         await session.flush()
-        session.add(Message(conversation_id=conversation.id, role="user", content="我喜欢浅烘咖啡"))
+        session.add(
+            Message(
+                conversation_id=conversation.id,
+                role="user",
+                content="我喜欢浅烘咖啡",
+                created_at=beijing_now() - timedelta(seconds=1),
+            )
+        )
         session.add(
             Message(
                 id="completed-message",
@@ -84,7 +99,6 @@ async def _build_service(tmp_path: Path) -> tuple[Database, EngagementService, s
         database.session_factory,
         EngagementModel(),
         redis_url=None,
-        follow_up_delays=(0, 0, 0),
         recommendation_delay=0,
         poll_seconds=0.01,
     )
@@ -145,8 +159,15 @@ async def test_followup_uses_shared_system_context_at_generation_time(
             await memories.add("喜欢温柔陪伴", scope="role", role_id=girlfriend_id)
             await memories.add("约好周末散步", scope="user_role", role_id=girlfriend_id)
             await memories.add("其他伙伴的约定", scope="user_role", role_id=boyfriend_id)
-        payload = {"user_id": user_id, "conversation_id": conversation_id, "stage": 1}
-        await service._create_follow_up(payload)
+        payload = CompanionEvent(
+            user_id=user_id,
+            conversation_id=conversation_id,
+            topic="散步",
+            content="周末散步",
+            event_type="life",
+            expires_at=beijing_now(),
+        )
+        await service._compose_contact(payload)
         context, instruction = captured[0]
         assert context.role == "system"
         for expected in (
@@ -168,7 +189,7 @@ async def test_followup_uses_shared_system_context_at_generation_time(
         assert "我喜欢浅烘咖啡" in instruction.content
         assert "以系统提示词中的当前时间和时区为准" in instruction.content
         current_time = "2026年10月8日（周四晚上） 20:32:00"
-        await service._create_follow_up(payload)
+        await service._compose_contact(payload)
         assert f"当前时间：{current_time}" in captured[1][0].content
         assert "16:32:00" not in captured[1][0].content
         assert location_users == [user_id, user_id]
@@ -197,8 +218,7 @@ async def test_extracts_memory_and_creates_engagement_content(tmp_path: Path) ->
         assert [(item.category, item.content) for item in memories] == [
             ("preference", "用户喜欢浅烘咖啡")
         ]
-        assert len(proactive) == 1
-        assert proactive[0][0].stage == 1
+        assert proactive == []
         assert len(await service.get_recommendations(user_id)) == 3
         assert checkpoint.last_message_id == "completed-message"
     finally:
@@ -243,7 +263,6 @@ async def test_memory_batch_waits_for_completion_and_includes_interrupted_reply(
         database.session_factory,
         model,
         redis_url=None,
-        follow_up_delays=(60, 120, 300),
         recommendation_delay=600,
         poll_seconds=0.01,
     )
@@ -332,7 +351,6 @@ async def test_memory_extraction_prompt_resolves_relative_time(tmp_path: Path) -
         database.session_factory,
         model,
         redis_url=None,
-        follow_up_delays=(60, 120, 300),
         recommendation_delay=600,
         poll_seconds=0.01,
         timezone="Asia/Shanghai",
@@ -342,7 +360,7 @@ async def test_memory_extraction_prompt_resolves_relative_time(tmp_path: Path) -
             {
                 "user_id": "user-time",
                 "conversation_id": "conversation-time",
-                "user_text": "明天早上八点去动物园",
+                "user_text": "明天早上八点开始每天练琴",
                 "assistant_text": "好。",
                 "role_name": "朋友",
             }
@@ -350,8 +368,8 @@ async def test_memory_extraction_prompt_resolves_relative_time(tmp_path: Path) -
 
         prompt = model.prompts[-1]
         assert "当前时间：" in prompt
-        assert "用户：明天早上八点去动物园" in prompt
-        assert "用户将在 YYYY年MM月DD日上午8点去动物园" in prompt
+        assert "用户：明天早上八点开始每天练琴" in prompt
+        assert "用户从 YYYY年MM月DD日起每天上午8点练琴" in prompt
     finally:
         await service.close()
         await database.dispose()
@@ -453,7 +471,9 @@ async def test_recommendation_timer_resets_from_user_message_not_reply(tmp_path,
         version = await service.record_user_activity(user_id, conversation_id)
         now[0] += 120
         await service.schedule_after_turn(
-            user_id=user_id, conversation_id=conversation_id, activity_version=version,
+            user_id=user_id,
+            conversation_id=conversation_id,
+            activity_version=version,
             completed_message_id="completed-message",
         )
         jobs = [entry for entry in service._broker._jobs if entry[2].kind == "recommendations"]
@@ -485,14 +505,20 @@ async def test_partner_activity_and_cache_are_independent(tmp_path):
             second_id = second.id
         first_version = await service.record_user_activity(user_id, conversation_id)
         second_version = await service.record_user_activity(user_id, second_id)
-        assert await service._is_current({
-            "user_id": user_id, "conversation_id": conversation_id,
-            "activity_version": first_version,
-        })
-        assert await service._is_current({
-            "user_id": user_id, "conversation_id": second_id,
-            "activity_version": second_version,
-        })
+        assert await service._is_current(
+            {
+                "user_id": user_id,
+                "conversation_id": conversation_id,
+                "activity_version": first_version,
+            }
+        )
+        assert await service._is_current(
+            {
+                "user_id": user_id,
+                "conversation_id": second_id,
+                "activity_version": second_version,
+            }
+        )
         await _drain(service)
         first_items = await service.get_recommendations(user_id, conversation_id)
         second_items = await service.get_recommendations(user_id, second_id)
@@ -544,7 +570,8 @@ async def test_inflight_recommendations_cannot_restore_cleared_cache(tmp_path, n
 
 @pytest.mark.asyncio
 async def test_failed_background_recommendations_retry_without_entry_generation(
-    tmp_path, monkeypatch,
+    tmp_path,
+    monkeypatch,
 ):
     database, service, user_id, conversation_id = await _build_service(tmp_path)
     now = [100.0]
@@ -573,3 +600,85 @@ async def test_failed_background_recommendations_retry_without_entry_generation(
     finally:
         await service.close()
         await database.dispose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failed", ["event", "memory"])
+async def test_parallel_extractions_retry_only_failed_branch(tmp_path, failed):
+    db, service, uid, cid = await _build_service(tmp_path)
+    started = {key: asyncio.Event() for key in ("event", "memory")}
+    calls = []
+
+    async def complete(messages):
+        prompt = messages[-1].content
+        branch = "event" if "已有事件" in prompt else "memory"
+        other = "memory" if branch == "event" else "event"
+        calls.append(branch)
+        started[branch].set()
+        await asyncio.wait_for(started[other].wait(), timeout=2)
+        if branch == failed and calls.count(branch) == 1:
+            if branch == "event":
+                return "invalid json"
+            raise TimeoutError()
+        if branch == "event":
+            assert "用户：我喜欢浅烘咖啡" in prompt and "记忆作用域" not in prompt
+            return "[]"
+        assert "CREATE" not in prompt
+        return '[{"category":"preference","content":"喜欢浅烘咖啡"}]'
+
+    service._llm.complete = complete
+    try:
+        await service.schedule_after_turn(
+            user_id=uid,
+            conversation_id=cid,
+            activity_version="v",
+            completed_message_id="completed-message",
+        )
+        job = await service._broker.pop_due()
+        await asyncio.wait_for(service._execute(job), timeout=6)
+        assert sorted(calls) == ["event", "memory"]
+        assert len(service._broker._jobs) == 1
+        retry = service._broker._jobs[0][2]
+        assert retry.kind == failed + "_retry"
+        async with db.session_factory() as s:
+            for key, table in [("event", EventCheckpoint), ("memory", MemoryCheckpoint)]:
+                assert bool((await s.exec(select(table))).first()) == (key != failed)
+        await service._execute(retry)
+        await service._execute(job)
+        assert len(calls) == 3 and calls.count(failed) == 2
+        async with db.session_factory() as s:
+            for table in (EventCheckpoint, MemoryCheckpoint):
+                assert (await s.exec(select(table))).one().last_message_id == "completed-message"
+            assert len(await MemoryRepository(s, uid).list()) == 1
+    finally:
+        await service.close()
+        await db.dispose()
+
+
+@pytest.mark.asyncio
+async def test_existing_checkpoint_seeds_event_progress_only_on_upgrade(tmp_path):
+    db, service, uid, cid = await _build_service(tmp_path)
+    try:
+        payload = dict(
+            user_id=uid,
+            conversation_id=cid,
+            role_id=role_id("girlfriend"),
+            completed_message_id="completed-message",
+        )
+        await service._extract_memories(payload)
+        async with db.engine.begin() as conn:
+            await conn.exec_driver_sql("DROP TABLE companion_event_checkpoints")
+        await db.initialize()
+        await service._extract_events(payload)
+        assert len(service._llm.prompts) == 1
+        async with db.session_factory() as s:
+            checkpoint = (await s.exec(select(EventCheckpoint))).one()
+            assert checkpoint.last_message_id == "completed-message"
+            await s.delete(checkpoint)
+            await s.commit()
+        await db.initialize()
+        await service._extract_events(payload)
+        assert len(service._llm.prompts) == 2
+    finally:
+        await service.close()
+        await db.dispose()

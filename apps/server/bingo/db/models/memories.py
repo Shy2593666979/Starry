@@ -42,6 +42,20 @@ class MemoryCheckpoint(SQLModel, table=True):
     )
 
 
+class EventCheckpoint(SQLModel, table=True):
+    __tablename__ = "companion_event_checkpoints"
+    __table_args__ = (UniqueConstraint("user_id", "conversation_id", "role_id"),)
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=36)
+    user_id: str = Field(foreign_key="users.id", ondelete="CASCADE", index=True)
+    conversation_id: str = Field(foreign_key="conversations.id", ondelete="CASCADE", index=True)
+    role_id: str | None = Field(default=None, foreign_key="roles.id", ondelete="CASCADE")
+    last_message_id: str = Field(foreign_key="messages.id", ondelete="CASCADE")
+    updated_at: datetime = Field(
+        default_factory=beijing_now, sa_column=Column(BeijingDateTime(), nullable=False)
+    )
+
+
 class Memory(SQLModel, table=True):
     __tablename__ = "memories"
     __table_args__ = (UniqueConstraint("user_id", "role_id", "scope", "content"),)

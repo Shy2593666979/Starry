@@ -5,6 +5,7 @@ from contextlib import suppress
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, ValidationError
 
+from bingo.background.contact_policy import active_call
 from bingo.services import auth
 from bingo.services.asr import RealtimeAsrProxy
 from bingo.services.exceptions import ServiceError
@@ -137,7 +138,8 @@ async def group_call(socket: WebSocket, group_id: str):
             timeout_seconds=cfg.timeout_seconds,
             sentence_events=True,
         )
-        await proxy.run(AsrBridge(), user_id=user.id)
+        with active_call(user.id):
+            await proxy.run(AsrBridge(), user_id=user.id)
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass
     finally:

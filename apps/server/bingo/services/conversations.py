@@ -11,6 +11,8 @@ from bingo.db.models import (
     PushOutbox,
     User,
 )
+from bingo.db.models.engagement import CompanionContactLog, CompanionEvent
+from bingo.db.models.memories import EventCheckpoint
 from bingo.db.repositories import ConversationRepository
 from bingo.db.time import beijing_now
 from bingo.schemas.chat import (
@@ -79,6 +81,8 @@ async def clear_messages(
         raise ServiceError(409, "请等当前回复或通话结束后再清空")
     if context.engagement is not None:
         await context.engagement.reset_conversation(user.id, conversation_id)
+    for table in (CompanionEvent, CompanionContactLog, EventCheckpoint):
+        await session.exec(delete(table).where(table.conversation_id == conversation_id))
     proactive_ids = select(ProactiveMessage.id).where(
         ProactiveMessage.conversation_id == conversation_id
     )

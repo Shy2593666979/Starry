@@ -158,7 +158,6 @@ async def test_recommendations_and_follow_up_use_the_original_role(tmp_path):
         database.session_factory,
         Model(),
         redis_url=None,
-        follow_up_delays=(0, 0, 0),
         recommendation_delay=0,
         poll_seconds=1,
     )
@@ -180,9 +179,34 @@ async def test_recommendations_and_follow_up_use_the_original_role(tmp_path):
         assert await service.get_recommendations(user.id, girlfriend.id) == ["女朋友话题"]
         await service.clear_recommendations(user.id, girlfriend.id)
         assert await service.get_recommendations(user.id, boyfriend.id) == ["男朋友话题"]
-        await service._create_follow_up(
-            {"user_id": user.id, "conversation_id": girlfriend.id, "stage": 1}
+        from datetime import timedelta
+
+        from bingo.db.models.engagement import CompanionEvent
+        from bingo.db.time import beijing_now
+
+        now = beijing_now().replace(hour=12)
+        event = CompanionEvent(
+            user_id=user.id,
+            conversation_id=girlfriend.id,
+            role_id=girlfriend.role_id,
+            topic="散步",
+            content="散步",
+            event_type="life",
+            next_check_at=now,
+            expires_at=now + timedelta(days=1),
         )
+        async with database.session_factory() as session:
+            from sqlalchemy import update
+
+            await session.exec(update(Message).values(created_at=now - timedelta(hours=2)))
+            session.add(event)
+            await session.commit()
+        from unittest.mock import AsyncMock
+
+        service._companions.now = lambda: now
+        service._companions.decision = AsyncMock()
+        service._companions.decision.decide.return_value = "SEND"
+        await service._companions.process()
         assert "女朋友的故事" in prompts[-1]
         assert "男朋友的故事" not in prompts[-1]
         async with database.session_factory() as session:

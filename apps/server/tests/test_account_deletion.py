@@ -52,7 +52,6 @@ def account_client(tmp_path):
                 app.state.database.session_factory,
                 object(),
                 redis_url=None,
-                follow_up_delays=(3600,),
                 recommendation_delay=18000,
                 poll_seconds=1,
             )

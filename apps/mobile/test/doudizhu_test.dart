@@ -478,6 +478,10 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('doudizhu-bubble-seat-1')), findsOneWidget);
 
+    final bubble = find.byKey(const ValueKey('doudizhu-bubble-seat-1'));
+    final speakingSize = tester.getSize(bubble);
+    expect(find.descendant(of: bubble, matching: find.byIcon(Icons.volume_up_rounded)), findsNothing);
+
     // User sends quick phrase while first AI voice is STILL playing -> AI reply must be dropped!
     await tester.tap(find.byTooltip('快捷语'));
     await tester.pumpAndSettle();
@@ -490,6 +494,7 @@ void main() {
     finishGate.complete();
     await tester.pump(const Duration(milliseconds: 20));
     await tester.pump(const Duration(milliseconds: 20));
+    expect(tester.getSize(bubble), speakingSize);
     await tester.pump(const Duration(milliseconds: 800));
     expect(find.byKey(const ValueKey('doudizhu-bubble-seat-1')), findsNothing);
 

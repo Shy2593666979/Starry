@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from importlib.resources import files
 from uuid import uuid4
 
-from sqlalchemy import event
+from sqlalchemy import event, inspect
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     async_sessionmaker,
@@ -41,6 +41,13 @@ class Database:
 
     async def initialize(self) -> None:
         async with self.engine.begin() as connection:
+            # Only seed on upgrade. Subsequent restarts must not skip failed event extractions.
+            seed_events = await connection.run_sync(
+                lambda conn: (
+                    inspect(conn).has_table("memory_checkpoints")
+                    and not inspect(conn).has_table("companion_event_checkpoints")
+                )
+            )
             await connection.run_sync(SQLModel.metadata.create_all)
             await connection.run_sync(_upgrade_role_schema)
             await connection.run_sync(upgrade_voice_schema)
@@ -49,6 +56,13 @@ class Database:
             await connection.run_sync(_seed_builtin_roles)
             await connection.run_sync(_upgrade_local_sqlite_schema)
             await connection.run_sync(_upgrade_role_conversations)
+            if seed_events:
+                await connection.exec_driver_sql(
+                    "INSERT INTO companion_event_checkpoints "
+                    "(id,user_id,conversation_id,role_id,last_message_id,updated_at) "
+                    "SELECT id,user_id,conversation_id,role_id,last_message_id,updated_at "
+                    "FROM memory_checkpoints"
+                )
             await connection.run_sync(_sync_companion_relationship)
             await connection.run_sync(_upgrade_chat_settings)
             await connection.run_sync(_upgrade_group_v2)
@@ -253,7 +267,8 @@ def _upgrade_local_sqlite_schema(connection) -> None:
     for old_label, code in BUILTIN_RELATION_ALIASES.items():
         connection.exec_driver_sql(
             "UPDATE users SET role_id = (SELECT id FROM roles WHERE code = ? AND owner_id IS NULL) "
-            "WHERE role_id IS NULL AND role = ?", (code, old_label),
+            "WHERE role_id IS NULL AND role = ?",
+            (code, old_label),
         )
     connection.exec_driver_sql(
         """
@@ -450,9 +465,9 @@ def _upgrade_role_conversations(connection) -> None:
         connection.exec_driver_sql("ALTER TABLE conversations ADD COLUMN last_read_at DATETIME")
     now = datetime.now(BEIJING_TIMEZONE).replace(tzinfo=None).isoformat(sep=" ")
     names = dict(connection.exec_driver_sql("SELECT name, id FROM roles").all())
-    builtin_ids = dict(connection.exec_driver_sql(
-        "SELECT code, id FROM roles WHERE owner_id IS NULL"
-    ).all())
+    builtin_ids = dict(
+        connection.exec_driver_sql("SELECT code, id FROM roles WHERE owner_id IS NULL").all()
+    )
     for old_label, code in BUILTIN_RELATION_ALIASES.items():
         names[old_label] = builtin_ids.get(code, role_id(code))
     conversations = connection.exec_driver_sql(
@@ -521,15 +536,21 @@ def _sync_companion_relationship(connection) -> None:
     for old_label, code in BUILTIN_RELATION_ALIASES.items():
         relationship = next(role.relationship for role in BUILTIN_ROLES if role.code == code)
         connection.execute(
-            User.__table__.update().where(
+            User.__table__.update()
+            .where(
                 User.role_id.in_(select(Role.id).where(Role.code == code, Role.owner_id.is_(None))),
                 User.role == old_label,
-            ).values(role=relationship)
+            )
+            .values(role=relationship)
         )
-    connection.execute(User.__table__.update().where(
-        User.role_id.in_(select(Role.id).where(Role.code == "parent", Role.owner_id.is_(None))),
-        User.assistant_name == "文清",
-    ).values(assistant_name=BUILTIN_NICKNAMES["parent"]))
+    connection.execute(
+        User.__table__.update()
+        .where(
+            User.role_id.in_(select(Role.id).where(Role.code == "parent", Role.owner_id.is_(None))),
+            User.assistant_name == "文清",
+        )
+        .values(assistant_name=BUILTIN_NICKNAMES["parent"])
+    )
 
 
 def _seed_builtin_roles(connection) -> None:

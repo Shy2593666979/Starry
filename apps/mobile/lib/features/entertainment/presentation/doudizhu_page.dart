@@ -64,7 +64,6 @@ class _DoudizhuPageState extends State<DoudizhuPage>
   int? _lastPlayerSeat;
   final List<String?> _seatBanners = [null, null, null];
   final List<String?> _seatBubbles = [null, null, null];
-  final List<bool> _seatSpeaking = [false, false, false];
   final List<int> _bubbleEpochs = [0, 0, 0];
   bool _aiVoiceBusy = false;
   int _aiVoiceGeneration = 0;
@@ -121,8 +120,6 @@ class _DoudizhuPageState extends State<DoudizhuPage>
   void _cancelAiSpeechState() {
     _aiVoiceGeneration++;
     _aiVoiceBusy = false;
-    _seatSpeaking[1] = false;
-    _seatSpeaking[2] = false;
     unawaited(_audio.stopSpeech());
   }
 
@@ -185,7 +182,6 @@ class _DoudizhuPageState extends State<DoudizhuPage>
     _lastPlayerSeat = null;
     _seatBanners[0] = _seatBanners[1] = _seatBanners[2] = null;
     _seatBubbles[0] = _seatBubbles[1] = _seatBubbles[2] = null;
-    _seatSpeaking[0] = _seatSpeaking[1] = _seatSpeaking[2] = false;
     _lastAiFinishedAt = null;
     _remindedThisTurn = false;
     _cachedHints = const [];
@@ -291,8 +287,6 @@ class _DoudizhuPageState extends State<DoudizhuPage>
       setState(() {
         _seatBubbles[1] = seat == 1 ? message : null;
         _seatBubbles[2] = seat == 2 ? message : null;
-        _seatSpeaking[1] = false;
-        _seatSpeaking[2] = false;
       });
       _bubbleTimers[seat] = Timer(const Duration(milliseconds: 2600), () {
         if (voiceGen != _aiVoiceGeneration) return;
@@ -325,8 +319,6 @@ class _DoudizhuPageState extends State<DoudizhuPage>
             setState(() {
               _seatBubbles[1] = seat == 1 ? message : null;
               _seatBubbles[2] = seat == 2 ? message : null;
-              _seatSpeaking[1] = seat == 1;
-              _seatSpeaking[2] = seat == 2;
             });
           },
         )
@@ -335,7 +327,6 @@ class _DoudizhuPageState extends State<DoudizhuPage>
       _aiVoiceBusy = false;
       _lastAiFinishedAt = DateTime.now();
       if (!mounted) return;
-      setState(() => _seatSpeaking[seat] = false);
       if (revealed && activeEpoch != null) {
         final epoch = activeEpoch!;
         _bubbleTimers[seat]?.cancel();
@@ -1024,7 +1015,6 @@ class _DoudizhuPageState extends State<DoudizhuPage>
                         child: _SideSpeechBubble(
                           key: const ValueKey('doudizhu-bubble-seat-1'),
                           text: _seatBubbles[1]!,
-                          speaking: _seatSpeaking[1],
                           tailSide: _BubbleTailSide.left,
                         ),
                       ),
@@ -1048,7 +1038,6 @@ class _DoudizhuPageState extends State<DoudizhuPage>
                         child: _SideSpeechBubble(
                           key: const ValueKey('doudizhu-bubble-seat-2'),
                           text: _seatBubbles[2]!,
-                          speaking: _seatSpeaking[2],
                           tailSide: _BubbleTailSide.right,
                         ),
                       ),
@@ -1066,7 +1055,6 @@ class _DoudizhuPageState extends State<DoudizhuPage>
                         child: _SideSpeechBubble(
                           key: const ValueKey('doudizhu-bubble-seat-0'),
                           text: _seatBubbles[0]!,
-                          speaking: false,
                           tailSide: _BubbleTailSide.bottomLeft,
                         ),
                       ),
@@ -1708,12 +1696,10 @@ class _SideSpeechBubble extends StatelessWidget {
   const _SideSpeechBubble({
     super.key,
     required this.text,
-    required this.speaking,
     required this.tailSide,
   });
 
   final String text;
-  final bool speaking;
   final _BubbleTailSide tailSide;
 
   @override
@@ -1724,10 +1710,8 @@ class _SideSpeechBubble extends StatelessWidget {
         color: const Color(0xFAFFFDF8),
         borderRadius: BorderRadius.circular(15),
         border: Border.all(
-          color: speaking
-              ? const Color(0xFFEA7636)
-              : const Color(0xFFEED0AF),
-          width: speaking ? 1.4 : 1.1,
+          color: const Color(0xFFEED0AF),
+          width: 1.1,
         ),
         boxShadow: const [
           BoxShadow(
@@ -1737,31 +1721,16 @@ class _SideSpeechBubble extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (speaking) ...[
-            const Icon(
-              Icons.volume_up_rounded,
-              size: 14,
-              color: Color(0xFFEA6320),
-            ),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12.5,
-                height: 1.3,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF3E291C),
-              ),
-            ),
-          ),
-        ],
+      child: Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: 12.5,
+          height: 1.3,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF3E291C),
+        ),
       ),
     );
 
@@ -1791,8 +1760,7 @@ class _SideSpeechBubble extends StatelessWidget {
       painter: _BubbleTailPainter(
         direction: tailSide,
         fillColor: const Color(0xFAFFFDF8),
-        borderColor:
-            speaking ? const Color(0xFFEA7636) : const Color(0xFFEED0AF),
+        borderColor: const Color(0xFFEED0AF),
       ),
     );
 

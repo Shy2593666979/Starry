@@ -133,14 +133,14 @@ async def test_random_time_persists_across_restart(setup_morning, monkeypatch):
 async def test_greeting_uses_partner_yesterday_memory_and_personality_once(setup_morning):
     database, service, model, clock, identity, conversation_id, weather = setup_morning
     await service.process()
-    clock[0] = clock[0].replace(hour=7)
+    clock[0] = clock[0].replace(hour=8)
     async with database.session_factory() as session:
         session.add(
             Message(
                 conversation_id=conversation_id,
                 role="user",
                 content="今天的新消息",
-                created_at=clock[0],
+                created_at=clock[0] - timedelta(minutes=31),
             )
         )
         await session.commit()
@@ -192,7 +192,7 @@ async def test_never_sends_after_nine(setup_morning):
 async def test_failure_retries_without_duplicate_message(setup_morning):
     database, service, model, clock, identity, conversation_id, weather = setup_morning
     await service.process()
-    clock[0] = clock[0].replace(hour=7)
+    clock[0] = clock[0].replace(hour=8)
     model.fail = True
     await service.process()
     async with database.session_factory() as session:
@@ -208,7 +208,7 @@ async def test_failure_retries_without_duplicate_message(setup_morning):
 async def test_parallel_workers_do_not_duplicate_greeting(setup_morning):
     database, service, model, clock, identity, conversation_id, weather = setup_morning
     await service.process()
-    clock[0] = clock[0].replace(hour=7)
+    clock[0] = clock[0].replace(hour=8)
     second = MorningGreetingService(database.session_factory, model, weather=weather)
     await asyncio.gather(service.process(), second.process())
     async with database.session_factory() as session:
@@ -225,7 +225,7 @@ async def test_deleted_partner_is_skipped(setup_morning):
         role.deleted = True
         session.add(role)
         await session.commit()
-    clock[0] = clock[0].replace(hour=7)
+    clock[0] = clock[0].replace(hour=8)
     await service.process()
     async with database.session_factory() as session:
         assert (await session.exec(select(MorningGreeting))).one().status == "skipped"
@@ -247,7 +247,7 @@ async def test_weather_is_injected_only_after_real_region_lookup(setup_morning):
 
     service._location = Location()
     await service.process()
-    clock[0] = clock[0].replace(hour=7)
+    clock[0] = clock[0].replace(hour=8)
     await service.process()
     assert "晴，18～25" in model.calls[0][-1].content
     assert "用户当前位置：北京市海淀区" in model.calls[0][0].content
@@ -263,7 +263,7 @@ async def test_push_failure_rolls_back_message_and_daily_marker(setup_morning):
 
     service._push = FailingPush()
     await service.process()
-    clock[0] = clock[0].replace(hour=7)
+    clock[0] = clock[0].replace(hour=8)
     await service.process()
     async with database.session_factory() as session:
         assert await ProactiveMessageRepository(session, identity).list_pending() == []
@@ -293,7 +293,7 @@ async def test_morning_message_and_real_push_outbox_are_committed_once(setup_mor
             app_version="test",
         )
     await service.process()
-    clock[0] = clock[0].replace(hour=7)
+    clock[0] = clock[0].replace(hour=8)
     await service.process()
     await service.process()
     async with database.session_factory() as session:
@@ -308,7 +308,7 @@ async def test_morning_message_and_real_push_outbox_are_committed_once(setup_mor
 async def test_failures_stop_after_three_attempts(setup_morning):
     database, service, model, clock, identity, conversation_id, weather = setup_morning
     await service.process()
-    clock[0] = clock[0].replace(hour=7)
+    clock[0] = clock[0].replace(hour=8)
     model.fail = True
     for _attempt in range(4):
         await service.process()
@@ -335,7 +335,7 @@ async def test_greeting_finishing_after_nine_is_not_sent(setup_morning):
 
 
 @pytest.mark.asyncio
-async def test_every_chatted_partner_greets_once_with_separate_context(setup_morning):
+async def test_only_one_morning_greeting_per_user_with_separate_context(setup_morning):
     database, service, model, clock, identity, conversation_id, weather = setup_morning
     async with database.session_factory() as session:
         boyfriend = await RoleRepository(session).get_by_name("男朋友")
@@ -364,29 +364,24 @@ async def test_every_chatted_partner_greets_once_with_separate_context(setup_mor
         await session.commit()
         latest_boyfriend_conversation = other.id
     await service.process()
-    clock[0] = clock[0].replace(hour=7)
+    clock[0] = clock[0].replace(hour=8)
     await service.process()
     await service.process()
-    assert len(model.calls) == 2
-    girlfriend_call = next(call for call in model.calls if "甜甜" in call[0].content)
-    boyfriend_call = next(call for call in model.calls if "暖暖" in call[0].content)
-    assert "女朋友要温柔鼓励" in girlfriend_call[0].content
-    assert "男朋友专属记忆" not in girlfriend_call[0].content
-    assert "男朋友专属记忆" in boyfriend_call[0].content
-    assert "女朋友要温柔鼓励" not in boyfriend_call[0].content
-    assert "明天要面试" in girlfriend_call[-1].content
-    assert "同一伙伴最新会话" not in girlfriend_call[-1].content
-    assert "同一伙伴最新会话" in boyfriend_call[-1].content
-    assert "明天要面试" not in boyfriend_call[-1].content
+    assert 1 <= len(model.calls) <= 2
+    for system, prompt in model.calls:
+        if "甜甜" in system.content:
+            assert "女朋友要温柔鼓励" in system.content and "男朋友专属记忆" not in system.content
+            assert "明天要面试" in prompt.content and "同一伙伴最新会话" not in prompt.content
+        else:
+            assert "男朋友专属记忆" in system.content and "女朋友要温柔鼓励" not in system.content
+            assert "同一伙伴最新会话" in prompt.content and "明天要面试" not in prompt.content
     async with database.session_factory() as session:
         pending = await ProactiveMessageRepository(session, identity).list_pending()
-        assert {message.conversation_id for proactive, message in pending} == {
-            conversation_id,
-            latest_boyfriend_conversation,
-        }
+        assert len(pending) == 1
+        assert pending[0][1].conversation_id in {conversation_id, latest_boyfriend_conversation}
         scheduled = (await session.exec(select(MorningGreeting))).all()
         assert len(scheduled) == 2
-        assert all(greeting.status == "sent" for greeting in scheduled)
+        assert sorted(g.status for g in scheduled) == ["sent", "skipped"]
 
 
 @pytest.mark.asyncio
@@ -405,8 +400,16 @@ async def test_upgrade_preserves_previously_sent_greeting_and_allows_other_partn
         )
         await connection.exec_driver_sql(
             "INSERT INTO morning_greetings VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            ("old-greeting", identity, conversation_id, "2026-10-03", "2026-10-03 07:00:00",
-             "sent", 1, None),
+            (
+                "old-greeting",
+                identity,
+                conversation_id,
+                "2026-10-03",
+                "2026-10-03 07:00:00",
+                "sent",
+                1,
+                None,
+            ),
         )
     await database.initialize()
     await database.initialize()

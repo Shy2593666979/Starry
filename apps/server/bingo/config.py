@@ -103,8 +103,8 @@ class RedisSettings(BaseModel):
 
 
 class EngagementSettings(BaseModel):
+    worker_concurrency: int = Field(default=4, ge=1, le=32)
     worker_poll_seconds: float = 2.0
-    follow_up_delays_seconds: tuple[int, ...] = (3600,)
     recommendation_delay_seconds: int = 18000
 
 

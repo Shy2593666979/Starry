@@ -3,6 +3,7 @@ import heapq
 import json
 import time
 from dataclasses import dataclass
+from itertools import count
 from typing import Any, Protocol
 from uuid import uuid4
 
@@ -44,6 +45,7 @@ class TaskBroker(Protocol):
 
 class InMemoryTaskBroker:
     def __init__(self) -> None:
+        self._sequence = count()
         self._versions: dict[str, str] = {}
         self._recommendations: dict[str, list[str]] = {}
         self._jobs: list[tuple[float, str, BackgroundJob]] = []
@@ -74,7 +76,7 @@ class InMemoryTaskBroker:
         return self._versions.get(user_id)
 
     async def schedule(self, kind: str, payload: dict[str, Any], delay: int) -> None:
-        job = BackgroundJob(str(uuid4()), kind, payload)
+        job = BackgroundJob(f"{next(self._sequence):020d}", kind, payload)
         async with self._lock:
             heapq.heappush(self._jobs, (time.time() + delay, job.id, job))
 
