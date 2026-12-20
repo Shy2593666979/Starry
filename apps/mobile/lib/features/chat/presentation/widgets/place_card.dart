@@ -97,7 +97,9 @@ class _PlaceView extends StatelessWidget {
       ? '${p["distance"]} 米'
       : '${(p["distance"] / 1000).toStringAsFixed(1)} 公里';
   String get origin =>
-      p['origin']['source'] == 'device' ? '你' : p['origin']['name'];
+      p['origin']['source'] == 'device' && p['origin']['name'] != '上次定位'
+          ? '你'
+          : p['origin']['name'];
   void navigate(BuildContext context) => openMapRoute(
       context, {'origin': p['origin'], 'destination': p, 'mode': 'walking'});
   Future<void> dial(BuildContext context) async {

@@ -2,7 +2,6 @@ import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/data/companion_reminders.dart';
 import 'package:bingo/features/chat/data/companion_store.dart';
 import 'package:bingo/features/chat/models/moment_completion.dart';
 import 'package:bingo/features/chat/models/focus_clock.dart';
@@ -12,13 +11,12 @@ import 'package:bingo/features/chat/presentation/companion_records_page.dart';
 import 'package:bingo/features/chat/presentation/widgets/chat_menu_icon.dart';
 import 'package:bingo/features/chat/presentation/widgets/diary_mood_selector.dart';
 import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 enum CompanionMoment {
   focus('一起专注', ChatMenuSymbol.focus, '把这段时间，留给一件重要的小事'),
-  promise('小约定', ChatMenuSymbol.promise, '和搭子约好，一件值得期待的小事'),
+  promise('搭子约定', ChatMenuSymbol.promise, '和搭子约好，一件值得期待的小事'),
   sleep('陪我入睡', ChatMenuSymbol.sleep, '不用急着回应，慢慢放松下来'),
   diary('今日小记', ChatMenuSymbol.diary, '今天的心情和小事，都可以留在这里');
 
@@ -46,7 +44,6 @@ class CompanionMomentPage extends StatefulWidget {
 class _CompanionMomentPageState extends State<CompanionMomentPage>
     with WidgetsBindingObserver {
   final _store = CompanionStore();
-  final _reminders = CompanionReminders();
   final _text = TextEditingController();
   Timer? _timer;
   FocusClock? _focus;
@@ -54,7 +51,6 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
   int _minutes = 25;
   String _mood = '还不错';
   String _sleepMode = '睡前故事';
-  DateTime _promiseTime = DateTime.now().add(const Duration(days: 1));
   SleepSession? _sleepSession;
   String _sessionId = 'moment-${DateTime.now().microsecondsSinceEpoch}';
   bool _summarySent = false;
@@ -62,7 +58,6 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
   bool _allowPop = false;
   bool _returning = false;
   int _diaryRecorded = 0;
-  int _promiseRecorded = 0;
   Future<void>? _endTask;
   bool _loading = true;
   bool _busy = false;
@@ -102,24 +97,6 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
           _summarySent = raw['summary_sent'] as bool? ?? false;
         }
         _activity = raw['activity'] as String? ?? _activity;
-        if (widget.kind == CompanionMoment.promise) {
-          for (final entry in _entries) {
-            final time = DateTime.parse(entry['time'] as String);
-            if (entry['status'] == 'waiting' && time.isAfter(DateTime.now())) {
-              try {
-                await _reminders.schedule(
-                    id: entry['id'] as String,
-                    title: '${widget.partnerName}的小约定',
-                    body: entry['text'] as String,
-                    time: time);
-              } on PlatformException catch (error) {
-                if (mounted) {
-                  showCenterToast(context, error.message ?? '请检查通知权限');
-                }
-              }
-            }
-          }
-        }
       }
     } on PlatformException catch (error) {
       _loadFailed = true;
@@ -257,8 +234,6 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
 
   String _duration(int seconds) =>
       '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
-  String _date(DateTime value) =>
-      '${value.month}月${value.day}日 ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
 
   void _resetSession([String? id]) {
     _sessionId = id ?? 'moment-${DateTime.now().microsecondsSinceEpoch}';
@@ -335,7 +310,7 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
           await _recordEnd(
               '结束了$_activity专注，共${elapsed ~/ 60}分${elapsed % 60}秒。');
         case CompanionMoment.promise:
-          await _recordEnd('本次保存了$_promiseRecorded个小约定。');
+          return;
         case CompanionMoment.diary:
           await _recordEnd('记录了$_diaryRecorded篇今日小记，内容只保存在我的小记中。');
         case CompanionMoment.sleep:
@@ -450,117 +425,6 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
       ])
     ];
   }
-
-  Future<void> _pickTime() async {
-    var selected = _promiseTime.isAfter(DateTime.now())
-        ? _promiseTime
-        : DateTime.now().add(const Duration(minutes: 5));
-    await showModalBottomSheet<void>(
-        context: context,
-        builder: (sheetContext) => SafeArea(
-            child: SizedBox(
-                height: 310,
-                child: Column(children: [
-                  Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        TextButton(
-                            onPressed: () => Navigator.pop(sheetContext),
-                            child: const Text('取消')),
-                        const Text('约好一个时间'),
-                        TextButton(
-                            onPressed: () {
-                              setState(() => _promiseTime = selected);
-                              Navigator.pop(sheetContext);
-                            },
-                            child: const Text('确定')),
-                      ]),
-                  Expanded(
-                      child: CupertinoDatePicker(
-                          mode: CupertinoDatePickerMode.dateAndTime,
-                          initialDateTime: selected,
-                          minimumDate: DateTime.now(),
-                          maximumDate:
-                              DateTime.now().add(const Duration(days: 365)),
-                          use24hFormat: true,
-                          onDateTimeChanged: (value) => selected = value)),
-                ]))));
-  }
-
-  Future<void> _savePromise() async {
-    final content = _text.text.trim();
-    if (content.isEmpty || !_promiseTime.isAfter(DateTime.now())) {
-      showCenterToast(context, '写下约定，并选择未来的时间');
-      return;
-    }
-    final id = 'moment-${DateTime.now().microsecondsSinceEpoch}';
-    await _reminders.schedule(
-        id: id,
-        title: '${widget.partnerName}的小约定',
-        body: content,
-        time: _promiseTime);
-    final entry = {
-      'id': id,
-      'text': content,
-      'time': _promiseTime.toIso8601String(),
-      'status': 'waiting'
-    };
-    final previous = List<Map<String, dynamic>>.of(_entries);
-    _entries.removeWhere((value) => value['id'] == id);
-    _entries.insert(0, entry);
-    try {
-      await _save();
-    } catch (_) {
-      _entries
-        ..clear()
-        ..addAll(previous);
-      await _reminders.cancel(id);
-      for (final old in previous.where(
-          (value) => value['id'] == id && value['status'] == 'waiting')) {
-        final time = DateTime.parse(old['time'] as String);
-        if (time.isAfter(DateTime.now())) {
-          await _reminders.schedule(
-              id: id,
-              title: '${widget.partnerName}的小约定',
-              body: old['text'] as String,
-              time: time);
-        }
-      }
-      rethrow;
-    }
-    _text.clear();
-    if (_summarySent) {
-      _resetSession();
-      _promiseRecorded = 0;
-    }
-    _hasWork = true;
-    _promiseRecorded++;
-    await _recordEnd('保存了一个小约定，到时间会提醒我。');
-  }
-
-  List<Widget> _promiseContent() => [
-        _card([
-          Text('想和${widget.partnerName}约好什么？',
-              style:
-                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 18),
-          TextField(
-              controller: _text,
-              maxLength: 200,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                  hintText: '明晚一起散步十分钟', counterText: '')),
-          const SizedBox(height: 12),
-          ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.schedule_rounded),
-              title: const Text('约定时间'),
-              subtitle: Text(_date(_promiseTime)),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: _busy ? null : _pickTime),
-          _button('存下这个小约定', _savePromise),
-        ]),
-      ];
 
   Future<void> _startSleep() async {
     final previous = _sleepSession;
@@ -770,7 +634,7 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
                                 child: LinearProgressIndicator()),
                           ...switch (widget.kind) {
                             CompanionMoment.focus => _focusContent(),
-                            CompanionMoment.promise => _promiseContent(),
+                            CompanionMoment.promise => <Widget>[],
                             CompanionMoment.sleep => _sleepContent(),
                             CompanionMoment.diary => _diaryContent(),
                           },

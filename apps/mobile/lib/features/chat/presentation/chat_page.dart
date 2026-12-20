@@ -1,3 +1,4 @@
+import 'package:bingo/features/chat/presentation/agreement_page.dart';
 import 'package:bingo/features/chat/presentation/widgets/voice_playback_queue.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -168,6 +169,20 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Future<void> _openMoment(CompanionMoment kind) async {
     await widget.controller.stopSpeech();
     if (!mounted) return;
+    if (kind == CompanionMoment.promise) {
+      final id = widget.controller.conversationId;
+      if (id == null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('请等待会话加载完成')));
+        return;
+      }
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => AgreementPage(
+              partner: widget.assistantName,
+              request: (action, data) =>
+                  widget.controller.agreements(id, action, data))));
+      return;
+    }
     final route = MaterialPageRoute<MomentCompletion>(
         builder: (_) => CompanionMomentPage(
             kind: kind,
@@ -665,8 +680,8 @@ class _ChatHeader extends StatelessWidget {
                   child: IconButton(
                       onPressed: onInfo,
                       tooltip: '聊天信息',
-                      icon: const Icon(Icons.menu,
-                          size: 23, color: BingoPalette.ink))),
+                      icon: const Icon(Icons.more_horiz_rounded,
+                          size: 26, color: BingoPalette.ink))),
             ])));
   }
 }

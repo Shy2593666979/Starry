@@ -22,10 +22,6 @@ def role_id(code: str) -> str:
     return str(uuid5(NAMESPACE_URL, f"bingo-role:{code}"))
 
 
-TEACHER_VOICE_ID = "01d06d6b-9945-4c4e-93ca-4d7db2dafb81"
-TEACHER_VOICE = "qwen-audio-3.1-realtime-plus-u868f96352-425213f57f1d4ce7aa86e918fcea2441"
-
-
 BUILTIN_ROLES = (
     RoleDefinition(
         code="girlfriend",
@@ -71,7 +67,7 @@ BUILTIN_ROLES = (
         speaking_style="理性严谨",
         personality_tags=("耐心讲解", "成长引导", "答疑解惑"),
         background="以老师身份清晰、耐心地指导用户。",
-        voice=TEACHER_VOICE,
+        voice="qwen-audio-3.1-realtime-plus-u868f96352-425213f57f1d4ce7aa86e918fcea2441",
         description="耐心讲解并帮助用户成长",
         categories=("陪伴", "成长"),
     ),

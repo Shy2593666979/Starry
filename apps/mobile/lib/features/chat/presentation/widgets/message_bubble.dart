@@ -1,3 +1,4 @@
+import 'package:bingo/features/chat/presentation/widgets/report_card.dart';
 import 'package:bingo/features/chat/presentation/widgets/route_card.dart';
 import 'package:bingo/features/chat/presentation/widgets/place_card.dart';
 import 'package:bingo/features/stickers/chat_emoji.dart';
@@ -82,11 +83,18 @@ class MessageBubble extends StatelessWidget {
     final route = parts.firstOrNull?.routeId;
     final sticker = route != null
         ? Flexible(
-            child: parts.first.isPlace
-                ? PlaceCard(
+            child: parts.first.isReport
+                ? ReportCard(
                     key: ValueKey(route), id: route, token: imageAccessToken)
-                : RouteCard(
-                    key: ValueKey(route), id: route, token: imageAccessToken))
+                : parts.first.isPlace
+                    ? PlaceCard(
+                        key: ValueKey(route),
+                        id: route,
+                        token: imageAccessToken)
+                    : RouteCard(
+                        key: ValueKey(route),
+                        id: route,
+                        token: imageAccessToken))
         : legacy != null
             ? StickerMessageView(legacy)
             : contentOverride == null &&

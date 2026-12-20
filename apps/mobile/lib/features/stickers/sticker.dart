@@ -61,7 +61,7 @@ class ChatSticker {
 
   static String preview(String text) {
     final sticker = parse(text);
-    return sticker == null ? text.replaceAll(RegExp(r'\[\[place:[\w-]+\]\]'), '[地点]').replaceAll(RegExp(r'\[\[route:[\w-]+\]\]'), '[路线]') : '[表情] ${sticker.label}';
+    return sticker == null ? text.replaceAll(RegExp(r'\[\[report:[\w-]+\]\]'), '[简报]').replaceAll(RegExp(r'\[\[place:[\w-]+\]\]'), '[地点]').replaceAll(RegExp(r'\[\[route:[\w-]+\]\]'), '[路线]') : '[表情] ${sticker.label}';
   }
 
   // Read-only compatibility for messages saved before the emoji panel.

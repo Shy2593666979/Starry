@@ -9,6 +9,15 @@ from bingo.tools import web_search
 from bingo.tools.base import ToolResult
 
 
+@pytest.fixture(autouse=True)
+def isolate_bing_contract(monkeypatch):
+    # These tests exercise Bing and image fallback with a Bing-only HTTP stub.
+    async def no_secondary(*args):
+        return []
+
+    monkeypatch.setattr(web_search, "fetch_source", no_secondary)
+
+
 def test_search_schema_has_only_one_query_field_with_one_to_three_items():
     schema = web_search.WebSearchTool.parameters
     assert schema["required"] == ["query"]

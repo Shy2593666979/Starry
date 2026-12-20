@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bingo/core/device/region_location_service.dart';
 
 import 'package:bingo/core/design/apricot_scaffold.dart';
 import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
@@ -158,6 +159,44 @@ class _SettingsPageState extends State<SettingsPage> {
                       onDeleted: widget.onAccountDeleted!))))
       ]);
 
+  bool _changingLocation = false;
+
+  Future<void> _changeLocation(
+      BuildContext context, StateSetter update, bool enabled) async {
+    final api = widget.gateway;
+    if (api is! HttpApiGateway || _changingLocation) return;
+    _changingLocation = true;
+    const service = RegionLocationService();
+    final id = widget.profile.id;
+    try {
+      if (!enabled) {
+        await service.setPreciseCache(id, false);
+        await api.clearCurrentRegion();
+        await service.didClear(id);
+      } else {
+        if (!await service.confirmCache(context) || !mounted) return;
+        final result = await service.preciseFix(id, retry: true);
+        if (!mounted || widget.profile.id != id) return;
+        if (result.denied) {
+          await api.clearCurrentRegion();
+          if (context.mounted) showCenterToast(context, '请在系统设置中允许精确定位');
+          return;
+        }
+        await service.setPreciseCache(id, true);
+        if (result.fix != null && mounted && widget.profile.id == id) {
+          await api.saveCurrentRegion(result.fix!);
+        } else if (context.mounted) {
+          showCenterToast(context, '暂未定位，下次进入应用时重试');
+        }
+      }
+    } on Exception {
+      if (context.mounted) showCenterToast(context, '位置同步失败，请联网后重试');
+    } finally {
+      _changingLocation = false;
+      if (context.mounted) update(() {});
+    }
+  }
+
   void _privacy() => Navigator.of(context).push<void>(MaterialPageRoute(
       builder: (_) => StatefulBuilder(
           builder: (context, update) => ApricotScaffold(
@@ -167,6 +206,25 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: [
                     ApricotPanel(
                         child: Column(children: [
+                      if (widget.gateway is HttpApiGateway)
+                        FutureBuilder<bool?>(
+                            future: const RegionLocationService()
+                                .preciseCache(widget.profile.id),
+                            builder: (context, snapshot) {
+                              final enabled = snapshot.data == true;
+                              return ApricotRow(
+                                  title: '精确位置缓存',
+                                  subtitle: '仅保留最新位置，最长 7 天',
+                                  minHeight: 51,
+                                  showChevron: false,
+                                  trailing: CupertinoSwitch(
+                                      value: enabled,
+                                      activeTrackColor: ApricotScaffold.accent,
+                                      onChanged: (value) => _changeLocation(
+                                          context, update, value)),
+                                  onTap: () => _changeLocation(
+                                      context, update, !enabled));
+                            }),
                       ApricotRow(
                           title: '通话字幕',
                           subtitle: '在通话中显示双方的实时字幕',
@@ -239,8 +297,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 12),
                   ApricotPanel(
                       child: Column(children: [
-                    ApricotRow(
-                        title: '账号与安全', minHeight: 51, onTap: _account),
+                    ApricotRow(title: '账号与安全', minHeight: 51, onTap: _account),
                     ApricotRow(
                         title: '个人资料',
                         minHeight: 51,
@@ -273,8 +330,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         trailingText: '已开启',
                         minHeight: 51,
                         onTap: _notifications),
-                    ApricotRow(
-                        title: '隐私设置', minHeight: 51, onTap: _privacy),
+                    ApricotRow(title: '隐私设置', minHeight: 51, onTap: _privacy),
                     ApricotRow(
                         title: '存储空间',
                         trailingText: '$cacheMb MB',

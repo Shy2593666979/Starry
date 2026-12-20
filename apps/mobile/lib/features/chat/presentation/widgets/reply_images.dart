@@ -1,3 +1,4 @@
+import 'package:bingo/features/chat/presentation/widgets/report_card.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
@@ -5,9 +6,10 @@ import 'package:bingo/features/chat/presentation/widgets/route_card.dart';
 import 'package:bingo/features/chat/presentation/widgets/place_card.dart';
 
 final routeMarkerPattern = RegExp(
-    r'\[\[(?:route|place):([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\]\]');
+    r'\[\[(?:route|place|report):([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\]\]');
 
 class ReplyPart {
+  bool get isReport => value.startsWith("[[report:") && routeId != null;
   bool get isPlace => value.startsWith("[[place:") && routeId != null;
   String? get routeId => routeMarkerPattern.firstMatch(value)?.group(1);
   bool get isMedia => isImage || routeId != null;
@@ -107,7 +109,12 @@ class ReplyImages extends StatelessWidget {
           for (var i = 0; i < parts.length; i++)
             if (voice == null || parts[i].isMedia) ...[
               if (i > 0) const SizedBox(height: 14),
-              if (parts[i].isPlace)
+              if (parts[i].isReport)
+                ReportCard(
+                    key: ValueKey(parts[i].routeId),
+                    id: parts[i].routeId!,
+                    token: token)
+              else if (parts[i].isPlace)
                 PlaceCard(
                     key: ValueKey(parts[i].routeId),
                     id: parts[i].routeId!,

@@ -534,23 +534,14 @@ class _GroupChatPageState extends State<GroupChatPage>
                                 Positioned(
                                     left: 54,
                                     right: 54,
-                                    child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(group?.name ?? '群聊',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: BingoPalette.ink)),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                              '${group?.activeMembers.length ?? 0} 位搭子',
-                                              style: const TextStyle(
-                                                  fontSize: 12,
-                                                  color: BingoPalette.muted)),
-                                        ])),
+                                    child: Text(group?.name ?? '群聊',
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            color: BingoPalette.ink))),
                                 Align(
                                     alignment: Alignment.centerLeft,
                                     child: IconButton(
@@ -565,8 +556,8 @@ class _GroupChatPageState extends State<GroupChatPage>
                                     child: IconButton(
                                         tooltip: '群聊信息',
                                         onPressed: _info,
-                                        icon: const Icon(Icons.menu_rounded,
-                                            size: 24,
+                                        icon: const Icon(Icons.more_horiz_rounded,
+                                            size: 26,
                                             color: BingoPalette.ink))),
                               ]))),
                       if (_chat.error != null)

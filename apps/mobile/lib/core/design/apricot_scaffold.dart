@@ -10,6 +10,7 @@ class ApricotScaffold extends StatelessWidget {
     super.key,
     required this.body,
     this.darkHeader = false,
+    this.backgroundGradient,
     this.appBar,
     this.bottomNavigationBar,
     this.floatingActionButton,
@@ -17,6 +18,7 @@ class ApricotScaffold extends StatelessWidget {
 
   final Widget body;
   final bool darkHeader;
+  final Gradient? backgroundGradient;
   final PreferredSizeWidget? appBar;
   final Widget? bottomNavigationBar, floatingActionButton;
 
@@ -143,6 +145,7 @@ class ApricotScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
+    final family = base.textTheme.bodyMedium?.fontFamily;
     const border = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(14)),
       borderSide: BorderSide.none,
@@ -171,7 +174,7 @@ class ApricotScaffold extends StatelessWidget {
         bodySmall: smallStyle,
         labelLarge: buttonTextStyle.copyWith(color: ink),
         labelMedium: labelStyle,
-      ),
+      ).apply(fontFamily: family),
       appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: Colors.transparent,
         foregroundColor: ink,
@@ -183,7 +186,8 @@ class ApricotScaffold extends StatelessWidget {
         scrolledUnderElevation: 0,
         iconTheme: const IconThemeData(color: ink, size: 22),
         actionsIconTheme: const IconThemeData(color: accent, size: 21),
-        titleTextStyle: const TextStyle(
+        titleTextStyle: TextStyle(
+          fontFamily: family,
           fontSize: 17,
           fontWeight: FontWeight.w500,
           color: ink,
@@ -205,7 +209,7 @@ class ApricotScaffold extends StatelessWidget {
           minimumSize: const Size(0, 51),
           foregroundColor: Colors.white,
           backgroundColor: accent,
-          textStyle: buttonTextStyle,
+          textStyle: buttonTextStyle.copyWith(fontFamily: family),
           elevation: 0,
           shadowColor: Colors.transparent,
         ).copyWith(
@@ -225,7 +229,7 @@ class ApricotScaffold extends StatelessWidget {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: accent,
-          textStyle: emStyle,
+          textStyle: emStyle.copyWith(fontFamily: family),
         ),
       ),
       switchTheme: SwitchThemeData(
@@ -269,7 +273,9 @@ class ApricotScaffold extends StatelessWidget {
               )
             : overlay,
         child: CustomPaint(
-          painter: const _ApricotWashPainter(),
+          painter: backgroundGradient == null
+              ? const _ApricotWashPainter()
+              : _GradientPainter(backgroundGradient!),
           child: Scaffold(
             backgroundColor: Colors.transparent,
             appBar: appBar,
@@ -281,6 +287,21 @@ class ApricotScaffold extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GradientPainter extends CustomPainter {
+  const _GradientPainter(this.gradient);
+  final Gradient gradient;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.drawRect(bounds, Paint()..shader = gradient.createShader(bounds));
+  }
+
+  @override
+  bool shouldRepaint(_GradientPainter oldDelegate) =>
+      gradient != oldDelegate.gradient;
 }
 
 /// Paints CSS: radial-gradient(ellipse 120% 44% at 91% -3%, #ffdbc1, transparent), #f9f4ed.

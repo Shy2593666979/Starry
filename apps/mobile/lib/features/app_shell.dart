@@ -210,7 +210,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     unawaited(_appearance.load().catchError((Object _) {}));
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_refreshLocation());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_refreshLocation());
+    });
     chatController.addListener(_onChatChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onChatChanged());
     unawaited(_pollWelcomes());
@@ -245,12 +247,48 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         await gateway.clearCurrentRegion();
         return;
       }
+      var precise = await _location.preciseCache(userId);
+      if (!active()) return;
+      if (precise == null) {
+        if (!mounted) return;
+        precise = await _location.confirmCache(context);
+        if (!active()) return;
+        await _location.setPreciseCache(userId, precise);
+      }
+      if (!active()) return;
+      if (precise) {
+        final result = await _location.preciseFix(userId, retry: retry);
+        if (!active()) return;
+        if (result.denied) {
+          await _location.setPreciseCache(userId, false);
+          if (!active()) return;
+          await gateway.clearCurrentRegion();
+          await _location.didClear(userId);
+        } else if (result.fix != null &&
+            await _location.preciseCache(userId) == true &&
+            active()) {
+          await gateway.saveCurrentRegion(result.fix!);
+          if (active() &&
+              await _location.preciseCache(userId) == false &&
+              active()) {
+            await gateway.clearCurrentRegion();
+          }
+        }
+        return;
+      }
+      if (await _location.pendingClear(userId) && active()) {
+        await gateway.clearCurrentRegion();
+        await _location.didClear(userId);
+      }
+      if (!active()) return;
       final result = await _location.lookup(retry: retry);
       final region = result.region;
       if (!active()) return;
       if (result.denied) {
         await gateway.clearCurrentRegion();
-      } else if (region != null) {
+      } else if (region != null &&
+          await _location.preciseCache(userId) != true &&
+          active()) {
         await gateway.saveCurrentRegion(region);
       }
     } on Exception {

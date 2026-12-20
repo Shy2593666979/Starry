@@ -22,6 +22,7 @@ class EnvelopeRoute(APIRoute):
         binary_paths = {
             "/chat/stream",
             "/moments/stream",
+            "/reports/{identifier}/speech",
             "/chat/images/{image_id}",
             "/stickers/{identifier}/image",
             "/role-voice-samples/{token}",

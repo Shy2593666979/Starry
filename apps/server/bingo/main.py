@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -34,6 +35,7 @@ from bingo.api.exceptions import register_exception_handlers
 from bingo.api.middleware import RequestLoggingMiddleware
 from bingo.api.response import EnvelopeRoute
 from bingo.background import EngagementService
+from bingo.background.agreements import worker
 from bingo.config import Settings, get_settings
 from bingo.db.session import Database
 from bingo.push import PushService, create_push_provider
@@ -80,7 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
     )
     maps_service = MapsService(resolved_settings.maps)
-    tool_registry = create_tool_registry(maps_service)
+    tool_registry = create_tool_registry(maps_service, location_service)
     runtime = AgentRuntime(
         model_client,
         tool_registry,
@@ -151,7 +153,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if engagement_service is not None:
             await engagement_service.start()
         log_event(logger, logging.INFO, "application.started")
-        yield
+        scheduler = None
+        if resolved_settings.app.environment != "test":
+            scheduler = asyncio.create_task(
+                worker(
+                    database.session_factory,
+                    model_client,
+                    tool_registry,
+                    push_service,
+                    location_service,
+                )
+            )
+        try:
+            yield
+        finally:
+            if scheduler:
+                scheduler.cancel()
+                await asyncio.gather(scheduler, return_exceptions=True)
         await welcomes.close()
         await games.close()
         await groups.close()

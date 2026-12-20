@@ -33,6 +33,14 @@ class ChatController extends ChangeNotifier {
         _engagement = engagement;
 
   final ChatGateway _gateway;
+  Future<Object?> agreements(
+      String id, String action, Map<String, dynamic> data) async {
+    if (_conversationId != id || _gateway is! AgreementGateway) {
+      throw StateError('请重新进入会话');
+    }
+    return (_gateway as AgreementGateway).agreements(id, action, data);
+  }
+
   Future<Uint8List> Function(String)? get loadVoiceClip =>
       _gateway is HttpApiGateway ? _gateway.loadVoiceClip : null;
   final BubblePacer _bubblePacer;

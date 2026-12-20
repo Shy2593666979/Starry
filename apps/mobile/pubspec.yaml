@@ -23,6 +23,7 @@ flutter:
   assets:
     - assets/chat_emoji/
     - assets/images/bingo_logo.webp
+    - assets/images/report_qr.png
     - assets/images/bingo_logo_foreground.webp
     - assets/avatars_square/bestie.webp
     - assets/avatars_square/boyfriend.webp
@@ -68,7 +69,8 @@ flutter:
     - assets/reference/group_chat.webp
     - assets/reference/single_chat.webp
     - assets/reference/create_group.webp
-    - assets/entertainment/sprout_sofa.png
+    - assets/entertainment/sprout_sofa.webp
+    - assets/entertainment/report.webp
     - assets/entertainment/wolf_masks_art.png
     - assets/entertainment/doudizhu_table_art.png
     - assets/entertainment/doudizhu_room_bg.webp

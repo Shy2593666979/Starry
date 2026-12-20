@@ -40,7 +40,7 @@ async def test_region_is_isolated_temporary_and_never_contains_coordinates():
     await service.update("one", region)
     assert (await service.current("one"))["display"] == "河南省郑州市金水区"
     assert await service.current("two") is None
-    assert service.cache.ttls[service.key("one")] == 86400
+    assert service.cache.ttls[service.key("one")] == 7 * 86400
     stored = json.loads(service.cache.values[service.key("one")])
     assert set(stored) == {"province", "city", "district", "display", "updated_at"}
     await service.clear("one")
@@ -124,6 +124,84 @@ def test_location_routes_require_login_and_return_envelope(tmp_path: Path):
         invalid = client.put("/api/v1/me/location", json={"province": "河南省"})
         assert invalid.status_code == 422
         assert set(invalid.json()) == {"code", "message", "data"}
+        from unittest.mock import AsyncMock
+
+        from bingo.schemas.maps import LocationInput, LocationResults
+        from bingo.services.exceptions import ServiceError
+
+        maps = client.app.state.services.maps
+        maps.reverse = AsyncMock(
+            return_value=LocationResults(
+                location=LocationInput(
+                    name="地图选点",
+                    address="北京市海淀区中关村大街",
+                    province="北京市",
+                    city="北京市",
+                    district="海淀区",
+                    longitude=116.31,
+                    latitude=39.91,
+                )
+            )
+        )
+        fix = {"longitude": "116.3", "latitude": "39.9", "accuracy_m": "32"}
+        response = client.put("/api/v1/me/location", json=fix)
+        assert response.json()["data"]["display"] == "北京市海淀区中关村大街附近"
+        saved = client.get("/api/v1/me/location").json()["data"]
+        assert saved["longitude"] == 116.31
+        maps.reverse.side_effect = ServiceError(502, "定位失败")
+        assert client.put("/api/v1/me/location", json=fix).status_code == 502
+        assert client.put("/api/v1/me/location", json={**fix, "accuracy_m": 201}).status_code == 422
+        assert client.get("/api/v1/me/location").json()["data"] == saved
         deletion = client.delete("/api/v1/me/location")
         assert deletion.status_code == 204 and deletion.content == b""
         assert client.get("/api/v1/me/location").json()["data"] is None
+
+
+@pytest.mark.asyncio
+async def test_fix_age_conversion_and_tools(monkeypatch):
+    from datetime import timedelta
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from bingo.db.time import beijing_now
+    from bingo.schemas.location import DeviceFix
+    from bingo.services.exceptions import ServiceError
+    from bingo.services.routes import device_start
+    from bingo.tools.nearby_search import center
+
+    now = beijing_now()
+    monkeypatch.setattr("bingo.services.location.beijing_now", lambda: now)
+    service = LocationService(None)
+    service.cache = RegionCache()
+    point = SimpleNamespace(
+        province="北京市",
+        city="北京市",
+        district="石景山区",
+        address="北京市石景山区八角北路",
+        longitude=116.21,
+        latitude=39.91,
+    )
+    maps = SimpleNamespace(reverse=AsyncMock(return_value=SimpleNamespace(location=point)))
+    fix = DeviceFix(longitude=116.2, latitude=39.9, accuracy_m=20)
+    await service.update_fix("one", fix, maps)
+    maps.reverse.assert_awaited_once_with("one", 116.2, 39.9, "WGS84")
+    assert await service.origin("two") is None
+    ctx = SimpleNamespace(user=SimpleNamespace(id="one"))
+    for hours in (0, 23.999, 24, 167.999, 168):
+        monkeypatch.setattr(
+            "bingo.services.location.beijing_now", lambda h=hours: now + timedelta(hours=h)
+        )
+        value = await service.current("one")
+        if hours == 168:
+            assert value is None
+            with pytest.raises(ServiceError):
+                await device_start(service, "one")
+            break
+        assert "八角北路" in value["display"]
+        assert ("最近一次定位" in value["display"]) == (hours >= 24)
+        origin = await center(maps, ctx, "", service)
+        assert origin == await device_start(service, "one")
+        assert origin["location"] == "116.21,39.91"
+        assert origin["name"] == ("当前位置" if hours < 24 else "上次定位")
+    await service.clear("one")
+    assert await service.current("one") is None

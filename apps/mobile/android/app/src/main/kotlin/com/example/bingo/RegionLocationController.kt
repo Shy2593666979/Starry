@@ -33,6 +33,21 @@ class RegionLocationController(private val activity: Activity) : MethodChannel.M
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         val userId = call.argument<String>("user_id") ?: ""
         when (call.method) {
+            "getPreciseCache" -> {
+                val key = "cachePrecise:$userId"
+                result.success(if (preferences.contains(key)) preferences.getBoolean(key, false) else null)
+            }
+            "setPreciseCache" -> {
+                val enabled = call.argument<Boolean>("enabled") == true
+                preferences.edit().putBoolean("cachePrecise:$userId", enabled)
+                    .putBoolean("clearPrecise:$userId", !enabled).apply()
+                result.success(null)
+            }
+            "pendingClear" -> result.success(preferences.getBoolean("clearPrecise:$userId", false))
+            "didClear" -> {
+                preferences.edit().remove("clearPrecise:$userId").apply()
+                result.success(null)
+            }
             "getEnabled" -> result.success(preferences.getBoolean("enabled:$userId", true))
             "setEnabled" -> {
                 preferences.edit().putBoolean("enabled:$userId", call.argument<Boolean>("enabled") == true).apply()
@@ -50,6 +65,11 @@ class RegionLocationController(private val activity: Activity) : MethodChannel.M
                 val localSearch = call.method == "nearbyCoordinates"
                 if (localSearch && !preferences.getBoolean("enabled:$userId", true)) {
                     result.success(mapOf("status" to "disabled"))
+                    return
+                }
+                if (localSearch && hasPermission() &&
+                    activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    result.success(mapOf("status" to "denied"))
                     return
                 }
                 if (call.method != "currentRegion" && hasPermission()) {

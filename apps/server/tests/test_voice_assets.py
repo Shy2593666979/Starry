@@ -341,3 +341,30 @@ def test_community_install_reuses_asset_instead_of_a_voice_source_role(assets_ap
         )
     )
     assert installed["voice_id"] == chosen["id"]
+
+
+@pytest.mark.asyncio
+async def test_existing_public_voice_keeps_imported_id(tmp_path):
+    from uuid import uuid4
+
+    db = Database(f"sqlite+aiosqlite:///{tmp_path / 'public.db'}")
+    try:
+        await db.initialize()
+        imported = str(uuid4())
+        async with db.session_factory() as session:
+            role = (await session.exec(select(Role).where(Role.code == "teacher"))).one()
+            voice = await session.get(Voice, role.voice_id)
+            voice.id = imported
+            role.voice_id = imported
+            await session.commit()
+        await db.initialize()
+        async with db.session_factory() as session:
+            role = (await session.exec(select(Role).where(Role.code == "teacher"))).one()
+            assert role.voice_id == imported
+            assert (await effective_role(session, "another-user", role)).voice == role.voice
+            assets = (
+                await session.exec(select(Voice).where(Voice.provider_voice == role.voice))
+            ).all()
+            assert len(assets) == 1
+    finally:
+        await db.dispose()

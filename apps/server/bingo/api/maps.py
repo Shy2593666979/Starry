@@ -6,7 +6,7 @@ from fastapi.responses import Response
 from bingo.api.dependencies import CurrentUserDependency, SessionDependency, get_service_context
 from bingo.api.response import EnvelopeRoute
 from bingo.schemas.maps import LocationResults
-from bingo.services.routes import Mode, load_route_snapshot, plan
+from bingo.services.routes import Mode, device_start, load_route_snapshot, plan
 from bingo.tools.nearby_search import load_place_snapshot
 
 router = APIRouter(tags=["maps"], route_class=EnvelopeRoute)
@@ -61,6 +61,9 @@ async def route_snapshot(
     refresh: bool = False,
 ):
     data = await load_route_snapshot(session, route_id, user.id)
+    if data["origin"].get("source") == "device":
+        data["origin"] = await device_start(request.app.state.location, user.id)
+        refresh = True
     if refresh or (mode and mode != data["mode"]):
         return await plan(
             get_service_context(request).maps,

@@ -3,7 +3,7 @@
 import re
 
 PLACE = re.compile(r"\[\[place:[\w-]+\]\]")
-ROUTE = re.compile(r"\[\[route:[\w-]+\]\]")
+ROUTE = re.compile(r"\[\[(?:route|report):[\w-]+\]\]")
 URL = re.compile(r"""(?:https?://|www\.)[^\s<>“”‘’，。！？；、\]\)"']*""", re.I)
 IMAGE = re.compile(r"!\[[^\]\n]*\]\((?:https?://|www\.)[^\s<>]*?\)", re.I)
 LINK = re.compile(r"(?<!!)\[([^\]\n]+)\]\((?:https?://|www\.)[^\s<>]*?\)", re.I)

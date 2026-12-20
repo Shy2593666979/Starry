@@ -76,7 +76,7 @@ async def shared_point(ctx):
     return None
 
 
-async def center(maps, ctx, name):
+async def center(maps, ctx, name, location_service=None):
     if not name or name in {
         "当前位置",
         "我附近",
@@ -88,6 +88,10 @@ async def center(maps, ctx, name):
         "我的附近",
     }:
         device = device_origin(ctx.user.id)
+        if location_service and (not device or device.status == "unavailable"):
+            cached = await location_service.origin(ctx.user.id)
+            if cached:
+                return cached
         if device:
             if device.status == "disabled":
                 raise ServiceError(422, "定位功能已关闭，请提示用户在设置中开启定位或提供地标。")
@@ -160,7 +164,7 @@ def card(row, origin):
         address=text(row.get("address")) or text(row.get("adname")),
         location=row["location"],
         # A saved card only needs its destination. Navigation uses the phone's new fix.
-        origin={"name": "当前位置", "source": "device"}
+        origin={"name": origin["name"], "source": "device"}
         if origin.get("source") == "device"
         else origin,
         distance=int(row["distance"]),
@@ -182,7 +186,7 @@ class NearbySearchTool(BaseTool):
     name = "nearby_search"
     description = (
         "用户想找附近的餐厅、理发店、商场、小区等真实地点时调用。"
-        "用户说附近时直接调用并省略地标，工具优先使用本次手机定位，未携带定位信息时才查本会话最近分享的位置。禁止从区县猜测地标。"
+        "用户说附近时直接调用并省略地标，工具优先使用本次手机定位，没有本次定位时先查定位缓存，再查本会话最近分享的位置。中心为上次定位时须说明，不能当作实时距离。禁止从区县猜测地标。"
         "需要更具体位置时请询问，不编造商户、评价或距离。"
     )
     parameters = {
@@ -207,7 +211,8 @@ class NearbySearchTool(BaseTool):
         "additionalProperties": False,
     }
 
-    def __init__(self, maps):
+    def __init__(self, maps, location=None):
+        self.location = location
         self.maps = maps
 
     async def run(self, context, keyword, landmark="", radius=2000):
@@ -221,7 +226,7 @@ class NearbySearchTool(BaseTool):
             raise ValueError("请提供有效的地点类型、地标和搜索范围")
         try:
             self.maps._limit(context.user.id)
-            origin = await center(self.maps, context, landmark.strip())
+            origin = await center(self.maps, context, landmark.strip(), self.location)
             result = await self.maps._json(
                 "place/around",
                 dict(

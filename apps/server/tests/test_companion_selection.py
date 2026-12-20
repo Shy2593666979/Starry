@@ -155,7 +155,7 @@ def test_incomplete_registration_restores_selection_requirement(client):
 
 
 @pytest.mark.parametrize("count", [1, 3, 8, len(BUILTIN_ROLES)])
-def test_selection_creates_private_welcomes_and_capped_group_once(client, count):
+def test_selection_creates_private_welcomes_without_groups(client, count):
     register(client)
     details(client)
     candidates = api_payload(client.get("/api/v1/onboarding/companions"))
@@ -182,29 +182,10 @@ def test_selection_creates_private_welcomes_and_capped_group_once(client, count)
         welcome_ids.add(message["id"])
     assert len(welcome_ids) == count
 
-    groups = api_payload(client.get("/api/v1/groups"))
-    if count == 1:
-        assert groups == []
-        assert (
-            client.post("/api/v1/onboarding/companions", json={"role_ids": ids}).status_code == 200
-        )
-        assert len(client.app.state.services.companion_welcome.model.prompts) == 1
-        return
-    assert len(groups) == 1
-    group = groups[0]
-    assert 1 <= len(group["name"]) <= 20
-    assert {m["id"] for m in group["members"]} == set(ids[:8])
-    messages = api_payload(client.get(f"/api/v1/groups/{group['id']}/messages"))
-    assert {m["sender_role_id"] for m in messages} == set(ids[:8])
-    assert [m["seq"] for m in messages] == list(range(1, min(count, 8) + 1))
-    assert all(m["status"] == "completed" and m["sender_name"] in m["content"] for m in messages)
-    before = {m["id"] for m in messages}
-    # Network retry must not send any new welcome or create another group.
+    assert api_payload(client.get("/api/v1/groups")) == []
     assert client.post("/api/v1/onboarding/companions", json={"role_ids": ids}).status_code == 200
-    assert len(api_payload(client.get("/api/v1/groups"))) == 1
-    assert {
-        m["id"] for m in api_payload(client.get(f"/api/v1/groups/{group['id']}/messages"))
-    } == before
+    assert api_payload(client.get("/api/v1/groups")) == []
+    assert len(client.app.state.services.companion_welcome.model.prompts) == count
     assert all(role["message_count"] == 2 for role in api_payload(client.get("/api/v1/roles")))
 
 
@@ -257,7 +238,7 @@ def test_failed_welcome_transaction_leaves_selection_retryable(client, monkeypat
     assert api_payload(client.get("/api/v1/groups")) == []
     monkeypatch.setattr(companion_selection, "create_welcome_chats", original)
     assert client.post("/api/v1/onboarding/companions", json={"role_ids": ids}).status_code == 200
-    assert len(api_payload(client.get("/api/v1/groups"))) == 1
+    assert api_payload(client.get("/api/v1/groups")) == []
 
 
 def test_restart_recovers_saved_generation_without_another_model_call(client):
@@ -309,11 +290,19 @@ def test_waiting_welcome_does_not_block_user_or_publish_after_user_speaks(client
     client.post("/api/v1/onboarding/companions", json={"role_ids": [r["id"] for r in roles]})
     service = client.app.state.services.companion_welcome
 
+    # Simulate pending jobs from an older installation with an existing group.
+    existing = api_payload(
+        client.post("/api/v1/groups", json={"name": "旧群聊", "role_ids": [r["id"] for r in roles]})
+    )
+
     async def scenario():
         async with service.database.session_factory() as session:
-            ids = (await session.exec(select(WelcomeJob.id).order_by(WelcomeJob.created_at))).all()
-            group = (await session.exec(select(ChatGroup))).one()
-            group_id = group.id
+            jobs = (await session.exec(select(WelcomeJob).order_by(WelcomeJob.created_at))).all()
+            group_id = existing["id"]
+            ids = [job.id for job in jobs]
+            for job in jobs:
+                job.group_id = group_id
+            await session.commit()
         await service.execute(ids[0])
         started, release = asyncio.Event(), asyncio.Event()
 

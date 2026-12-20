@@ -1,16 +1,17 @@
 import asyncio
 import json
+from datetime import datetime, timedelta
 
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
 from bingo.db.time import beijing_now
-from bingo.schemas.location import RegionLocation
+from bingo.schemas.location import DeviceFix, RegionLocation
 from bingo.services.exceptions import ServiceError
 
 
 class LocationService:
-    ttl_seconds = 86400
+    ttl_seconds = 7 * 86400
 
     def __init__(self, redis_url: str | None):
         self.cache = (
@@ -24,12 +25,36 @@ class LocationService:
     def key(self, user_id: str) -> str:
         return f"bingo:user:{user_id}:location"
 
-    async def update(self, user_id: str, region: RegionLocation) -> dict:
+    async def update_fix(self, user_id: str, fix: DeviceFix, maps) -> dict:
+        result = await maps.reverse(user_id, fix.longitude, fix.latitude, "WGS84")
+        point = result.location
+        if not point or point.longitude is None or point.latitude is None:
+            raise ServiceError(502, "未获取有效地址")
+        try:
+            region = RegionLocation(
+                province=point.province, city=point.city, district=point.district
+            )
+        except ValueError:
+            raise ServiceError(502, "地址信息不完整") from None
+        return await self.update(
+            user_id,
+            region,
+            address=point.address,
+            longitude=point.longitude,
+            latitude=point.latitude,
+            accuracy_m=fix.accuracy_m,
+            coordinate_system="GCJ-02",
+        )
+
+    async def update(self, user_id: str, region: RegionLocation, **details) -> dict:
         if self.cache is None:
             raise ServiceError(503, "地区缓存暂时不可用")
         value = {
             **region.model_dump(),
-            "display": region.display,
+            **details,
+            "display": (" ".join(details["address"].split()) + "附近")
+            if details.get("address")
+            else region.display,
             "updated_at": beijing_now().isoformat(),
         }
         try:
@@ -52,13 +77,33 @@ class LocationService:
             region = RegionLocation.model_validate(
                 {key: value.get(key, "") for key in ("province", "city", "district")}
             )
-            return {
-                **region.model_dump(),
-                "display": region.display,
-                "updated_at": value.get("updated_at"),
-            }
-        except (RedisError, ValueError, TypeError, TimeoutError):
+            updated = datetime.fromisoformat(value["updated_at"])
+            age = beijing_now() - updated
+            if age >= timedelta(seconds=self.ttl_seconds):
+                return None
+            recent = age >= timedelta(days=1)
+            display = region.display
+            if value.get("coordinate_system") == "GCJ-02":
+                display = " ".join(value["address"].split()) + "附近"
+            if recent:
+                display = f"暂未获取；最近一次定位（{updated:%m月%d日 %H:%M}）：{display}。"
+                display += "仅作参考，不要说用户仍在那里，使用时注明依据。"
+            return {**value, "display": display, "recent": recent}
+        except (RedisError, ValueError, TypeError, TimeoutError, KeyError, AttributeError):
             return None
+
+    async def origin(self, user_id: str) -> dict | None:
+        value = await self.current(user_id)
+        if not value or value.get("coordinate_system") != "GCJ-02":
+            return None
+        name = "上次定位" if value["recent"] else "当前位置"
+        return dict(
+            name=name,
+            address=name,
+            source="device",
+            city=value["city"] or value["province"],
+            location=f"{value['longitude']},{value['latitude']}",
+        )
 
     async def clear(self, user_id: str) -> None:
         if self.cache is None:

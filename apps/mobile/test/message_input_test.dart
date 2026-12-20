@@ -250,7 +250,14 @@ void main() {
       tester
           .widgetList<ChatMenuIcon>(find.byType(ChatMenuIcon))
           .map((icon) => icon.symbol),
-      ChatMenuSymbol.values,
+      const [
+        ChatMenuSymbol.photo,
+        ChatMenuSymbol.camera,
+        ChatMenuSymbol.call,
+        ChatMenuSymbol.point,
+        ChatMenuSymbol.promise,
+        ChatMenuSymbol.diary,
+      ],
     );
     for (final icon in find.byType(ChatMenuIcon).evaluate()) {
       final container = tester.widget<Container>(find

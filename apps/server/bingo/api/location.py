@@ -2,7 +2,7 @@ from fastapi import APIRouter, Request, Response
 
 from bingo.api.dependencies import CurrentUserDependency
 from bingo.api.response import EnvelopeRoute
-from bingo.schemas.location import RegionLocation
+from bingo.schemas.location import DeviceFix, RegionLocation
 
 router = APIRouter(tags=["location"], route_class=EnvelopeRoute)
 
@@ -14,8 +14,12 @@ async def current_location(request: Request, user: CurrentUserDependency) -> dic
 
 @router.put("/me/location")
 async def update_location(
-    payload: RegionLocation, request: Request, user: CurrentUserDependency
+    payload: RegionLocation | DeviceFix, request: Request, user: CurrentUserDependency
 ) -> dict:
+    if isinstance(payload, DeviceFix):
+        return await request.app.state.location.update_fix(
+            user.id, payload, request.app.state.services.maps
+        )
     return await request.app.state.location.update(user.id, payload)
 
 

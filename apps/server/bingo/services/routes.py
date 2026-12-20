@@ -178,16 +178,32 @@ async def plan(maps, user_id, start, end, mode):
         raise ServiceError(502, "路线数据不完整，请尝试其他出行方式") from None
 
 
-async def create_route(maps, session, user_id, origin, destination, mode):
+async def device_start(location, user_id):
+    start = await location.origin(user_id) if location else None
+    if not start:
+        raise ServiceError(422, "暂无可用定位，请提供具体起点")
+    return start
+
+
+async def create_route(maps, session, user_id, origin, destination, mode, *, location=None):
     if mode not in PATHS or not all(
         isinstance(p, str) and 0 < len(p.strip()) <= 80 for p in (origin, destination)
     ):
         raise ValueError("请提供有效的起点、终点及出行方式")
     start, end = await asyncio.gather(
-        *(resolve(maps, user_id, p.strip()) for p in (origin, destination))
+        device_start(location, user_id)
+        if origin.strip() in {"当前位置", "我的位置", "我", "这里", "用户当前位置", "我现在的位置"}
+        else resolve(maps, user_id, origin.strip()),
+        resolve(maps, user_id, destination.strip()),
     )
     data = await plan(maps, user_id, start, end, mode)
-    row = RouteSnapshot(user_id=user_id, payload=json.dumps(data, ensure_ascii=False))
+    # A device-relative route must not persist the user's coordinates or polyline.
+    snapshot = (
+        {"origin": {"source": "device"}, "destination": end, "mode": mode}
+        if start.get("source") == "device"
+        else data
+    )
+    row = RouteSnapshot(user_id=user_id, payload=json.dumps(snapshot, ensure_ascii=False))
     identifier = row.id
     session.add(row)
     await session.flush()

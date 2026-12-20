@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:bingo/core/config/app_config.dart';
 import 'package:bingo/core/device/nearby_location.dart';
+import 'package:bingo/core/device/region_location_service.dart';
 import 'package:bingo/core/role_avatar_store.dart';
 import 'package:bingo/features/auth/models/auth_models.dart';
 import 'package:bingo/features/chat/models/chat_message.dart';
@@ -519,8 +520,14 @@ abstract interface class WelcomeRefreshGateway {
   Listenable get welcomeRefresh;
 }
 
+abstract interface class AgreementGateway {
+  Future<Object?> agreements(
+      String conversationId, String action, Map<String, dynamic> data);
+}
+
 class HttpApiGateway
     implements
+        AgreementGateway,
         PartyGameGateway,
         CardDecisionGateway,
         DoudizhuSpeechGateway,
@@ -564,8 +571,9 @@ class HttpApiGateway
 
   @override
   Future<int?> decideCards(Map<String, dynamic> state) async {
-    final result = await _request('POST',
-        config.endpoint('/games/doudizhu/decision'), body: state);
+    final result = await _request(
+        'POST', config.endpoint('/games/doudizhu/decision'),
+        body: state);
     return (result as Map)['choice'] as int?;
   }
 
@@ -617,13 +625,18 @@ class HttpApiGateway
   }
 
   final AppConfig config;
-  Future<Map<String,dynamic>> fetchPlace(String id) async =>
-      await _request('GET',config.endpoint('/locations/places/$id')) as Map<String,dynamic>;
+  Future<Map<String, dynamic>> fetchPlace(String id) async =>
+      await _request('GET', config.endpoint('/locations/places/$id'))
+          as Map<String, dynamic>;
 
-  Future<Map<String,dynamic>> fetchRoute(String id,{String? mode,bool refresh=false}) async {
-    final url=config.endpoint('/locations/routes/$id').replace(queryParameters:{
-        if(mode!=null)'mode':mode,if(refresh)'refresh':'true'});
-    return await _request('GET',url) as Map<String,dynamic>;
+  Future<Map<String, dynamic>> fetchRoute(String id,
+      {String? mode, bool refresh = false}) async {
+    final url = config.endpoint('/locations/routes/$id').replace(
+        queryParameters: {
+          if (mode != null) 'mode': mode,
+          if (refresh) 'refresh': 'true'
+        });
+    return await _request('GET', url) as Map<String, dynamic>;
   }
 
   HttpClient _client = HttpClient();
@@ -632,8 +645,9 @@ class HttpApiGateway
     if (_closed) return;
     final old = _client;
     _client = HttpClient();
-    old.close(force:false);
+    old.close(force: false);
   }
+
   HttpClient? _groupSpeechClient;
   final Set<HttpClient> _partySpeechClients = {};
 
@@ -723,14 +737,29 @@ class HttpApiGateway
   }
 
   @override
-  Stream<Uint8List> groupMessageSpeech(
-      String groupId, String messageId) async* {
+  Stream<Uint8List> groupMessageSpeech(String groupId, String messageId) =>
+      _speech('/groups/$groupId/messages/$messageId/speech');
+
+  Future<Map<String, dynamic>> report(String id) async =>
+      await _request('GET', config.endpoint('/reports/$id'))
+          as Map<String, dynamic>;
+
+  Future<void> bookmarkReport(String id, bool value) async {
+    await _request(
+        'PUT',
+        config
+            .endpoint('/reports/$id/bookmark')
+            .replace(queryParameters: {'value': '$value'}));
+  }
+
+  Stream<Uint8List> reportSpeech(String id) => _speech('/reports/$id/speech');
+
+  Stream<Uint8List> _speech(String path) async* {
     stopGroupSpeech();
     final client = HttpClient();
     _groupSpeechClient = client;
     try {
-      final uri =
-          config.endpoint('/groups/$groupId/messages/$messageId/speech');
+      final uri = config.endpoint(path);
       final request =
           await client.postUrl(uri).timeout(const Duration(seconds: 15));
       _prepareRequest(request);
@@ -764,12 +793,23 @@ class HttpApiGateway
   Future<Map<String, dynamic>> _nearby(String content) async {
     final token = accessToken;
     final id = nearbyUserId;
-    final result = await NearbyLocation.metadata(content, id);
+    var cached = false;
+    if (id != null && NearbyLocation.needsFix(content)) {
+      try {
+        cached = await const RegionLocationService().preciseCache(id) == true;
+      } on Exception {
+        cached = false;
+      }
+    }
+    final result = cached
+        ? const <String, dynamic>{}
+        : await NearbyLocation.metadata(content, id);
     if (token != accessToken || id != nearbyUserId) {
       throw StateError('登录状态已变更');
     }
     return result;
   }
+
   @override
   Future<void> archiveConversation(String id) async {
     await _request('PATCH', config.endpoint('/conversations/$id/settings'),
@@ -2014,13 +2054,21 @@ class HttpApiGateway
         body: {'voice_id': voiceId});
   }
 
+  @override
+  Future<Object?> agreements(
+          String conversationId, String action, Map<String, dynamic> data) =>
+      _request('POST', config.endpoint('/agreements/$conversationId/$action'),
+          body: data);
+
   Future<Object?> _request(String method, Uri uri,
       {Map<String, dynamic>? body,
       bool authenticated = true,
       Duration responseTimeout = const Duration(seconds: 60)}) async {
     final token = accessToken;
     Future<Object?> send() => _requestOnce(method, uri,
-        body: body, authenticated: authenticated, responseTimeout: responseTimeout);
+        body: body,
+        authenticated: authenticated,
+        responseTimeout: responseTimeout);
     try {
       return await send();
     } catch (error) {

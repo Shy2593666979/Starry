@@ -1,19 +1,33 @@
 import 'dart:convert';
+import 'package:bingo/features/chat/presentation/widgets/message_input.dart';
 import 'dart:async';
 import 'package:bingo/features/chat/data/chat_gateway.dart';
 import 'package:bingo/features/chat/presentation/chat_controller.dart';
 import 'package:bingo/features/chat/presentation/chat_page.dart';
 import 'package:bingo/features/chat/presentation/companion_moment_page.dart';
-import 'package:bingo/features/chat/presentation/companion_records_page.dart';
+
 import 'package:bingo/features/chat/presentation/widgets/chat_menu_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Gateway
-    implements ChatGateway, ReplySpeechGateway, MomentGateway, SpeechGateway {
+    implements
+        AgreementGateway,
+        ChatGateway,
+        ReplySpeechGateway,
+        MomentGateway,
+        SpeechGateway {
   @override
   bool readAloud = false;
+  @override
+  Future<Object?> agreements(
+      String id, String action, Map<String, dynamic> data) async {
+    expect(id, 'conversation');
+    expect(action, 'list');
+    return <Map<String, dynamic>>[];
+  }
+
   final sent = <String>[];
   final finished = <String>[];
   final narratives = <String>[];
@@ -127,13 +141,26 @@ void main() {
             onIncomingCall: (_) async {},
             onOpenSettings: () {})));
     await tester.pumpAndSettle();
+    // Exercise legacy pages directly without putting them back in the menu.
+    if (kind == CompanionMoment.focus || kind == CompanionMoment.sleep) {
+      tester.widget<MessageInput>(find.byType(MessageInput)).onMoment!(kind);
+      await tester.pumpAndSettle();
+      return;
+    }
     await tester.tap(find.byTooltip('更多功能'));
     await tester.pumpAndSettle();
+    expect(find.byWidgetPredicate((w) => w is ChatMenuIcon && w.menuTile),
+        findsNWidgets(6));
+    expect(find.text('一起专注'), findsNothing);
+    expect(find.text('陪我入睡'), findsNothing);
+    expect(find.text('搭子约定'), findsOneWidget);
+    expect(find.text('今日小记'), findsWidgets);
     await tester.tap(find.text(kind.title).last);
     await tester.pumpAndSettle();
   }
 
   for (final kind in CompanionMoment.values) {
+    if (kind == CompanionMoment.promise) continue;
     testWidgets('${kind.title} opens with mint layout without overflow',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 780));
@@ -146,8 +173,7 @@ void main() {
               .every((icon) => icon.symbol == kind.icon),
           isTrue);
       expect(find.byType(ChatMenuIcon), findsWidgets);
-      for (final button in tester
-          .elementList(find.byType(FilledButton))) {
+      for (final button in tester.elementList(find.byType(FilledButton))) {
         final widget = button.widget as FilledButton;
         final style = widget.style ?? FilledButtonTheme.of(button).style;
         expect(style?.foregroundColor?.resolve({}), Colors.white);
@@ -181,8 +207,10 @@ void main() {
       (tester) async {
     await open(tester, CompanionMoment.diary);
     gateway.completionGate = Completer<void>();
-    gateway.onFinish =
-        () => expect(find.byType(CompanionMomentPage), findsNothing);
+    bool? pageClosed;
+    gateway.onFinish = () {
+      pageClosed = find.byType(CompanionMomentPage).evaluate().isEmpty;
+    };
     await tester.enterText(find.byType(TextField), '只有小记页能看到的正文');
     await tester.ensureVisible(find.text('保存今日小记'));
     await tester.tap(find.text('保存今日小记'));
@@ -193,6 +221,7 @@ void main() {
     expect(find.byType(ChatPage), findsOneWidget);
     expect(gateway.finished.length, 1);
     expect(controller.messages.length, 1);
+    expect(pageClosed, isTrue);
     expect(controller.messages.single.content, isNot(contains('只有小记页能看到的正文')));
     gateway.completionGate!.complete();
     await tester.pumpAndSettle();
@@ -215,8 +244,10 @@ void main() {
       }
     });
     gateway.completionGate = Completer<void>();
-    gateway.onFinish =
-        () => expect(find.byType(CompanionMomentPage), findsNothing);
+    bool? pageClosed;
+    gateway.onFinish = () {
+      pageClosed = find.byType(CompanionMomentPage).evaluate().isEmpty;
+    };
     await open(tester, CompanionMoment.focus);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 500));
@@ -224,6 +255,7 @@ void main() {
     expect(find.byType(CompanionMomentPage), findsNothing);
     expect(gateway.finished.length, 1);
     expect(controller.messages.length, 1);
+    expect(pageClosed, isTrue);
     gateway.completionGate!.complete();
     await tester.pumpAndSettle();
     expect(controller.messages.length, 2);
@@ -261,36 +293,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('promise schedules and completing it cancels the reminder',
+  testWidgets('agreement menu opens server-backed list without local alarms',
       (tester) async {
     await open(tester, CompanionMoment.promise);
-    await tester.enterText(find.byType(TextField), '明天一起散步');
-    await tester.tap(find.text('存下这个小约定'));
-    await tester.pumpAndSettle();
-    expect(gateway.finished.length, 1);
-    expect(
-        nativeCalls
-            .where((call) => call.method == 'scheduleCompanionReminder')
-            .length,
-        1);
-    expect(find.byType(CompanionMomentPage), findsNothing);
-    await open(tester, CompanionMoment.promise);
-    expect(find.text('明天一起散步'), findsNothing);
-    await tester.tap(find.text('记录'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CompanionRecordsPage), findsOneWidget);
-    await tester.tap(find.text('明天一起散步'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('完成了'));
-    await tester.pumpAndSettle();
-    final data = jsonDecode(saved['user:moments:conversation:promise']!) as Map;
-    expect(((data['entries'] as List).single as Map)['status'], 'completed');
-    expect(nativeCalls.any((call) => call.method == 'cancelCompanionReminder'),
-        isTrue);
-    expect(gateway.sent, isEmpty);
-    expect(gateway.finished.length, 1);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpWidget(const SizedBox.shrink());
+    expect(find.text('搭子约定'), findsOneWidget);
+    expect(find.text('还没有约定'), findsOneWidget);
+    expect(nativeCalls.any((c) => c.method == 'scheduleCompanionReminder'),
+        isFalse);
   });
 
   testWidgets(

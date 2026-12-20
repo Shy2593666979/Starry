@@ -22,3 +22,12 @@ class RegionLocation(BaseModel):
     @property
     def display(self) -> str:
         return self.province + self.city + self.district
+
+
+class DeviceFix(BaseModel):
+    """Android foreground GPS coordinates, before AMap conversion."""
+
+    model_config = ConfigDict(extra="forbid")
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    latitude: float = Field(ge=-85, le=85, allow_inf_nan=False)
+    accuracy_m: float = Field(ge=0, le=200, allow_inf_nan=False)

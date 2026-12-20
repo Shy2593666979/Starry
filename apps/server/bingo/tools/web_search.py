@@ -10,6 +10,8 @@ import httpx
 
 from bingo.services.logging import log_event
 from bingo.tools.base import BaseTool, ToolContext, ToolResult
+from bingo.tools.reports import report_target
+from bingo.tools.search_sources import combine, fetch_source, similar_title
 from bingo.utils.http_client import shared_tls_context
 
 _SEARCH_URL = "https://cn.bing.com/search"
@@ -296,7 +298,8 @@ class WebSearchTool(BaseTool):
     description = (
         "搜索互联网以获取最新信息，返回标题、网址和摘要。"
         "query 为1至3组关键词的列表，并行搜索，围绕同一目标换表达，保留校区等限定条件；"
-        "数量上限作用于合并去重后的全部结果。"
+        "日常查找用basic，新闻、日报周报、深度研究和多来源对比用deep。"
+        "新闻搜索使用具体主题词，不要在关键词中堆砌年月日。数量上限作用于合并去重后的全部结果。"
         "旅游、景点、美食等需要配图时可开启 include_images，返回带 ID 的候选图片；"
         "图片标题用于选图，不代表已经核实画面内容。"
     )
@@ -310,11 +313,16 @@ class WebSearchTool(BaseTool):
                 "maxItems": 3,
                 "description": "同一目标的1至3组搜索关键词，并行检索后合并去重，保留目标限定条件",
             },
+            "depth": {
+                "type": "string",
+                "enum": ["basic", "deep"],
+                "description": "basic 浅度5条，deep 深度10条。新闻简报默认 deep。",
+            },
             "max_results": {
                 "type": "integer",
-                "description": "合并去重后的网页结果总数，1 到 8，默认 5",
+                "description": "网页结果1到12条，简报自动设置候选数。",
                 "minimum": 1,
-                "maximum": 8,
+                "maximum": 12,
             },
             "include_images": {
                 "type": "boolean",
@@ -335,13 +343,37 @@ class WebSearchTool(BaseTool):
         query = str(arguments.get("query", "")).strip()
         if not query:
             raise ValueError("query 不能为空")
-        max_results = max(1, min(int(arguments.get("max_results", 5)), 8))
+        max_results = max(1, min(int(arguments.get("max_results", 5)), 12))
         include_images = arguments.get("include_images", False)
         if not isinstance(include_images, bool):
             raise ValueError("include_images 必须是布尔值")
         max_images = max(1, min(int(arguments.get("max_images", 3)), 6))
         search_query = _normalize_search_query(query)
         client = self._get_client()
+        depth = arguments.get("depth", "basic")
+        deep = depth == "deep"
+        sources = ("toutiao", "so_news") if deep else ("so_web",)
+
+        async def bing():
+            try:
+                async with asyncio.timeout(9.5 if include_images else 5):
+                    return await self._bing(
+                        client, query, search_query, max_results, include_images, max_images
+                    )
+            except (httpx.HTTPError, TimeoutError):
+                return ToolResult(content='{"results":[],"errors":{"search":"unavailable"}}')
+
+        primary, *extra = await asyncio.gather(
+            bing(), *(fetch_source(client, s, query, _HEADERS) for s in sources)
+        )
+        batch = json.loads(primary.content)
+        request = getattr(context, "report_request", "") or query
+        batch["results"] = combine(
+            [*extra, batch["results"]] if deep else [batch["results"], *extra], request, deep
+        )
+        return ToolResult(content=json.dumps(batch, ensure_ascii=False))
+
+    async def _bing(self, client, query, search_query, max_results, include_images, max_images):
         if include_images:
             return await self._search_with_images(
                 client, query, search_query, max_results, max_images
@@ -371,7 +403,6 @@ class WebSearchTool(BaseTool):
             raise ValueError("query 中的关键词必须是非空字符串")
         queries = list(dict.fromkeys(query.strip() for query in raw))
         options = {key: value for key, value in arguments.items() if key != "query"}
-        max_results = max(1, min(int(options.get("max_results", 5)), 8))
         max_images = max(1, min(int(options.get("max_images", 3)), 6))
         include_images = options.get("include_images", False)
         if not isinstance(include_images, bool):
@@ -390,10 +421,36 @@ class WebSearchTool(BaseTool):
                     "errors": {"search": "unavailable"},
                 }
 
-        batches = await asyncio.gather(*(search(query) for query in queries))
+        report = getattr(context, "report_request", "")
+        depth = options.get("depth", "deep" if report else "basic")
+        if depth not in ("basic", "deep"):
+            raise ValueError("depth 必须是 basic 或 deep")
+        if report:
+            if context.report_searches:
+                depth = context.report_searches[0][0]
+            elif re.search(r"浅度|浅搜|普通搜索|简单搜索", report):
+                depth = "basic"
+            elif re.search(r"深度|深搜", report):
+                depth = "deep"
+        options["depth"] = depth
+        default = 10 if depth == "deep" else 5
+        max_results = max(1, min(int(options.get("max_results", default)), 12))
+        if report:
+            # Give the editor spare candidates to discard repeats or weak sources.
+            max_results = min(12, report_target(report, depth) + 2)
+            search_key = (depth, *queries)
+            if len(context.report_searches) >= 2 or search_key in context.report_searches:
+                return ToolResult(
+                    "本轮已搜过，请停止搜索。用已有可信结果调用create_report，若无可信内容直接说明。"
+                )
+            context.report_searches.append(search_key)
+        options["max_results"] = max_results
+        batches = await asyncio.gather(*(search(q) for q in queries))
+        seen = getattr(context, "recent_sources", None) or set()
 
         def merge(field, limit):
             items = {}
+            titles = {}
             # Interleave groups so the first query cannot consume the whole budget.
             for index in range(max(len(batch.get(field, [])) for batch in batches)):
                 for query, batch in zip(queries, batches, strict=True):
@@ -406,17 +463,42 @@ class WebSearchTool(BaseTool):
                         if field == "results"
                         else row.get("original_url") or row["image_url"]
                     )
+                    if field == "results":
+                        if key in seen or not _public_http_url(key):
+                            continue
+                        title = re.sub(r"\W", "", row["title"]).lower()
+                        if title:
+                            if depth == "deep" and title not in titles:
+                                key = next(
+                                    (
+                                        url
+                                        for prev, url in titles.items()
+                                        if similar_title(title, prev)
+                                    ),
+                                    key,
+                                )
+                            key = titles.setdefault(title, key)
+                    elif row.get("source_url") in seen:
+                        continue
                     if key not in items:
                         items[key] = {**row, "matched_queries": []}
                     if query not in items[key]["matched_queries"]:
                         items[key]["matched_queries"].append(query)
-            merged = list(items.values())[:limit]
+            merged = list(items.values())
+            if field == "results" and depth == "deep":
+                # Keep round-robin ordering within quality bands across queries.
+                merged.sort(key=lambda row: -(row.get("_rank", 0) // 5))
+                for row in merged:
+                    row.pop("_rank", None)
+            merged = merged[:limit]
             if field == "images":
                 for index, row in enumerate(merged, 1):
                     row["id"] = f"img_{index}"
             return merged
 
         content = {"query": queries, "results": merge("results", max_results)}
+        if report:
+            content["depth"] = depth
         if include_images:
             content["images"] = merge("images", max_images)
         errors = {
@@ -431,6 +513,7 @@ class WebSearchTool(BaseTool):
             logging.INFO,
             "web_search.results",
             queries=queries,
+            depth=depth,
             include_images=include_images,
             image_count=len(content.get("images", [])),
             count=len(content["results"]),

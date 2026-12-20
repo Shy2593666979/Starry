@@ -9,7 +9,7 @@ class RoutePlanningTool(BaseTool):
     name = "route_planning"
     description = (
         "用户问如何从一地到另一地、导航、行程路线、里程或耗时时调用高德。"
-        "仅使用已知起终点，缺地点先询问，不猜当前位置。默认驾车，按用户要求选择出行方式。失败时说明原因，不编造路线。"
+        "仅使用已知起终点，从用户所在地出发时起点填“当前位置”，返回上次定位时须说明。缺地点先询问，不猜当前位置。默认驾车，按用户要求选择出行方式。失败时说明原因，不编造路线。"
     )
     parameters = {
         "type": "object",
@@ -22,13 +22,20 @@ class RoutePlanningTool(BaseTool):
         "additionalProperties": False,
     }
 
-    def __init__(self, maps):
+    def __init__(self, maps, location=None):
+        self.location = location
         self.maps = maps
 
     async def run(self, context, origin, destination, mode="driving"):
         try:
             uid, data = await create_route(
-                self.maps, context.session, context.user.id, origin, destination, mode
+                self.maps,
+                context.session,
+                context.user.id,
+                origin,
+                destination,
+                mode,
+                location=self.location,
             )
         except ServiceError as exc:
             return ToolResult(content=exc.message)

@@ -58,7 +58,7 @@ class EntertainmentHome extends StatelessWidget {
                                       padding: EdgeInsets.only(
                                           top: (top - 33).clamp(0, 26)),
                                       child: Image.asset(
-                                          'assets/entertainment/sprout_sofa.png',
+                                          'assets/entertainment/sprout_sofa.webp',
                                           fit: BoxFit.fill,
                                           excludeFromSemantics: true)),
                                   DecoratedBox(

@@ -24,6 +24,7 @@ from bingo.schemas.maps import LocationInput
 from bingo.services.logging import log_event
 from bingo.tools import ToolRegistry
 from bingo.tools.base import ToolContext
+from bingo.tools.reports import expand_report_history, index_search, report_request
 from bingo.utils.assistant_text import AssistantTextCleaner, clean_assistant_text
 from bingo.utils.reply_images import PLACE_REPLY_GUIDANCE, ReplyImageReferences
 from bingo.utils.segments import split_complete_segments
@@ -280,6 +281,7 @@ class AgentRuntime:
             role_prompt=role.context_prompt if role else "",
             current_location=await self._current_location(user.id),
         )
+        history = await expand_report_history(session, conversation.id, history)
         if image_data_urls and history and history[-1].role == "user":
             history[-1] = ModelMessage(
                 role="user", content=history[-1].content, image_data_urls=image_data_urls
@@ -293,6 +295,7 @@ class AgentRuntime:
             user=user,
             timezone=self._timezone,
             conversation_id=conversation.id,
+            report_request=report_request(content),
         )
 
         for _ in range(MAX_TOOL_TURNS):
@@ -354,6 +357,7 @@ class AgentRuntime:
                     yield {"type": "segment", "content": segment}
                 pending = ""
 
+            published = False
             for call in tool_calls:
                 try:
                     result = await _interruptible_wait(
@@ -372,10 +376,23 @@ class AgentRuntime:
                     raise
                 if call.name in {"route_planning", "nearby_search"}:
                     await repository.commit()
+                if result.report_marker:
+                    await session.commit()
+                    if not visible_reply:
+                        visible_reply.append(result.content)
+                        delivered_segments.append(result.content)
+                        if include_text_deltas:
+                            yield {"type": "text_delta", "content": result.content}
+                        yield {"type": "segment", "content": result.content}
+                    visible_reply.append("\n" + result.report_marker)
+                    delivered_segments.append(result.report_marker)
+                    yield {"type": "segment", "content": result.report_marker}
+                    published = True
+                    break
                 if result.client_event:
                     yield result.client_event
                 tool_content = (
-                    image_references.register(result.content)
+                    index_search(tool_context, image_references.register(result.content))
                     if call.name == "web_search"
                     else image_references.register_places(result.content)
                     if call.name == "nearby_search"
@@ -392,6 +409,8 @@ class AgentRuntime:
                         tool_call_id=call.call_id,
                     )
                 )
+            if published:
+                break
         else:
             log_event(
                 logger,

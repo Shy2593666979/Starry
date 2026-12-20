@@ -209,6 +209,25 @@ class MainActivity : FlutterActivity() {
                         }
                         startActivity(intent)
                     }.fold({ result.success(null) }, { result.error("settings_unavailable", "无法打开通知设置", null) })
+                    "shareReportImage", "saveReportImage" -> {
+                        val bytes = call.arguments as? ByteArray
+                        if (bytes == null || bytes.isEmpty()) {
+                            result.error("invalid_image", "没有可导出的图片", null)
+                        } else {
+                            exportReport(bytes, call.method == "saveReportImage", result)
+                        }
+                    }
+                    "openReportSource", "shareReport" -> runCatching {
+                        val value = call.arguments as String
+                        if (call.method == "shareReport") {
+                            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, value)
+                            startActivity(Intent.createChooser(send, null))
+                        } else {
+                            val link = android.net.Uri.parse(value)
+                            require(link.scheme in listOf("https", "http") && !link.host.isNullOrBlank())
+                            startActivity(Intent(Intent.ACTION_VIEW, link))
+                        }
+                    }.fold({ result.success(null) }, { result.error("unavailable", "无法打开", null) })
                     "openProjectRepository" -> runCatching {
                         startActivity(Intent(Intent.ACTION_VIEW,
                             android.net.Uri.parse("https://github.com/Shy2593666979/Bingo")))
@@ -524,6 +543,72 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private var pendingReport: Pair<ByteArray, MethodChannel.Result>? = null
+
+    private fun exportReport(bytes: ByteArray, save: Boolean, result: MethodChannel.Result) {
+        val name = "Bingo-${System.currentTimeMillis()}.png"
+        if (save && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            if (pendingReport != null) {
+                result.error("busy", "请先完成上一次保存", null)
+                return
+            }
+            pendingReport = bytes to result
+            val picker = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/png"
+                putExtra(Intent.EXTRA_TITLE, name)
+            }
+            runCatching { startActivityForResult(picker, REPORT_SAVE_REQUEST) }.onFailure {
+                pendingReport = null
+                result.error("save_failed", "无法打开文件选择器", null)
+            }
+            return
+        }
+        Thread {
+            runCatching {
+                if (save && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = android.content.ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Bingo")
+                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                    }
+                    val uri = checkNotNull(contentResolver.insert(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values))
+                    try {
+                        checkNotNull(contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+                        values.clear()
+                        values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                        check(contentResolver.update(uri, values, null, null) > 0)
+                    } catch (error: Exception) {
+                        contentResolver.delete(uri, null, null)
+                        throw error
+                    }
+                    null
+                } else {
+                    val folder = File(cacheDir, "reports").apply { mkdirs() }
+                    val cutoff = System.currentTimeMillis() - 86400000L
+                    folder.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
+                    val file = File(folder, name).apply { writeBytes(bytes) }
+                    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        clipData = android.content.ClipData.newRawUri(name, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                }
+            }.fold({ send ->
+                runOnUiThread {
+                    runCatching {
+                        if (send != null) startActivity(Intent.createChooser(send, null))
+                    }.fold({ result.success(if (save) "album" else "shared") },
+                        { result.error("share_failed", "无法打开分享", null) })
+                }
+            }, { runOnUiThread { result.error("export_failed", "图片导出失败", null) } })
+        }.start()
+    }
+
     private fun pickImage(result: MethodChannel.Result) {
         if (!beginImageRequest(result)) return
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -576,6 +661,22 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Android")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REPORT_SAVE_REQUEST) {
+            val (bytes, result) = pendingReport ?: return
+            pendingReport = null
+            val uri = data?.data
+            if (resultCode != RESULT_OK || uri == null) {
+                result.success("cancelled")
+                return
+            }
+            Thread {
+                runCatching {
+                    checkNotNull(contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+                }.fold({ runOnUiThread { result.success("file") } },
+                    { runOnUiThread { result.error("save_failed", "保存失败", null) } })
+            }.start()
+            return
+        }
         if (requestCode != IMAGE_PICK_REQUEST && requestCode != IMAGE_CAPTURE_REQUEST) return
         val result = pendingImageResult ?: return
         pendingImageResult = null
@@ -1176,6 +1277,7 @@ class MainActivity : FlutterActivity() {
         const val DEVICE_CHANNEL = "bingo/device_tools"
         const val IMAGE_PICK_REQUEST = 4101
         const val IMAGE_CAPTURE_REQUEST = 4102
+        const val REPORT_SAVE_REQUEST = 4103
         const val AUDIO_EVENT_CHANNEL = "bingo/audio_stream"
         const val LOCAL_CHAT_CHANNEL = "bingo/local_chat"
         const val PUSH_CHANNEL = "bingo/push"

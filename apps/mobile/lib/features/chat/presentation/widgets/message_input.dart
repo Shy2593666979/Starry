@@ -1025,11 +1025,16 @@ class _MoreActionsPanel extends StatelessWidget {
         if (!groupMenu) ...[
           const SizedBox(height: 18),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            for (final kind in CompanionMoment.values)
+            for (final kind in const [
+              CompanionMoment.promise,
+              CompanionMoment.diary
+            ])
               _MoreAction(
                   icon: kind.icon,
                   label: kind.title,
                   onTap: () => onMoment(kind)),
+            const SizedBox(width: 64),
+            const SizedBox(width: 64),
           ]),
         ]
       ]),
@@ -1066,7 +1071,8 @@ class _MoreAction extends StatelessWidget {
                 border: Border.all(color: BingoPalette.chatMenuBorder),
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: Center(child: ChatMenuIcon(symbol: icon)),
+              child: Center(
+                  child: ChatMenuIcon(symbol: icon, size: 27, menuTile: true)),
             ),
             const SizedBox(height: 7),
             Text(label, style: const TextStyle(fontSize: 13)),

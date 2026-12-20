@@ -11,6 +11,27 @@ void main() {
       .instance.defaultBinaryMessenger
       .setMockMethodCallHandler(channel, null));
 
+  test('precise refresh rejects approximate or inaccurate device results',
+      () async {
+    final value = {
+      'status': 'success',
+      'longitude': '116.2',
+      'latitude': '39.9',
+      'accuracy_m': '20',
+      'precise': 'true'
+    };
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async => value);
+    expect((await service.preciseFix('one')).fix,
+        {'longitude': '116.2', 'latitude': '39.9', 'accuracy_m': '20'});
+    value['accuracy_m'] = '201';
+    expect((await service.preciseFix('one')).fix, isNull);
+    value['precise'] = 'false';
+    expect((await service.preciseFix('one')).denied, isTrue);
+    value['status'] = 'unavailable';
+    expect((await service.preciseFix('one')).denied, isFalse);
+  });
+
   test('native region bridge uploads no raw coordinates', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(

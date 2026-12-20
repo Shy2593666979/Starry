@@ -669,7 +669,7 @@ void main() {
     expect(tester.getCenter(find.byTooltip('返回角色')).dx,
         lessThan(tester.getCenter(find.text('暖暖')).dx));
     expect(find.text('在线'), findsOneWidget);
-    expect(find.byIcon(Icons.menu), findsOneWidget);
+    expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
     expect(tester.getCenter(find.text('暖暖')).dx, closeTo(180, 1));
     await tester.tap(find.byTooltip('聊天信息'));
     await tester.pumpAndSettle();

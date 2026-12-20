@@ -3,7 +3,6 @@
 import asyncio
 import json
 import logging
-import secrets
 from contextlib import suppress
 from datetime import date, timedelta
 
@@ -11,7 +10,7 @@ from sqlmodel import select, update
 
 from bingo.agent.model_client import ModelMessage
 from bingo.db.models import Message, Role, RolePreference, User
-from bingo.db.models.groups import MAX_GROUP_AI_MEMBERS, ChatGroup, GroupMember, GroupMessage
+from bingo.db.models.groups import ChatGroup, GroupMember, GroupMessage
 from bingo.db.models.welcome import WelcomeJob
 from bingo.db.repositories import ConversationRepository
 from bingo.db.time import beijing_now
@@ -23,38 +22,10 @@ ACTIVE = ("queued", "running", "retry")
 logger = logging.getLogger(__name__)
 
 
-def random_group_name():
-    return secrets.choice(("微风", "星光", "晴天", "暖阳", "月光", "日常")) + secrets.choice(
-        ("小客厅", "树洞", "茶话会", "陪伴小窝", "聊天角落", "分享小站")
-    )
-
-
 async def create_welcome_chats(user, session, roles):
-    """Enqueue atomically with selection; never call the model in this transaction."""
-    group = None
-    if len(roles) >= 2:
-        group = ChatGroup(
-            owner_id=user.id,
-            name=random_group_name(),
-            description="和你选择的搭子一起，慢慢聊生活里的大小事。",
-        )
-        session.add(group)
-        for role in roles[:MAX_GROUP_AI_MEMBERS]:
-            session.add(
-                GroupMember(
-                    group_id=group.id,
-                    role_id=role.id,
-                    name=role.nickname,
-                    role_name=role.visible_name,
-                    avatar_asset=role.avatar,
-                    avatar_data=role.avatar_data,
-                )
-            )
-    grouped = {role.id for role in roles[:MAX_GROUP_AI_MEMBERS]} if group else set()
+    """Start private conversations only. Groups are created explicitly by the user."""
     for role in roles:
-        await enqueue_role_welcome(
-            user, session, role, group_id=group.id if role.id in grouped else None
-        )
+        await enqueue_role_welcome(user, session, role)
 
 
 async def enqueue_role_welcome(user, session, role, *, group_id=None):

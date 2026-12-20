@@ -47,7 +47,7 @@ async def realtime_call(websocket: WebSocket) -> None:
     tool_definitions = [
         definition
         for definition in tool_registry.definitions()
-        if definition["function"]["name"] not in {"device_alarm_create", "assistant_call_invite"}
+        if definition["function"]["name"] not in {"device_alarm_create", "assistant_call_invite", "create_report"}
     ]
 
     async def execute_tool(name: str, arguments: str) -> tuple[str, dict[str, object] | None]:
