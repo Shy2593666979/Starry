@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starry.agent.model_client import create_group_model_client, create_model_client
 from starry.agent.runtime import AgentRuntime
 from starry.api import (
+    agreements,
     asr,
     auth,
     call_invitations,
@@ -28,6 +29,7 @@ from starry.api import (
     party_voice,
     push,
     realtime_calls,
+    reports,
     roles,
     stickers,
     voices,
@@ -215,6 +217,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(auth.router, prefix=resolved_settings.server.api_prefix)
     application.include_router(chat.router, prefix=resolved_settings.server.api_prefix)
     application.include_router(moments.router, prefix=resolved_settings.server.api_prefix)
+    application.include_router(agreements.router, prefix=resolved_settings.server.api_prefix)
+    application.include_router(reports.router, prefix=resolved_settings.server.api_prefix)
     application.include_router(conversations.router, prefix=resolved_settings.server.api_prefix)
     application.include_router(memories.router, prefix=resolved_settings.server.api_prefix)
     application.include_router(device_actions.router, prefix=resolved_settings.server.api_prefix)
