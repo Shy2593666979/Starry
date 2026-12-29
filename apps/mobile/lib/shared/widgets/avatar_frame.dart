@@ -1,13 +1,13 @@
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/core/role_avatar_assets.dart';
+import 'package:starry/core/role_avatar_assets.dart';
 
 /// Shared soft square silhouette for people, companions and group covers.
 class AvatarFrame extends StatelessWidget {
   const AvatarFrame(
       {required this.size,
       required this.child,
-      this.color = BingoPalette.softSurface,
+      this.color = StarryPalette.softSurface,
       this.cornerRadius,
       super.key});
   final double size;
@@ -16,23 +16,33 @@ class AvatarFrame extends StatelessWidget {
   final double? cornerRadius;
   static BorderRadius radius(double size) => BorderRadius.circular(size * .24);
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-      dimension: size,
-      child: ClipRSuperellipse(
-          borderRadius: cornerRadius == null
-              ? radius(size)
-              : BorderRadius.circular(cornerRadius!),
-          child: ColoredBox(color: color, child: child)));
+  Widget build(BuildContext context) {
+    // Clip the image and its transparent-pixel backdrop together. Painting
+    // two antialiased edges independently leaves a light seam on dark photos.
+    final content = ColoredBox(color: color, child: child);
+    final radiusValue = cornerRadius ?? size * .24;
+    return SizedBox.square(
+        dimension: size,
+        child: radiusValue >= size / 2
+            ? ClipOval(
+                clipBehavior: Clip.antiAliasWithSaveLayer, child: content)
+            : radiusValue == 0
+                ? ClipRect(child: content)
+                : ClipRSuperellipse(
+                    clipBehavior: Clip.antiAliasWithSaveLayer,
+                    borderRadius: BorderRadius.circular(radiusValue),
+                    child: content));
+  }
 }
 
-/// Keep saved legacy asset names compatible while rendering the new portraits.
+const defaultAvatarAsset = 'assets/ink/launch.webp';
+
+/// Resolve catalog IDs to the hand-drawn portraits bundled with the app.
 String squareAvatarAsset(String asset) {
-  final filename = asset.split('/').last;
-  if (roleAvatarFiles.contains(filename)) {
-    if (filename == 'bingo_logo.png') return 'assets/images/bingo_logo.webp';
-    return 'assets/avatars_square/${filename.replaceFirst('.png', '.webp')}';
-  }
-  return asset;
+  final file = asset.split('/').last;
+  if (file == 'starry_logo.png') return defaultAvatarAsset;
+  if (!roleAvatarFiles.contains(file)) return asset;
+  return 'assets/avatars_square/${file.replaceFirst('.png', '.webp')}';
 }
 
 class ChatPortrait extends StatelessWidget {

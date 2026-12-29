@@ -1,5 +1,5 @@
-name: bingo
-description: Local-first Android client for the Bingo personal assistant.
+name: starry
+description: Local-first Android client for the Starry personal assistant.
 publish_to: none
 version: 1.0.0+1
 
@@ -11,6 +11,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  qr: 3.0.2
 
 dev_dependencies:
   flutter_test:
@@ -21,10 +22,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/ink/
     - assets/chat_emoji/
-    - assets/images/bingo_logo.webp
-    - assets/images/report_qr.png
-    - assets/images/bingo_logo_foreground.webp
     - assets/avatars_square/bestie.webp
     - assets/avatars_square/boyfriend.webp
     - assets/avatars_square/bro.webp
@@ -40,6 +39,11 @@ flutter:
     - assets/avatars_square/chairman.webp
     - assets/avatars_square/executive.webp
     - assets/avatars_square/xiaofan.webp
+    - assets/avatars_square/ig_wei.webp
+    - assets/avatars_square/ig_jiaqi.webp
+    - assets/avatars_square/ig_rookie.webp
+    - assets/avatars_square/ig_meiko.webp
+    - assets/avatars_square/ig_shy.webp
     - assets/chat_bubbles/autumncat.webp
     - assets/chat_bubbles/bear.webp
     - assets/chat_bubbles/blossom.webp
@@ -65,12 +69,10 @@ flutter:
     - assets/chat_bubbles/truck-v2.webp
     - assets/chat_bubbles/wolf.webp
     - assets/chat_bubbles/wuta.webp
-    - assets/reference/home.webp
-    - assets/reference/group_chat.webp
-    - assets/reference/single_chat.webp
-    - assets/reference/create_group.webp
     - assets/entertainment/sprout_sofa.webp
     - assets/entertainment/report.webp
+    - assets/entertainment/truth-card-art.webp
+    - assets/entertainment/wolf-card-art.webp
     - assets/entertainment/wolf_masks_art.png
     - assets/entertainment/doudizhu_table_art.png
     - assets/entertainment/doudizhu_room_bg.webp
@@ -92,8 +94,8 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  image_path: assets/images/bingo_logo.png
-  adaptive_icon_background: "#FFF6E8"
-  adaptive_icon_foreground: assets/images/bingo_logo_foreground.png
+  image_path: assets/images/starry_logo.png
+  adaptive_icon_background: "#D1E4FA"
+  adaptive_icon_foreground: assets/images/starry_logo_foreground.png
   adaptive_icon_foreground_inset: 10
   min_sdk_android: 23

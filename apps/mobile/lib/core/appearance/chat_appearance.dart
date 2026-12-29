@@ -2,12 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:bingo/core/design/chat_scene.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/appearance/bubble_art.dart';
-import 'package:bingo/core/appearance/raster_bubble.dart';
-import 'package:bingo/core/appearance/reference_bubble_sizes.dart';
-import 'package:bingo/core/appearance/h2_bubble_frame.dart';
+import 'package:starry/core/design/chat_scene.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/appearance/bubble_art.dart';
+import 'package:starry/core/appearance/raster_bubble.dart';
+import 'package:starry/core/appearance/reference_bubble_sizes.dart';
+import 'package:starry/core/appearance/h2_bubble_frame.dart';
 
 class ChatAppearance {
   const ChatAppearance(
@@ -60,7 +61,7 @@ class ChatAppearance {
 class AppearanceStore extends ChangeNotifier {
   AppearanceStore(this.userId);
   final String userId;
-  static const channel = MethodChannel('bingo/appearance');
+  static const channel = MethodChannel('starry/appearance');
   Map<String, ChatAppearance> _values = {};
   Future<void>? _loading;
   bool _disposed = false;
@@ -392,11 +393,11 @@ class ChatSkin {
     ChatSkin(
         'mint',
         '默认气泡',
-        '暖奶油 · 柔暖桃杏',
-        BingoPalette.primary,
-        BingoPalette.userBubble,
-        BingoPalette.assistantBubble,
-        BingoPalette.chatCanvas,
+        '晨光渐变 · 简约气泡',
+        StarryPalette.primary,
+        StarryPalette.userBubble,
+        StarryPalette.assistantBubble,
+        StarryPalette.chatCanvas,
         Icons.spa_outlined),
     ChatSkin(
         'rabbit',
@@ -489,6 +490,9 @@ class AppearanceScope extends InheritedWidget {
   static ChatAppearance of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppearanceScope>()?.value ??
       const ChatAppearance();
+  static double messageAvatarSize(BuildContext context) =>
+      of(context).bubble == 'mint' ? 46 : 36;
+
   static ChatSkin skin(BuildContext context) =>
       ChatSkin.find(of(context).bubble);
   @override
@@ -584,7 +588,7 @@ class ChatWallpaper extends StatelessWidget {
   Widget build(BuildContext context) {
     final skin = ChatSkin.find(value.background);
     if (value.background == 'mint') {
-      return ColoredBox(color: BingoPalette.chatCanvas, child: child);
+      return TodayBackdrop(child: child);
     }
     return DecoratedBox(
         decoration: BoxDecoration(

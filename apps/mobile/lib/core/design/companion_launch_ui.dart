@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 
 /// Shared visual language for the main companion screens.
 abstract final class CompanionLaunch {
-  static const ink = BingoPalette.ink;
-  static const muted = BingoPalette.muted;
-  static const primary = BingoPalette.primary;
-  static const line = BingoPalette.line;
-  static const tint = BingoPalette.softSurface;
-  static const icon = BingoPalette.primary;
-  static const background = BoxDecoration(color: BingoPalette.ice);
+  static const ink = StarryPalette.ink;
+  static const muted = StarryPalette.muted;
+  static const primary = StarryPalette.primary;
+  static const line = StarryPalette.line;
+  static const tint = StarryPalette.softSurface;
+  static const icon = StarryPalette.primary;
+  static const background = BoxDecoration(color: StarryPalette.ice);
   static bool compact(BuildContext context) =>
       MediaQuery.sizeOf(context).width <= 380;
   static bool narrow(BuildContext context) =>
@@ -18,7 +18,7 @@ abstract final class CompanionLaunch {
           {Color color = ink,
           FontWeight weight = FontWeight.w400,
           double height = 1.35}) =>
-      BingoTypography.body.copyWith(
+      StarryTypography.body.copyWith(
           fontSize: size,
           fontWeight: weight,
           height: height,
@@ -120,7 +120,7 @@ class CompanionLaunchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
       decoration: BoxDecoration(
-          color: enabled ? CompanionLaunch.primary : BingoPalette.softSurface,
+          color: enabled ? CompanionLaunch.primary : StarryPalette.softSurface,
           borderRadius: BorderRadius.circular(22)),
       child: TextButton(
           onPressed: enabled ? onPressed : null,
@@ -145,7 +145,7 @@ class CompanionLaunchCreateAction extends StatelessWidget {
     final compact = CompanionLaunch.compact(context);
     final narrow = CompanionLaunch.narrow(context);
     return Material(
-        color: group ? const Color(0xFFF1F4F7) : BingoPalette.softSurface,
+        color: group ? const Color(0xFFF1F4F7) : StarryPalette.softSurface,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20), side: BorderSide.none),
         clipBehavior: Clip.antiAlias,
@@ -166,14 +166,14 @@ class CompanionLaunchCreateAction extends StatelessWidget {
                         Text(group ? '创建群聊' : '创建搭子',
                             maxLines: 1,
                             style: CompanionLaunch.text(narrow ? 13 : 15,
-                                color: BingoPalette.ink,
+                                color: StarryPalette.ink,
                                 weight: FontWeight.w600)),
                         const SizedBox(height: 3),
                         Text(group ? '和伙伴们一起聊' : '一对一陪伴聊天',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: CompanionLaunch.text(narrow ? 10 : 11,
-                                color: BingoPalette.muted)),
+                                color: StarryPalette.muted)),
                       ])),
                 ]))));
   }

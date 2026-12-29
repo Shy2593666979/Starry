@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:bingo/core/theme/home_palette.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/theme/home_palette.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
 
 class UserAvatar extends StatelessWidget {
   const UserAvatar(
@@ -14,9 +14,11 @@ class UserAvatar extends StatelessWidget {
       this.foregroundColor,
       this.backgroundGradient,
       this.initialTextStyle,
+      this.useAppFallback = false,
       super.key});
 
   final String? avatarData;
+  final bool useAppFallback;
   final String username;
   final double size;
   final Color? backgroundColor, foregroundColor;
@@ -45,33 +47,8 @@ class UserAvatar extends StatelessWidget {
           bytes[1] == 0x49 &&
           bytes[8] == 0x57); // WEBP
 
-  Widget _defaultAvatar() {
-    final initial = initialFor(username);
-    final tone = toneFor(username);
-    final content = Center(
-        child: initial.isEmpty
-            ? null
-            : Text(initial,
-                textScaler: TextScaler.noScaling,
-                style: TextStyle(
-                        fontSize: size * .42,
-                        fontWeight: FontWeight.w600,
-                        height: 1,
-                        color: foregroundColor ?? tone.foreground)
-                    .merge(initialTextStyle)));
-    return Semantics(
-        label: initial.isEmpty ? '未设置头像' : '${username.trim()}的头像',
-        excludeSemantics: true,
-        child: backgroundGradient != null && initial.isNotEmpty
-            ? DecoratedBox(
-                decoration: BoxDecoration(gradient: backgroundGradient),
-                child: content)
-            : ColoredBox(
-                color: initial.isEmpty
-                    ? emptyBackground
-                    : backgroundColor ?? tone.background,
-                child: content));
-  }
+  Widget _defaultAvatar() => Image.asset(defaultAvatarAsset,
+      fit: BoxFit.contain, semanticLabel: '未设置头像');
 
   Widget _frame(Widget child) => AvatarFrame(
       size: size, color: backgroundColor ?? initialBackground, child: child);
@@ -90,7 +67,7 @@ class UserAvatar extends StatelessWidget {
               errorBuilder: (_, __, ___) => _defaultAvatar()));
         }
       } on FormatException {
-        // Invalid or missing uploads use the nickname initial.
+        // Invalid or missing uploads use the brand star.
       }
     }
     return _frame(_defaultAvatar());

@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 
 class CallPreferencesStore {
-  static const _channel = MethodChannel('bingo/secure_storage');
+  static const _channel = MethodChannel('starry/secure_storage');
 
   Future<bool> readCaptionsEnabled() async {
     try {

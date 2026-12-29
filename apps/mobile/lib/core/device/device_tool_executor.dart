@@ -5,7 +5,7 @@ abstract interface class DeviceToolExecutor {
 }
 
 class AndroidDeviceToolExecutor implements DeviceToolExecutor {
-  static const _channel = MethodChannel('bingo/device_tools');
+  static const _channel = MethodChannel('starry/device_tools');
 
   @override
   Future<String> execute(String tool, Map<String, dynamic> arguments) async {
@@ -21,7 +21,7 @@ class AndroidDeviceToolExecutor implements DeviceToolExecutor {
         }
         return mode == 'system_alarm'
             ? '用户已确认创建闹钟，按约定视为创建成功；已打开系统时钟'
-            : '已由 Bingo 在设备本地创建闹钟';
+            : '已由星语在设备本地创建闹钟';
       default:
         throw PlatformException(
           code: 'unsupported_tool',

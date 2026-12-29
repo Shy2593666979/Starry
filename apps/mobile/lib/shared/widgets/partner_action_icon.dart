@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bingo/core/design/bingo_icon.dart';
+import 'package:starry/core/design/starry_icon.dart';
 
 enum PartnerActionSymbol { edit, chat, create }
 
@@ -21,7 +21,7 @@ class PartnerActionIcon extends StatelessWidget {
         alpha: inheritedColor.a * (theme.opacity ?? 1));
     if (symbol == PartnerActionSymbol.chat) {
       return ExcludeSemantics(
-          child: BingoIcon(BingoSymbol.chat, size: size, color: color));
+          child: StarryIcon(StarrySymbol.chat, size: size, color: color));
     }
     return ExcludeSemantics(
         child: CustomPaint(

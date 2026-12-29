@@ -1,8 +1,9 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/core/role_avatar_store.dart';
+import 'package:starry/core/role_avatar_store.dart';
 
+// Older conversations can have a role key without a catalog asset.
 String assistantAvatarAsset(String? role) => switch (role) {
       '男朋友' => 'assets/images/boyfriend.png',
       '女朋友' => 'assets/images/girlfriend.png',
@@ -16,10 +17,15 @@ String assistantAvatarAsset(String? role) => switch (role) {
       '学长' => 'assets/images/senior_brother.png',
       '知己' || '树洞搭子' => 'assets/images/confidant.png',
       '运动搭子' => 'assets/images/fitness.png',
-      '董事长' => 'assets/images/chairman.png',
-      '公司高管' => 'assets/images/executive.png',
-      '网红人物' => 'assets/images/xiaofan.png',
-      _ => 'assets/images/bingo_logo.png',
+      '董事长' || '雷军' => 'assets/images/chairman.png',
+      '公司高管' || '余承东' => 'assets/images/executive.png',
+      '网红人物' || '范小勤' => 'assets/images/xiaofan.png',
+      'IG Wei' => 'assets/images/ig_wei.png',
+      'IG Meiko' => 'assets/images/ig_meiko.png',
+      'IG TheShy' => 'assets/images/ig_shy.png',
+      'IG Rookie' => 'assets/images/ig_rookie.png',
+      'IG JiaQi' => 'assets/images/ig_jiaqi.png',
+      _ => defaultAvatarAsset,
     };
 
 class AssistantAvatar extends StatelessWidget {
@@ -48,6 +54,7 @@ class AssistantAvatar extends StatelessWidget {
     this.closePortrait = false,
     this.onlineDotSize,
     this.onlineBorderWidth = 1.5,
+    this.backgroundColor,
     super.key,
   });
 
@@ -58,6 +65,7 @@ class AssistantAvatar extends StatelessWidget {
   final bool closePortrait;
   final double? onlineDotSize;
   final double onlineBorderWidth;
+  final Color? backgroundColor;
 
   Widget _asset() => Image.asset(
       squareAvatarAsset(
@@ -66,7 +74,7 @@ class AssistantAvatar extends StatelessWidget {
       cacheWidth: 512,
       cacheHeight: 512,
       errorBuilder: (_, __, ___) =>
-          Image.asset('assets/images/bingo_logo.webp', fit: BoxFit.cover));
+          Image.asset(defaultAvatarAsset, fit: BoxFit.cover));
 
   @override
   Widget build(BuildContext context) {
@@ -81,11 +89,8 @@ class AssistantAvatar extends StatelessWidget {
                   [RoleAvatarStore.images, RoleAvatarStore.backgrounds]),
               builder: (context, _) {
                 final uploaded = RoleAvatarStore.images.value[role];
-                final isCircle =
-                    cornerRadius != null && cornerRadius! >= size / 2;
-                final inset = (uploaded == null || isCircle) ? 0.0 : size * .03;
                 final portrait = Transform.scale(
-                    scale: closePortrait ? 1.22 : 1,
+                    scale: closePortrait && uploaded != null ? 1.22 : 1,
                     alignment: const Alignment(0, -0.45),
                     child: uploaded != null
                         ? Image.memory(uploaded,
@@ -96,16 +101,9 @@ class AssistantAvatar extends StatelessWidget {
                 return AvatarFrame(
                     size: size,
                     cornerRadius: cornerRadius,
-                    color: Color(RoleAvatarStore.backgroundFor(role)),
-                    child: uploaded == null
-                        ? portrait
-                        : Padding(
-                            padding: EdgeInsets.all(inset),
-                            child: ClipRSuperellipse(
-                                borderRadius: BorderRadius.circular(
-                                    ((cornerRadius ?? size * .24) - inset)
-                                        .clamp(0.0, size)),
-                                child: portrait)));
+                    color: backgroundColor ??
+                        Color(RoleAvatarStore.backgroundFor(role)),
+                    child: portrait);
               }),
           if (showOnline)
             Positioned(
@@ -115,7 +113,7 @@ class AssistantAvatar extends StatelessWidget {
                 width: dotSize,
                 height: dotSize,
                 decoration: BoxDecoration(
-                  color: BingoPalette.online,
+                  color: StarryPalette.online,
                   shape: BoxShape.circle,
                   border:
                       Border.all(color: Colors.white, width: onlineBorderWidth),

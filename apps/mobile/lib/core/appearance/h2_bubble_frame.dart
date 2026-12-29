@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:bingo/core/appearance/illustrated_bubble_painter.dart';
+import 'package:starry/core/appearance/illustrated_bubble_painter.dart';
 
 /// The atlas remains intact. Nine native draw calls stretch only the blank
 /// message region, preserving the illustrated corners for long replies.

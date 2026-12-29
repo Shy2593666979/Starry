@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -41,12 +42,12 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <service
-            android:name=".BingoPushService"
+            android:name=".StarryPushService"
             android:exported="false"
-            android:label="BingoPushService"
+            android:label="${appDisplayName}"
             android:process=":pushservice" />
         <service
-            android:name=".BingoPushIntentService"
+            android:name=".StarryPushIntentService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <activity
@@ -72,6 +73,10 @@
             android:value="2" />
     </application>
     <queries>
+        <package android:name="com.tencent.qqmusic" />
+        <package android:name="com.tencent.mm" />
+        <package android:name="com.xingin.xhs" />
+        <package android:name="com.netease.cloudmusic" />
         <intent>
             <action android:name="android.intent.action.SET_ALARM" />
         </intent>

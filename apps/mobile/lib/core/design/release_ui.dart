@@ -1,4 +1,4 @@
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 class _HeaderTitle extends StatelessWidget {
@@ -66,7 +66,7 @@ class ReleaseSegmentedTabs extends StatelessWidget {
   Widget build(BuildContext context) => Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-          color: BingoPalette.softSurface,
+          color: StarryPalette.softSurface,
           borderRadius: BorderRadius.circular(10)),
       child: Row(children: [
         for (final tab in tabs)
@@ -97,7 +97,7 @@ class ReleaseSegmentedTabs extends StatelessWidget {
                                               ? FontWeight.w500
                                               : FontWeight.w400,
                                           color: tab.value == selected
-                                              ? BingoPalette.ink
-                                              : BingoPalette.muted))))))))
+                                              ? StarryPalette.ink
+                                              : StarryPalette.muted))))))))
       ]));
 }

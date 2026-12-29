@@ -1,80 +1,16 @@
-import 'package:bingo/core/design/approved_art.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/core/design/approved_art.dart';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:bingo/core/design/bingo_icon.dart';
-import 'package:bingo/core/design/home_artwork_icon.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/theme/home_palette.dart';
-import 'package:bingo/features/roles/presentation/home_editorial_art.dart';
+import 'package:starry/core/design/starry_icon.dart';
+import 'package:starry/core/design/home_artwork_icon.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/today_theme.dart';
 
-const refMint = BingoPalette.primary;
-const refInk = BingoPalette.ink;
-const refMuted = BingoPalette.muted;
-
-// Source files stay intact. Rectangles select illustration regions at render time;
-// text, controls, lists and chat messages are native, interactive widgets.
-class ReferenceArt extends StatelessWidget {
-  const ReferenceArt(this.page, this.region,
-      {this.width, this.height, super.key});
-  final String page;
-  final Rect region;
-  final double? width, height;
-  @override
-  Widget build(BuildContext context) => SizedBox(
-      width: width,
-      height: height,
-      child: AspectRatio(
-          aspectRatio: region.width / region.height,
-          child: LayoutBuilder(builder: (_, constraints) {
-            // v2 mockups are authored in a 705x1568 design space but shipped
-            // at 841x1870; region rects stay in design space and are
-            // normalized here. Older sources are 941x1672.
-            const v2Sizes = <String, (double, double)>{
-              'home2': (841.0, 1870.0),
-              'create2': (841.0, 1870.0),
-              'messages2': (841.0, 1870.0),
-              'community2': (841.0, 1870.0),
-              'profile2': (841.0, 1870.0),
-            };
-            final v2 = page.endsWith('2');
-            var region = this.region;
-            final (sourceWidth, sourceHeight) = v2
-                ? (v2Sizes[page] ?? (705.0, 1568.0))
-                : (
-                    page == 'product_design' ? 1536.0 : 941.0,
-                    page == 'product_design' ? 1024.0 : 1672.0
-                  );
-            if (v2) {
-              final scaleW = sourceWidth / 705;
-              final scaleH = sourceHeight / 1568;
-              region = Rect.fromLTWH(region.left * scaleW, region.top * scaleH,
-                  region.width * scaleW, region.height * scaleH);
-            }
-            final scale = math.max(constraints.maxWidth / region.width,
-                constraints.maxHeight / region.height);
-            return ClipRect(
-                child: OverflowBox(
-                    alignment: Alignment.topLeft,
-                    minWidth: sourceWidth * scale,
-                    maxWidth: sourceWidth * scale,
-                    minHeight: sourceHeight * scale,
-                    maxHeight: sourceHeight * scale,
-                    child: Transform.translate(
-                        offset: Offset(
-                            -region.left * scale +
-                                (constraints.maxWidth - region.width * scale) /
-                                    2,
-                            -region.top * scale +
-                                (constraints.maxHeight -
-                                        region.height * scale) /
-                                    2),
-                        child: Image.asset('assets/reference/$page.webp',
-                            width: sourceWidth * scale,
-                            height: sourceHeight * scale,
-                            fit: BoxFit.fill,
-                            excludeFromSemantics: true))));
-          })));
-}
+const refMint = StarryPalette.primary;
+const refInk = StarryPalette.ink;
+const refMuted = StarryPalette.muted;
 
 class ReferenceBackdrop extends StatelessWidget {
   const ReferenceBackdrop(
@@ -139,7 +75,7 @@ class ReferenceSurface extends StatelessWidget {
   final EdgeInsets padding;
   @override
   Widget build(BuildContext context) => Material(
-      color: BingoPalette.surface,
+      color: StarryPalette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(padding: padding, child: child));
 }
@@ -158,7 +94,7 @@ class ReferenceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
       decoration: BoxDecoration(
-          gradient: outlined ? null : BingoPalette.brandGradient,
+          gradient: outlined ? null : StarryPalette.brandGradient,
           borderRadius: BorderRadius.circular(28)),
       child: TextButton(
           onPressed: onPressed,
@@ -168,7 +104,7 @@ class ReferenceButton extends StatelessWidget {
               padding: EdgeInsets.symmetric(
                   horizontal: small ? 13 : 20, vertical: 8),
               side:
-                  outlined ? const BorderSide(color: BingoPalette.blush) : null,
+                  outlined ? const BorderSide(color: StarryPalette.blush) : null,
               shape: const StadiumBorder()),
           child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -179,7 +115,7 @@ class ReferenceButton extends StatelessWidget {
                       icon == Icons.forum_rounded ||
                       icon == Icons.forum_outlined ||
                       icon == Icons.chat_rounded)
-                    BingoIcon(BingoSymbol.chat,
+                    StarryIcon(StarrySymbol.chat,
                         size: small ? 16 : 21,
                         selected: true,
                         color: outlined ? refMint : Colors.white)
@@ -192,7 +128,7 @@ class ReferenceButton extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             fontSize: small ? 12 : 15,
-                            fontWeight: FontWeight.w700))),
+                            fontWeight: FontWeight.w600))),
                 if (icon == Icons.arrow_forward_rounded) ...[
                   const SizedBox(width: 7),
                   Icon(icon, size: small ? 16 : 20)
@@ -200,42 +136,18 @@ class ReferenceButton extends StatelessWidget {
               ])));
 }
 
-class ReferenceGroupCover extends StatelessWidget {
-  const ReferenceGroupCover(this.cover, {this.size = 50, super.key});
-  final String cover;
-  final double size;
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-      borderRadius: BorderRadius.circular(size * .24),
-      child: SizedBox.square(
-          dimension: size,
-          child: ReferenceArt(
-              cover == 'garden' ? 'create_group' : 'home',
-              cover == 'night'
-                  ? const Rect.fromLTWH(500, 677, 105, 105)
-                  : cover == 'garden'
-                      ? const Rect.fromLTWH(64, 1073, 231, 168)
-                      : const Rect.fromLTWH(60, 677, 105, 105))));
-}
-
-Rect? referenceAvatarRegion(String? role) => switch (role) {
-      '女朋友' => const Rect.fromLTWH(53, 995, 125, 125),
-      '男朋友' => const Rect.fromLTWH(53, 1147, 125, 125),
-      '同事' || '朋友' => const Rect.fromLTWH(53, 1296, 125, 125),
-      '老师' || '导师' => const Rect.fromLTWH(53, 1449, 125, 125),
-      _ => null,
-    };
-
 class ReferenceNavigation extends StatelessWidget {
   const ReferenceNavigation(
       {required this.selected,
       required this.onSelected,
       required this.onCreate,
+      this.pageController,
       this.creating = false,
       this.unread = 0,
       this.homeStyle = false,
       this.entertainment = false,
       super.key});
+  final PageController? pageController;
   final int selected, unread;
   final ValueChanged<int> onSelected;
   final VoidCallback onCreate;
@@ -244,46 +156,156 @@ class ReferenceNavigation extends StatelessWidget {
   final bool entertainment;
   @override
   Widget build(BuildContext context) {
-    final page = entertainment
-        ? selected
-        : creating
-            ? 2
-            : switch (selected) { 0 => 0, 1 => 1, 2 => 3, _ => 4 };
+    final c = TodayColors.of(context);
+    if (entertainment && pageController != null) {
+      return InkNavigation(
+          selected: selected,
+          controller: pageController!,
+          onSelected: onSelected,
+          unread: unread);
+    }
+    if (entertainment) {
+      const symbols = [
+        TodaySymbol.home,
+        TodaySymbol.chatOutline,
+        TodaySymbol.games,
+        TodaySymbol.groups,
+        TodaySymbol.profile,
+      ];
+      const labels = ['首页', '聊天', '娱乐', '社区', '我的'];
+      final extra =
+          (MediaQuery.textScalerOf(context).scale(15) - 15).clamp(0.0, 24.0);
+      final bottomInset = MediaQuery.paddingOf(context).bottom;
+      final bottomMargin = math.max(28.0, bottomInset + 18.0);
+      // Fade scrolling content out before the system gesture area.
+      return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                c.dawnEnd.withValues(alpha: 0),
+                c.dawnEnd,
+              ],
+              stops: [0, (65 + extra) / (65 + extra + bottomMargin)],
+            ),
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottomMargin),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  height: 65 + extra,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: c.isDark ? c.glassSurface : const Color(0x91FFFFFF),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: c.cardBorder, width: 1),
+                  ),
+                  child: Stack(fit: StackFit.expand, children: [
+                    if (pageController case final controller?)
+                      AnimatedBuilder(
+                        animation: controller,
+                        child: const SizedBox.expand(
+                          key: ValueKey('tab-indicator'),
+                        ),
+                        builder: (context, child) {
+                          final position = controller.hasClients &&
+                                  controller.position.hasContentDimensions
+                              ? controller.page ?? selected.toDouble()
+                              : selected.toDouble();
+                          return FractionallySizedBox(
+                            widthFactor: 1 / labels.length,
+                            heightFactor: 1,
+                            alignment: AlignmentDirectional(
+                                2 * position / (labels.length - 1) - 1, 0),
+                            child: child,
+                          );
+                        },
+                      ),
+                    Row(
+                      children: [
+                        for (var slot = 0; slot < 5; slot++)
+                          Expanded(
+                            child: Semantics(
+                              label: labels[slot],
+                              button: true,
+                              selected: slot == selected,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () => onSelected(slot),
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TodayIcon(
+                                          symbols[slot],
+                                          size: 26,
+                                          filled: slot == selected,
+                                          color: slot == selected
+                                              ? c.textPrimary
+                                              : c.navInk,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          labels[slot],
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            height: 1.25,
+                                            fontWeight: slot == selected
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
+                                            color: slot == selected
+                                                ? c.textPrimary
+                                                : c.navInk,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ));
+    }
+    final page =
+        creating ? 2 : switch (selected) { 0 => 0, 1 => 1, 2 => 3, _ => 4 };
     final extra = (MediaQuery.textScalerOf(context).scale(11.5) - 11.5) * 1.4;
     return Material(
-        color: entertainment && selected == 1
-            ? Colors.white
-            : HomePalette.navBackground,
+        color: c.glassSurface,
         child: DecoratedBox(
-            decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: HomePalette.navTopLine))),
+            decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.cardBorder))),
             child: SafeArea(
                 top: false,
                 child: SizedBox(
-                    height: (entertainment ? 62 : 62) + extra,
+                    height: 62 + extra,
                     child: Row(children: [
                       for (var slot = 0; slot < 5; slot++)
                         Expanded(
                             child: Semantics(
-                                label: slot == 2
-                                    ? (entertainment ? '娱乐' : '创建中心')
-                                    : null,
+                                label: slot == 2 ? '创建中心' : null,
                                 button: true,
-                                selected: (entertainment || slot != 2) &&
-                                    slot == page,
-                                onTap: slot == 2
-                                    ? (entertainment
-                                        ? () => onSelected(2)
-                                        : onCreate)
-                                    : null,
+                                selected: slot != 2 && slot == page,
+                                onTap: slot == 2 ? onCreate : null,
                                 excludeSemantics: slot == 2,
                                 child: InkWell(
-                                    onTap: () => entertainment
-                                        ? onSelected(slot)
-                                        : slot == 2
-                                            ? onCreate()
-                                            : onSelected(
-                                                slot > 2 ? slot - 1 : slot),
+                                    onTap: () => slot == 2
+                                        ? onCreate()
+                                        : onSelected(
+                                            slot > 2 ? slot - 1 : slot),
                                     child: Padding(
                                         padding: EdgeInsets.only(
                                             top: homeStyle
@@ -292,16 +314,7 @@ class ReferenceNavigation extends StatelessWidget {
                                         child: Column(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              if (entertainment)
-                                                EditorialNavIcon(
-                                                  slot: slot,
-                                                  selected: slot == page,
-                                                  size: 25,
-                                                  color: slot == page
-                                                      ? HomePalette.accent
-                                                      : HomePalette.navInk,
-                                                )
-                                              else if (homeStyle)
+                                              if (homeStyle)
                                                 HomeArtworkIcon(
                                                   const [
                                                     HomeArtwork.home,
@@ -312,28 +325,23 @@ class ReferenceNavigation extends StatelessWidget {
                                                   ][slot],
                                                   size: slot == 2 ? 32 : 22,
                                                   color: slot == 0 || slot == 2
-                                                      ? HomePalette.accent
-                                                      : HomePalette.navMuted,
+                                                      ? c.textPrimary
+                                                      : c.textSecondary,
                                                 )
                                               else
                                                 ApprovedNavIcon(
                                                     page: page,
                                                     item: slot,
-                                                    activeColor:
-                                                        HomePalette.accent,
+                                                    activeColor: c.textPrimary,
                                                     inactiveColor:
-                                                        HomePalette.navInk),
-                                              if (entertainment ||
-                                                  slot != 2 ||
-                                                  homeStyle) ...[
+                                                        c.textSecondary),
+                                              if (slot != 2 || homeStyle) ...[
                                                 const SizedBox(height: 3),
                                                 Text(
                                                     [
                                                       '首页',
                                                       '聊天',
-                                                      if (entertainment)
-                                                        '娱乐'
-                                                      else if (homeStyle)
+                                                      if (homeStyle)
                                                         '创建'
                                                       else
                                                         '',
@@ -341,17 +349,14 @@ class ReferenceNavigation extends StatelessWidget {
                                                       '我的'
                                                     ][slot],
                                                     style: TextStyle(
-                                                        fontSize: entertainment
-                                                            ? 11.5
-                                                            : 12,
+                                                        fontSize: 12,
                                                         height: 1.25,
                                                         fontWeight: slot == page
-                                                            ? FontWeight.w700
-                                                            : FontWeight.w600,
+                                                            ? FontWeight.w600
+                                                            : FontWeight.w400,
                                                         color: slot == page
-                                                            ? HomePalette.accent
-                                                            : HomePalette
-                                                                .navInk))
+                                                            ? c.textPrimary
+                                                            : c.textSecondary))
                                               ],
                                             ])))))
                     ])))));

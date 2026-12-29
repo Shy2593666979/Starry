@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:bingo/features/chat/data/companion_store.dart';
+import 'package:starry/features/chat/data/companion_store.dart';
 
 abstract final class RoleAvatarStore {
   static final images = ValueNotifier<Map<String, Uint8List>>({});
@@ -126,6 +126,63 @@ abstract final class RoleAvatarStore {
     _userId = userId;
   }
 
+  // Length and a sample of the compressed PNG data distinguish historical
+  // catalog portraits from user uploads with the same asset name.
+  static const _legacyPortraits = <int, (String, String)>{
+    796924: (
+      '2xqsoSX1UN1d4977HZ5hnT+ed+9u+5CELyEJ4Od3XX1JqmFr73dXv7XWs+5130Ak',
+      'boyfriend'
+    ),
+    477180: (
+      'BAngIt0cv3jyOR13etPyH7tPf993SUAkJQoEsH9VXef0CX26d3fvs9b7Put5CC0t',
+      'chairman'
+    ),
+    817108: (
+      'sqTWPHWrp6rurumc8wx7WPePvZ9T1bJJGDIQ2N+P2+qurqpz6gxPr7X2b/1+QCQS',
+      'colleague'
+    ),
+    934644: (
+      'JiQh0x1rOMPee631vr8/1tqnKoh299fqh7qe5KYqt06d2nufU+e8wzMAGRkZGRkZ',
+      'confidant'
+    ),
+    743360: (
+      'EkijATTQQKO60VP1VPOUmWfY4z+vyRf/zuwCCNigDIEg8T8RWRm565x99v73Pmt/',
+      'executive'
+    ),
+    975212: (
+      'T3qv7S5n+SzP74/PudUR9TczDoqO5/161au6u26de++5t+95lvcCdOjQoUOHDh06',
+      'fitness'
+    ),
+    681560: (
+      'xJREDSQIEgTBAsGZJZEimQLIQhVqQE05vOnee87Zw1r+Y5/7MgXNakoCgf2LyMqs',
+      'ig_jiaqi'
+    ),
+    638228: (
+      'iJVA5tGxyoMslaRSzWd6p9+wp+f+sX/n2OkLDd0JfYm9P0u1qlSqes8571t663n2',
+      'ig_meiko'
+    ),
+    608132: (
+      'wAKUGEvISMgWUhqNT0/v6Q05RcQdfsOZdv9xzu9GSMZtGxDI6Hy0tDJexI07xY0b',
+      'ig_rookie'
+    ),
+    653604: (
+      'KIg0UIDdDT3VdMY9ruGZfu8fz7P2qSYgegUEen0/PVTtc84e1l57nd/wHYAWLVq0',
+      'ig_shy'
+    ),
+    637916: (
+      'sikWSYEEyKIIgiyQIFBkETXfIfPkOWcP77CWP7w7EwWIjJYlskWC+wfcqluZ92ae',
+      'ig_wei'
+    ),
+    881104: (
+      'kkZImp6o0aSezhXPOU/YYb1/7Oecasnc64RBoP2FZoaa7grnVJ9aa+9fABKJRCKR',
+      'senior_brother'
+    ),
+    941980: (
+      'BFIAiALARKGrZFUiq7K/zel3u5rZDD/sUw0KAAmIEogC1hdx4p57czcn115nrfHP',
+      'xiaofan'
+    ),
+  };
+
   static void set(String? name, String? encoded,
       {String? asset, String? roleId, bool fallback = false}) {
     if (name == null) return;
@@ -134,6 +191,13 @@ abstract final class RoleAvatarStore {
     // fill an unknown role, but must never replace its current profile image.
     if (fallback && _currentRoles.contains(name)) return;
     if (!fallback) _currentRoles.add(name);
+    if (encoded != null && encoded.length > 256) {
+      final preset = _legacyPortraits[encoded.length];
+      if (preset != null && encoded.startsWith(preset.$1, 160)) {
+        asset = 'assets/images/${preset.$2}.png';
+        encoded = null;
+      }
+    }
     final assetChanged = asset != null && assets[name] != asset;
     if (asset != null) assets[name] = asset;
     if (_encoded.containsKey(name) && _encoded[name] == encoded) {

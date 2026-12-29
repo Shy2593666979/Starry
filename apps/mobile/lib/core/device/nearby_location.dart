@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 
 /// A device fix is transient request metadata, never an outgoing location message.
 class NearbyLocation {
-  static const _channel = MethodChannel('bingo/region_location');
+  static const _channel = MethodChannel('starry/region_location');
   static final _relative = RegExp(
     r'我(?:的)?(?:位置|这里|这边|现在|所在位置)?(?:的)?(?:附近|周围|周边|旁边)|离我(?:现在的位置)?最近|距我最近|我这(?:儿|里|边)(?:有没|有什么|有啥|有哪些|哪)|我现在的位置|离我比较近|距离我最近|我最近的',
   );
@@ -18,7 +18,7 @@ class NearbyLocation {
         .replaceFirst(RegExp(r'^(?:@[^\s]+\s+)+'), '')
         .replaceAll(RegExp(r'\s+'), '')
         .replaceFirst(RegExp(r'^用户发送的语音转文字后[:：]'), '');
-    if (query.startsWith('[[bingo.sticker.') ||
+    if (query.startsWith('[[starry.sticker.') ||
         RegExp(r'刚才发|分享的位置|那个位置|不要定位|不用定位|别定位').hasMatch(query)) {
       return false;
     }

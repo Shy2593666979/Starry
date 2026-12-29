@@ -5,7 +5,7 @@
 <script src="https://webapi.amap.com/maps?v=2.0&key=__JS_KEY__"></script>
 </head><body><div id="map"></div><script>
 let map, moving = false;
-const notify = value => window.BingoMap.event(JSON.stringify(value));
+const notify = value => window.StarryMap.event(JSON.stringify(value));
 try {
   map = new AMap.Map('map', {zoom:15,center:[116.397,39.909],viewMode:'2D',resizeEnable:true,rotateEnable:false,pitchEnable:false});
   map.on('complete', () => notify({type:'loaded'}));
@@ -19,12 +19,12 @@ try {
   };
   map.on('moveend',idle);
   map.on('zoomend',idle);
-  window.bingoCenter = value => {
+  window.starryCenter = value => {
     const center=map.getCenter();
     if(Math.abs(center.lng-value.longitude)<1e-7 && Math.abs(center.lat-value.latitude)<1e-7)return;
     moving=false;
     map.setCenter([value.longitude,value.latitude],true);
   };
-  window.bingoResize = () => window.dispatchEvent(new Event('resize'));
+  window.starryResize = () => window.dispatchEvent(new Event('resize'));
 } catch (error) { notify({type:'unavailable'}); }
 </script></body></html>

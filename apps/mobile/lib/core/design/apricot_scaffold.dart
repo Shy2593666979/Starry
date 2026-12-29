@@ -1,10 +1,10 @@
 import 'dart:ui' as ui;
 
+import 'package:starry/core/theme/today_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Secondary routes use the exact Scheme B ("暖杏柔和") visual system:
-/// radial-gradient(ellipse 120% 44% at 91% -3%, #ffdbc1, transparent), #f9f4ed.
+/// Secondary routes share the Today-Starry dawn glass light & dark visual system.
 class ApricotScaffold extends StatelessWidget {
   const ApricotScaffold({
     super.key,
@@ -22,260 +22,267 @@ class ApricotScaffold extends StatelessWidget {
   final PreferredSizeWidget? appBar;
   final Widget? bottomNavigationBar, floatingActionButton;
 
-  static const canvas = Color(0xFFF9F4ED);
-  static const paper = Color(0xFFFFFEFA);
-  static const accent = Color(0xFFD65C36);
-  static const danger = Color(0xFFC54C36);
-  static const ink = Color(0xFF261E1A);
-  static const muted = Color(0xFF88786E);
-  static const line = Color(0xFFEFE6DD);
-  static const softApricot = Color(0xFFFBE6D7);
-  static const chipText = Color(0xFF685A50);
-  static const chipSelectedBg = Color(0xFFFFE3CF);
-  static const chipSelectedBorder = Color(0xFFEC9F79);
-  static const altButtonBg = Color(0xFFF9E9DE);
-  static const playerBg = Color(0xFFFFF1E7);
-  static const waveBar = Color(0xFFE88056);
-  static const chevron = Color(0xFF97897E);
-  static const switchOff = Color(0xFFE6DFD9);
-  static const progressTrack = Color(0xFFE9DED2);
-  static const fieldText = Color(0xFF312420);
-  static const searchHint = Color(0xFF908278);
+  static const canvas = Color(0xFFE8EDF8);
+  static const paper = Color(0xCCFFFFFF);
+  static const accent = Color(0xFF224B76);
+  static const danger = Color(0xFFE54E50);
+  static const ink = Color(0xFF0F1D36);
+  static const muted = Color(0xFF475E7B);
+  static const line = Color(0x16224B76);
+  static const softApricot = Color(0x14224B76);
+  static const chipText = Color(0xFF0F1D36);
+  static const chipSelectedBg = Color(0xFF224B76);
+  static const chipSelectedBorder = Color(0xFF224B76);
+  static const altButtonBg = Color(0xD9FFFFFF);
+  static const playerBg = Color(0xCCFFFFFF);
+  static const waveBar = Color(0xFF224B76);
+  static const chevron = Color(0xFF475E7B);
+  static const switchOff = Color(0x26224B76);
+  static const progressTrack = Color(0x1A224B76);
+  static const fieldText = Color(0xFF0F1D36);
+  static const searchHint = Color(0xFF475E7B);
 
   static const h1Style = TextStyle(
-    fontSize: 26,
-    height: 1.33,
-    letterSpacing: -0.6,
+    fontSize: 30,
+    height: 1.28,
+    letterSpacing: -0.3,
     fontWeight: FontWeight.w600,
     color: ink,
   );
   static const h2Style = TextStyle(
     fontSize: 19,
-    height: 1.35,
+    height: 1.32,
     fontWeight: FontWeight.w600,
     color: ink,
   );
   static const h3Style = TextStyle(
-    fontSize: 16,
-    height: 1.4,
-    fontWeight: FontWeight.w500,
+    fontSize: 17,
+    height: 1.35,
+    fontWeight: FontWeight.w600,
     color: ink,
   );
   static const rowTitleStyle = TextStyle(
-    fontSize: 15,
-    height: 1.4,
-    fontWeight: FontWeight.w500,
+    fontSize: 17,
+    height: 1.35,
+    fontWeight: FontWeight.w600,
     color: ink,
   );
   static const rowValueStyle = TextStyle(
-    fontSize: 14,
-    height: 1.4,
-    fontWeight: FontWeight.w400,
+    fontSize: 17,
+    height: 1.35,
+    fontWeight: FontWeight.w500,
     color: muted,
   );
   static const smallStyle = TextStyle(
-    fontSize: 13,
-    height: 1.45,
+    fontSize: 15,
+    height: 1.4,
     fontWeight: FontWeight.w400,
     color: muted,
   );
   static const labelStyle = TextStyle(
     fontSize: 13,
     height: 1.4,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w400,
     color: muted,
   );
   static const paragraphStyle = TextStyle(
-    fontSize: 14,
-    height: 1.8,
+    fontSize: 15,
+    height: 1.65,
     fontWeight: FontWeight.w400,
     color: muted,
   );
   static const emStyle = TextStyle(
-    fontSize: 14,
+    fontSize: 15,
     height: 1.4,
     fontWeight: FontWeight.w500,
-    color: accent,
+    color: ink,
   );
   static const buttonTextStyle = TextStyle(
-    fontSize: 15,
+    fontSize: 14,
     height: 1.3,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w400,
   );
 
   static const overlay = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: canvas,
+    systemNavigationBarColor: Colors.transparent,
     systemNavigationBarIconBrightness: Brightness.dark,
   );
 
   static const buttonGradient = LinearGradient(
-    begin: Alignment(-0.96, -0.26),
-    end: Alignment(0.96, 0.26),
-    colors: [Color(0xFFF1814E), Color(0xFFD8542F)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF285585), Color(0xFF1E446D)],
   );
 
-  static const cardShadow = [
+  static const cardShadow = <BoxShadow>[
     BoxShadow(
-      color: Color(0x0686400D),
-      blurRadius: 14,
-      offset: Offset(0, 3),
-    ),
-  ];
-
-  static const buttonShadow = [
-    BoxShadow(
-      color: Color(0x25D65C36),
-      blurRadius: 14,
+      color: Color(0x0F224B76),
+      blurRadius: 16,
       offset: Offset(0, 5),
     ),
   ];
+  static const buttonShadow = <BoxShadow>[];
 
   static const wash = BoxDecoration(
-    color: canvas,
-    gradient: RadialGradient(
-      center: Alignment(0.82, -1.06),
-      radius: 1.07,
-      colors: [Color(0xFFFFDBC1), canvas],
+    gradient: LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFFB8DCFD), Color(0xFFE8EDF8), Color(0xFFFEEDE3)],
+      stops: [0.0, 0.61, 1.0],
     ),
   );
 
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
+    final c = TodayColors.of(context);
     final family = base.textTheme.bodyMedium?.fontFamily;
     const border = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(14)),
       borderSide: BorderSide.none,
     );
     final theme = base.copyWith(
-      scaffoldBackgroundColor: canvas,
-      dividerColor: line,
+      scaffoldBackgroundColor: Colors.transparent,
+      dividerColor: c.divider,
       colorScheme: base.colorScheme.copyWith(
-        primary: accent,
-        onPrimary: Colors.white,
-        onSurface: ink,
-        surface: paper,
-        outlineVariant: line,
+        primary: c.primaryBg,
+        onPrimary: c.primaryFg,
+        onSurface: c.textPrimary,
+        surface: c.solidSurface,
+        outlineVariant: c.divider,
       ),
-      textTheme: base.textTheme.copyWith(
-        headlineMedium: h1Style,
-        headlineSmall: h2Style,
-        titleLarge: h1Style,
-        titleMedium: const TextStyle(
-            fontSize: 17, fontWeight: FontWeight.w500, color: ink),
-        titleSmall: h3Style,
-        bodyLarge: const TextStyle(
-            fontSize: 15, height: 1.5, fontWeight: FontWeight.w400, color: ink),
-        bodyMedium: const TextStyle(
-            fontSize: 15, height: 1.5, fontWeight: FontWeight.w400, color: ink),
-        bodySmall: smallStyle,
-        labelLarge: buttonTextStyle.copyWith(color: ink),
-        labelMedium: labelStyle,
-      ).apply(fontFamily: family),
+      textTheme: base.textTheme
+          .copyWith(
+            headlineMedium: h1Style.copyWith(color: c.textPrimary),
+            headlineSmall: h2Style.copyWith(color: c.textPrimary),
+            titleLarge: h1Style.copyWith(color: c.textPrimary),
+            titleMedium: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: c.textPrimary),
+            titleSmall: h3Style.copyWith(color: c.textPrimary),
+            bodyLarge: TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                fontWeight: FontWeight.w400,
+                color: c.textPrimary),
+            bodyMedium: TextStyle(
+                fontSize: 15,
+                height: 1.5,
+                fontWeight: FontWeight.w400,
+                color: c.textPrimary),
+            bodySmall: smallStyle.copyWith(color: c.textSecondary),
+            labelLarge: buttonTextStyle.copyWith(color: c.textPrimary),
+            labelMedium: labelStyle.copyWith(color: c.textSecondary),
+          )
+          .apply(fontFamily: family),
       appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: Colors.transparent,
-        foregroundColor: ink,
+        foregroundColor: c.textPrimary,
         centerTitle: true,
-        toolbarHeight: 52,
-        systemOverlayStyle: overlay,
+        toolbarHeight: 58,
+        systemOverlayStyle: c.systemOverlayStyle,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: ink, size: 22),
-        actionsIconTheme: const IconThemeData(color: accent, size: 21),
+        iconTheme: IconThemeData(color: c.textPrimary, size: 22),
+        actionsIconTheme: IconThemeData(color: c.textPrimary, size: 21),
         titleTextStyle: TextStyle(
           fontFamily: family,
-          fontSize: 17,
-          fontWeight: FontWeight.w500,
-          color: ink,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: c.textPrimary,
         ),
       ),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: c.cardPrimary,
         border: border,
-        enabledBorder: border,
-        focusedBorder: border.copyWith(
-          borderSide: const BorderSide(color: chipSelectedBorder),
+        enabledBorder: border.copyWith(
+          borderSide: BorderSide(color: c.cardBorder),
         ),
-        hintStyle: const TextStyle(fontSize: 14, color: searchHint),
+        focusedBorder: border.copyWith(
+          borderSide: BorderSide(color: c.primaryBg.withValues(alpha: 0.45)),
+        ),
+        hintStyle: TextStyle(
+            fontSize: 16, fontWeight: FontWeight.w400, color: c.textSecondary),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           shape: const StadiumBorder(),
-          minimumSize: const Size(0, 51),
-          foregroundColor: Colors.white,
-          backgroundColor: accent,
-          textStyle: buttonTextStyle.copyWith(fontFamily: family),
+          minimumSize: const Size(0, 54),
+          foregroundColor: c.primaryFg,
+          backgroundColor: c.primaryBg,
+          textStyle: TextStyle(
+            fontFamily: family,
+            fontSize: 17.5,
+            fontWeight: FontWeight.w600,
+          ),
           elevation: 0,
           shadowColor: Colors.transparent,
-        ).copyWith(
-          backgroundBuilder: (context, states, child) =>
-              states.contains(WidgetState.disabled)
-                  ? (child ?? const SizedBox.shrink())
-                  : DecoratedBox(
-                      decoration: const BoxDecoration(
-                        borderRadius: BorderRadius.all(Radius.circular(30)),
-                        gradient: buttonGradient,
-                        boxShadow: buttonShadow,
-                      ),
-                      child: child,
-                    ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: accent,
-          textStyle: emStyle.copyWith(fontFamily: family),
+          foregroundColor: c.textPrimary,
+          textStyle: buttonTextStyle.copyWith(
+              color: c.textPrimary, fontFamily: family),
         ),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.all(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
           (states) =>
-              states.contains(WidgetState.selected) ? accent : switchOff,
+              states.contains(WidgetState.selected) ? c.toggleOn : c.soft,
         ),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
         trackOutlineWidth: WidgetStateProperty.all(0),
       ),
-      dividerTheme: const DividerThemeData(
-        color: line,
+      dividerTheme: DividerThemeData(
+        color: c.divider,
         thickness: 1,
         space: 1,
       ),
       listTileTheme: base.listTileTheme.copyWith(
-        iconColor: muted,
-        textColor: ink,
-        minTileHeight: 56,
-        titleTextStyle: rowTitleStyle,
-        subtitleTextStyle: smallStyle,
-        leadingAndTrailingTextStyle: rowValueStyle,
+        iconColor: c.textSecondary,
+        textColor: c.textPrimary,
+        minTileHeight: 60,
+        titleTextStyle:
+            rowTitleStyle.copyWith(fontFamily: family, color: c.textPrimary),
+        subtitleTextStyle:
+            smallStyle.copyWith(fontFamily: family, color: c.textSecondary),
+        leadingAndTrailingTextStyle:
+            rowValueStyle.copyWith(fontFamily: family, color: c.textSecondary),
       ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: Colors.white,
-        selectedColor: chipSelectedBg,
-        labelStyle: const TextStyle(fontSize: 13, color: chipText),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-        side: BorderSide.none,
+        backgroundColor: c.tabUnselectedBg,
+        selectedColor: c.primaryBg,
+        labelStyle: TextStyle(
+            fontSize: 13, fontWeight: FontWeight.w500, color: c.textPrimary),
+        shape: const StadiumBorder(),
+        side: BorderSide(color: c.cardBorder),
         showCheckmark: false,
       ),
     );
+    final overlayStyle = darkHeader
+        ? c.systemOverlayStyle.copyWith(
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+          )
+        : c.systemOverlayStyle;
     return Theme(
       data: theme,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: darkHeader
-            ? overlay.copyWith(
-                statusBarIconBrightness: Brightness.light,
-                statusBarBrightness: Brightness.dark,
-              )
-            : overlay,
-        child: CustomPaint(
-          painter: backgroundGradient == null
-              ? const _ApricotWashPainter()
-              : _GradientPainter(backgroundGradient!),
+        value: overlayStyle,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+              gradient: backgroundGradient ?? c.backdropGradient,
+              image: c.isDark || backgroundGradient != null
+                  ? null
+                  : inkPaperTexture),
           child: Scaffold(
             backgroundColor: Colors.transparent,
             appBar: appBar,
@@ -289,60 +296,13 @@ class ApricotScaffold extends StatelessWidget {
   }
 }
 
-class _GradientPainter extends CustomPainter {
-  const _GradientPainter(this.gradient);
-  final Gradient gradient;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    canvas.drawRect(bounds, Paint()..shader = gradient.createShader(bounds));
-  }
-
-  @override
-  bool shouldRepaint(_GradientPainter oldDelegate) =>
-      gradient != oldDelegate.gradient;
-}
-
-/// Paints CSS: radial-gradient(ellipse 120% 44% at 91% -3%, #ffdbc1, transparent), #f9f4ed.
-class _ApricotWashPainter extends CustomPainter {
-  const _ApricotWashPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = ApricotScaffold.canvas,
-    );
-    if (size.width <= 0 || size.height <= 0) return;
-    final cx = size.width * 0.91;
-    final cy = -size.height * 0.03;
-    final rx = size.width * 1.20;
-    final ry = size.height * 0.44;
-    canvas.save();
-    canvas.translate(cx, cy);
-    canvas.scale(1.0, ry / rx);
-    final shader = ui.Gradient.radial(
-      Offset.zero,
-      rx,
-      const [Color(0xFFFFDBC1), Color(0x00FFDBC1)],
-      const [0.0, 1.0],
-    );
-    canvas.drawCircle(Offset.zero, rx, Paint()..shader = shader);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 class ApricotPanel extends StatelessWidget {
   const ApricotPanel({
     super.key,
     required this.child,
     this.featured = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-    this.radius = 21,
+    this.radius = 23,
     this.onTap,
   });
 
@@ -354,25 +314,29 @@ class ApricotPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final content = Padding(padding: padding, child: child);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: featured ? null : ApricotScaffold.paper,
-        borderRadius: BorderRadius.circular(radius),
-        gradient: featured
-            ? const LinearGradient(
-                begin: Alignment(-0.53, -0.85),
-                end: Alignment(0.53, 0.85),
-                colors: [Color(0xEDFFFEFA), Color(0xFFFFF0E2)],
-              )
-            : null,
-        boxShadow: ApricotScaffold.cardShadow,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(radius),
-        clipBehavior: Clip.antiAlias,
-        child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+    final borderRadius = BorderRadius.circular(radius);
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: BackdropFilter(
+        enabled: c.isDark,
+        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: c.cardPrimary,
+            image: c.isDark ? null : inkPaperTexture,
+            borderRadius: borderRadius,
+            border: Border.all(color: c.cardBorder, width: 1),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: borderRadius,
+            clipBehavior: Clip.antiAlias,
+            child:
+                onTap == null ? content : InkWell(onTap: onTap, child: content),
+          ),
+        ),
       ),
     );
   }
@@ -391,16 +355,19 @@ class ApricotCircleIcon extends StatelessWidget {
   final double iconSize;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(
-          color: ApricotScaffold.softApricot,
-          shape: BoxShape.circle,
-        ),
-        alignment: Alignment.center,
-        child: Icon(icon, size: iconSize, color: ApricotScaffold.accent),
-      );
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: c.buttonBg,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, size: iconSize, color: c.textPrimary),
+    );
+  }
 }
 
 class ApricotPlayBadge extends StatelessWidget {
@@ -419,26 +386,18 @@ class ApricotPlayBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final badge = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: enabled ? ApricotScaffold.accent : ApricotScaffold.muted,
+        color: enabled ? c.primaryBg : c.buttonBg,
         shape: BoxShape.circle,
-        boxShadow: enabled
-            ? const [
-                BoxShadow(
-                  color: Color(0x30DF714B),
-                  blurRadius: 6,
-                  offset: Offset(0, 3),
-                ),
-              ]
-            : null,
       ),
       alignment: Alignment.center,
       child: Icon(
         playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-        color: Colors.white,
+        color: enabled ? c.primaryFg : c.textSecondary,
         size: size * 0.56,
       ),
     );
@@ -497,84 +456,99 @@ class ApricotWaveform extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: height,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < barCount; i++)
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                  child: Container(
-                    width: 3,
-                    height: (_pattern[i % _pattern.length] / 30 * height)
-                        .clamp(4.0, height),
-                    decoration: BoxDecoration(
-                      color: ApricotScaffold.waveBar,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return SizedBox(
+      height: height,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < barCount; i++)
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                child: Container(
+                  width: 3,
+                  height: (_pattern[i % _pattern.length] / 30 * height)
+                      .clamp(4.0, height),
+                  decoration: BoxDecoration(
+                    color: c.textPrimary,
+                    borderRadius: BorderRadius.circular(6),
                   ),
                 ),
               ),
-          ],
-        ),
-      );
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class ApricotRow extends StatelessWidget {
   const ApricotRow({
     required this.title,
     this.subtitle,
+    this.titleStyle,
+    this.subtitleStyle,
+    this.subtitleLines = 2,
     this.trailingText,
     this.leading,
     this.trailing,
     this.showChevron = true,
     this.showDivider = true,
-    this.minHeight = 56,
+    this.minHeight = 58,
+    this.verticalPadding = 13,
     this.onTap,
     super.key,
   });
 
   final String title;
   final String? subtitle;
+  final TextStyle? titleStyle, subtitleStyle;
+  final int subtitleLines;
   final String? trailingText;
   final Widget? leading;
   final Widget? trailing;
   final bool showChevron;
   final bool showDivider;
-  final double minHeight;
+  final double minHeight, verticalPadding;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final row = Container(
       constraints: BoxConstraints(minHeight: minHeight),
-      padding: const EdgeInsets.symmetric(vertical: 13),
+      padding: EdgeInsets.symmetric(vertical: verticalPadding),
       decoration: showDivider
-          ? const BoxDecoration(
-              border: Border(bottom: BorderSide(color: ApricotScaffold.line)),
+          ? BoxDecoration(
+              border: Border(bottom: BorderSide(color: c.divider)),
             )
           : null,
       child: Row(
         children: [
           if (leading != null) ...[
             leading!,
-            const SizedBox(width: 12),
+            const SizedBox(width: 11),
           ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: ApricotScaffold.rowTitleStyle),
+                Text(title,
+                    style: titleStyle ??
+                        ApricotScaffold.rowTitleStyle
+                            .copyWith(color: c.textPrimary)),
                 if (subtitle != null && subtitle!.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     subtitle!,
-                    maxLines: 2,
+                    maxLines: subtitleLines,
                     overflow: TextOverflow.ellipsis,
-                    style: ApricotScaffold.smallStyle,
+                    style: subtitleStyle ??
+                        ApricotScaffold.smallStyle
+                            .copyWith(color: c.textSecondary),
                   ),
                 ],
               ],
@@ -589,7 +563,8 @@ class ApricotRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: ApricotScaffold.rowValueStyle,
+                style: ApricotScaffold.rowValueStyle
+                    .copyWith(color: c.textSecondary),
               ),
             ),
           ],
@@ -599,10 +574,10 @@ class ApricotRow extends StatelessWidget {
           ],
           if (showChevron && trailing == null) ...[
             const SizedBox(width: 6),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: ApricotScaffold.chevron,
+            TodayIcon(
+              TodaySymbol.chevronRight,
+              size: 21,
+              color: c.textPrimary,
             ),
           ],
         ],
@@ -618,7 +593,7 @@ class ApricotChip extends StatelessWidget {
     required this.label,
     this.selected = false,
     this.onTap,
-    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
     this.center = false,
     super.key,
   });
@@ -631,13 +606,13 @@ class ApricotChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final child = Material(
-      color: selected ? ApricotScaffold.chipSelectedBg : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(13),
+      color: selected ? c.primaryBg : c.tabUnselectedBg,
+      shape: StadiumBorder(
         side: selected
-            ? const BorderSide(color: ApricotScaffold.chipSelectedBorder)
-            : BorderSide.none,
+            ? BorderSide.none
+            : BorderSide(color: c.cardBorder, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -648,11 +623,10 @@ class ApricotChip extends StatelessWidget {
             label,
             textAlign: center ? TextAlign.center : TextAlign.start,
             style: TextStyle(
-              fontSize: 13,
-              height: 1.35,
-              fontWeight: FontWeight.w400,
-              color:
-                  selected ? ApricotScaffold.accent : ApricotScaffold.chipText,
+              fontSize: 15,
+              height: 1.3,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? c.primaryFg : c.textPrimary,
             ),
           ),
         ),
@@ -666,50 +640,63 @@ class ApricotSplitHeader extends StatelessWidget {
   const ApricotSplitHeader(
     this.title, {
     this.action,
+    this.leading,
     this.onAction,
-    this.top = 20,
-    this.bottom = 12,
+    this.top = 18,
+    this.bottom = 10,
     super.key,
   });
 
   final String title;
+  final Widget? leading;
   final String? action;
   final VoidCallback? onAction;
   final double top;
   final double bottom;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(top: top, bottom: bottom),
-        child: Row(
-          children: [
-            Expanded(child: Text(title, style: ApricotScaffold.h3Style)),
-            if (action != null)
-              GestureDetector(
-                onTap: onAction,
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Text(
-                    action!,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: ApricotScaffold.accent,
-                    ),
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return Padding(
+      padding: EdgeInsets.only(top: top, bottom: bottom),
+      child: Row(
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 8)],
+          Expanded(
+              child: Text(title,
+                  style: TextStyle(
+                    fontSize: 18,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ))),
+          if (action != null)
+            GestureDetector(
+              onTap: onAction,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text(
+                  action!,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w400,
+                    color: c.textSecondary,
                   ),
                 ),
               ),
-          ],
-        ),
-      );
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class ApricotLabel extends StatelessWidget {
   const ApricotLabel(
     this.text, {
-    this.top = 22,
-    this.bottom = 8,
+    this.top = 20,
+    this.bottom = 9,
     super.key,
   });
 
@@ -718,10 +705,21 @@ class ApricotLabel extends StatelessWidget {
   final double bottom;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(top: top, bottom: bottom),
-        child: Text(text, style: ApricotScaffold.labelStyle),
-      );
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(3, top, 3, bottom),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 19,
+          height: 1.35,
+          fontWeight: FontWeight.w600,
+          color: c.textPrimary,
+        ),
+      ),
+    );
+  }
 }
 
 class ApricotFieldBox extends StatelessWidget {
@@ -737,46 +735,46 @@ class ApricotFieldBox extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        clipBehavior: Clip.antiAlias,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: ApricotScaffold.smallStyle),
-              const SizedBox(height: 6),
-              child,
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return Material(
+      color: c.cardPrimary,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: c.cardBorder),
+      ),
+      child: Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label,
+                style: ApricotScaffold.labelStyle
+                    .copyWith(color: c.textSecondary)),
+            const SizedBox(height: 6),
+            child,
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class ApricotFooter extends StatelessWidget {
-  const ApricotFooter({required this.child, super.key});
+  const ApricotFooter({required this.child, this.bottom = 14, super.key});
+
+  final double bottom;
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0.0, 0.24],
-            colors: [Color(0x00F9F4ED), ApricotScaffold.canvas],
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-            child: child,
-          ),
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, bottom),
+          child: child,
         ),
       );
 }
@@ -785,7 +783,7 @@ class ApricotAltButton extends StatelessWidget {
   const ApricotAltButton({
     required this.label,
     this.onPressed,
-    this.height = 51,
+    this.height = 54,
     super.key,
   });
 
@@ -794,18 +792,25 @@ class ApricotAltButton extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          backgroundColor: ApricotScaffold.altButtonBg,
-          foregroundColor: ApricotScaffold.accent,
-          minimumSize: Size(0, height),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          shape: const StadiumBorder(),
-          textStyle: ApricotScaffold.buttonTextStyle,
-        ),
-        child: Text(label),
-      );
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        backgroundColor: c.buttonBg,
+        foregroundColor: c.buttonFg,
+        minimumSize: Size(0, height),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        side: BorderSide(color: c.cardBorder, width: 1),
+        shape: const StadiumBorder(),
+        textStyle: Theme.of(context)
+            .textTheme
+            .labelLarge
+            ?.copyWith(fontSize: 17.5, fontWeight: FontWeight.w700),
+      ),
+      child: Text(label),
+    );
+  }
 }
 
 class ApricotAvatarStack extends StatelessWidget {
@@ -834,13 +839,8 @@ class ApricotAvatarStack extends StatelessWidget {
           for (var i = 0; i < avatars.length; i++)
             Positioned(
               left: i * step,
-              child: Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
+              child: SizedBox.square(
+                dimension: size,
                 child: ClipOval(child: avatars[i]),
               ),
             ),
@@ -862,17 +862,50 @@ class ApricotRadioIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     if (checkmark) {
-      return selected
-          ? const Icon(Icons.check_rounded,
-              size: 18, color: ApricotScaffold.accent)
-          : const Icon(Icons.radio_button_unchecked_rounded,
-              size: 16, color: ApricotScaffold.muted);
+      return Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          color: selected ? c.primaryBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: selected
+                ? c.primaryBg
+                : c.textSecondary.withValues(alpha: 0.45),
+            width: 1.5,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: selected
+            ? Icon(Icons.check_rounded, size: 15, color: c.primaryFg)
+            : null,
+      );
     }
-    return selected
-        ? const Icon(Icons.circle, size: 12, color: ApricotScaffold.accent)
-        : const Icon(Icons.radio_button_unchecked_rounded,
-            size: 15, color: ApricotScaffold.muted);
+    return Container(
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color:
+              selected ? c.primaryBg : c.textSecondary.withValues(alpha: 0.45),
+          width: 1.6,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: selected
+          ? Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: c.primaryBg,
+                shape: BoxShape.circle,
+              ),
+            )
+          : null,
+    );
   }
 }
 
@@ -891,44 +924,46 @@ class ApricotTabs extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: padding,
-        child: Row(
-          children: [
-            for (final tab in tabs)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Semantics(
-                  button: true,
-                  selected: tab.value == selected,
-                  child: Material(
-                    color: tab.value == selected
-                        ? ApricotScaffold.accent
-                        : Colors.transparent,
-                    shape: const StadiumBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onSelected(tab.value),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 7),
-                        child: Text(
-                          tab.label,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: tab.value == selected
-                                ? Colors.white
-                                : ApricotScaffold.muted,
-                          ),
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: padding,
+      child: Row(
+        children: [
+          for (final tab in tabs)
+            Padding(
+              padding: const EdgeInsets.only(right: 7),
+              child: Semantics(
+                button: true,
+                selected: tab.value == selected,
+                child: Material(
+                  color:
+                      tab.value == selected ? c.primaryBg : c.tabUnselectedBg,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onSelected(tab.value),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                      child: Text(
+                        tab.label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: tab.value == selected
+                              ? c.primaryFg
+                              : c.textPrimary,
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-          ],
-        ),
-      );
+            ),
+        ],
+      ),
+    );
+  }
 }

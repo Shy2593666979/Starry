@@ -1,17 +1,24 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val getuiAppId = providers.gradleProperty("BINGO_GETUI_APP_ID")
-    .orElse(providers.environmentVariable("BINGO_GETUI_APP_ID"))
-    .getOrElse("")
+val getuiAppId = providers.gradleProperty("STARRY_GETUI_APP_ID")
+    .orElse(providers.environmentVariable("STARRY_GETUI_APP_ID"))
+    .orElse(providers.provider {
+        val local = rootProject.file("local.properties")
+        if (!local.exists()) "" else local.inputStream().use { stream ->
+            Properties().apply { load(stream) }.getProperty("STARRY_GETUI_APP_ID", "")
+        }
+    }).get().trim()
 fun pushProperty(name: String): String = providers.gradleProperty(name)
     .orElse(providers.environmentVariable(name))
     .getOrElse("")
 
 android {
-    namespace = "com.example.bingo"
+    namespace = "cloud.agentchat.starry"
     compileSdk = flutter.compileSdkVersion
 
     compileOptions {
@@ -20,30 +27,30 @@ android {
     }
 
     defaultConfig {
-        val previewBuild = providers.environmentVariable("BINGO_PREVIEW").getOrElse("false") == "true"
-        applicationId = if (previewBuild) "com.example.bingo.preview" else "com.example.bingo"
-        manifestPlaceholders["appDisplayName"] = if (previewBuild) "Bingo 预览" else "Bingo"
+        val previewBuild = providers.environmentVariable("STARRY_PREVIEW").getOrElse("false") == "true"
+        applicationId = if (previewBuild) "cloud.agentchat.starry.preview" else "cloud.agentchat.starry"
+        manifestPlaceholders["appDisplayName"] = if (previewBuild) "星语 预览" else "星语"
         manifestPlaceholders["allowCleartextTraffic"] =
-            providers.environmentVariable("BINGO_ALLOW_CLEARTEXT").getOrElse("false")
+            providers.environmentVariable("STARRY_ALLOW_CLEARTEXT").getOrElse("false")
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         // Pub requires three version components; Android displays the release as 1.0.
         versionName = flutter.versionName.let { if (it == "1.0.0") "1.0" else it }
         manifestPlaceholders["GETUI_APPID"] = getuiAppId.ifBlank { "not-configured" }
-        manifestPlaceholders["XIAOMI_APP_ID"] = pushProperty("BINGO_XIAOMI_APP_ID")
-        manifestPlaceholders["XIAOMI_APP_KEY"] = pushProperty("BINGO_XIAOMI_APP_KEY")
-        manifestPlaceholders["OPPO_APP_KEY"] = pushProperty("BINGO_OPPO_APP_KEY")
-        manifestPlaceholders["OPPO_APP_SECRET"] = pushProperty("BINGO_OPPO_APP_SECRET")
-        manifestPlaceholders["VIVO_APP_ID"] = pushProperty("BINGO_VIVO_APP_ID")
-        manifestPlaceholders["VIVO_APP_KEY"] = pushProperty("BINGO_VIVO_APP_KEY")
+        manifestPlaceholders["XIAOMI_APP_ID"] = pushProperty("STARRY_XIAOMI_APP_ID")
+        manifestPlaceholders["XIAOMI_APP_KEY"] = pushProperty("STARRY_XIAOMI_APP_KEY")
+        manifestPlaceholders["OPPO_APP_KEY"] = pushProperty("STARRY_OPPO_APP_KEY")
+        manifestPlaceholders["OPPO_APP_SECRET"] = pushProperty("STARRY_OPPO_APP_SECRET")
+        manifestPlaceholders["VIVO_APP_ID"] = pushProperty("STARRY_VIVO_APP_ID")
+        manifestPlaceholders["VIVO_APP_KEY"] = pushProperty("STARRY_VIVO_APP_KEY")
         buildConfigField("boolean", "GETUI_CONFIGURED", getuiAppId.isNotBlank().toString())
-        val amapKey = pushProperty("BINGO_AMAP_ANDROID_KEY")
+        val amapKey = pushProperty("STARRY_AMAP_ANDROID_KEY")
         manifestPlaceholders["AMAP_ANDROID_KEY"] = amapKey
         buildConfigField("boolean", "AMAP_CONFIGURED", amapKey.isNotBlank().toString())
-        buildConfigField("String", "AMAP_JS_KEY", "\"${pushProperty("BINGO_AMAP_JS_KEY")}\"")
-        buildConfigField("String", "AMAP_JS_SECURITY_CODE", "\"${pushProperty("BINGO_AMAP_JS_SECURITY_CODE")}\"")
-        buildConfigField("String", "AMAP_JS_PROXY", "\"${pushProperty("BINGO_AMAP_JS_PROXY")}\"")
+        buildConfigField("String", "AMAP_JS_KEY", "\"${pushProperty("STARRY_AMAP_JS_KEY")}\"")
+        buildConfigField("String", "AMAP_JS_SECURITY_CODE", "\"${pushProperty("STARRY_AMAP_JS_SECURITY_CODE")}\"")
+        buildConfigField("String", "AMAP_JS_PROXY", "\"${pushProperty("STARRY_AMAP_JS_PROXY")}\"")
     }
 
     buildFeatures {

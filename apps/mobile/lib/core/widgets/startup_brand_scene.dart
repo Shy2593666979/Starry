@@ -1,9 +1,8 @@
 import 'dart:ui' as ui;
 
-import 'package:bingo/core/design/bingo_wordmark.dart';
-import 'package:bingo/core/theme/home_palette.dart';
+import 'package:starry/core/design/starry_wordmark.dart';
+import 'package:starry/core/theme/today_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 /// The same branded scene is used while restoring the session and loading home.
 class StartupBrandScene extends StatefulWidget {
@@ -16,11 +15,10 @@ class StartupBrandScene extends StatefulWidget {
 }
 
 class _StartupBrandSceneState extends State<StartupBrandScene>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final _intro = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 2600));
-  late final _pulse = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1200));
+  bool _waitingForFrame = false;
 
   @override
   void initState() {
@@ -39,17 +37,28 @@ class _StartupBrandSceneState extends State<StartupBrandScene>
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       _intro.value = 1;
-      _pulse.stop();
-    } else {
-      if (_intro.value < 1 && !_intro.isAnimating) _intro.forward();
-      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    } else if (!WidgetsBinding.instance.sendFramesToEngine) {
+      if (!_waitingForFrame) {
+        _waitingForFrame = true;
+        WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
+          if (mounted && !MediaQuery.disableAnimationsOf(context)) {
+            _startIntro();
+          }
+        });
+      }
+    } else if (!_waitingForFrame ||
+        WidgetsBinding.instance.firstFrameRasterized) {
+      _startIntro();
     }
+  }
+
+  void _startIntro() {
+    if (_intro.value < 1 && !_intro.isAnimating) _intro.forward();
   }
 
   @override
   void dispose() {
     _intro.dispose();
-    _pulse.dispose();
     super.dispose();
   }
 
@@ -69,10 +78,10 @@ class _StartupBrandSceneState extends State<StartupBrandScene>
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     color: color,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w500,
                     height: 1.65,
-                    letterSpacing: 0,
+                    letterSpacing: 1.55,
                     decoration: TextDecoration.none)),
           ),
         ),
@@ -80,96 +89,94 @@ class _StartupBrandSceneState extends State<StartupBrandScene>
 
   @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-        systemNavigationBarColor: Colors.white,
-        systemNavigationBarIconBrightness: Brightness.dark,
-        systemStatusBarContrastEnforced: false,
-        systemNavigationBarContrastEnforced: false,
-      ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-            gradient: RadialGradient(
-                center: Alignment(.65, -.38),
-                radius: 1.12,
-                colors: [Color(0xffffdbc1), Color(0xfff9f4ed), Colors.white])),
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_intro, _pulse]),
-          builder: (context, _) {
-            final breath =
-                reduced ? 0.0 : Curves.easeInOut.transform(_pulse.value);
-            return Stack(fit: StackFit.expand, children: [
-              // Keep the mascot still as the tagline appears below it.
-              const Center(child: BingoWordmark(width: 174, height: 174)),
-              Positioned.fill(
-                child: LayoutBuilder(
-                    builder: (context, constraints) => Stack(children: [
-                          Positioned(
-                            top: constraints.maxHeight / 2 + 87 + 27,
-                            left: 0,
-                            right: 0,
-                            child: Semantics(
-                              label: '每个人，都可以成为你的搭子。',
-                              excludeSemantics: true,
-                              child: Wrap(
-                                  alignment: WrapAlignment.center,
-                                  children: [
-                                    _line(
-                                        '每个人，',
-                                        HomePalette.ink,
-                                        _progress(650, 2150),
-                                        'startup-tagline-first'),
-                                    _line(
-                                        '都可以成为你的搭子。',
-                                        HomePalette.ink,
-                                        _progress(1100, 2600),
-                                        'startup-tagline-second'),
-                                  ]),
+    final c = TodayColors.of(context);
+    return TodayBackdrop(
+      child: AnimatedBuilder(
+        animation: _intro,
+        builder: (context, _) {
+          // Match Android's solid launch color, then reveal the home gradient.
+          final t = (_intro.value * 2600 / 1200).clamp(0.0, 1.0);
+          final fade = t * t * (3 - 2 * t);
+          return Stack(fit: StackFit.expand, children: [
+            ColoredBox(
+              key: const ValueKey('startup-sky'),
+              color: c.dawnStart.withValues(alpha: 1 - fade),
+            ),
+            // Keep the mascot still as the tagline appears below it.
+            Align(
+              alignment: const Alignment(0, -.322),
+              child: Opacity(
+                key: const ValueKey('startup-logo'),
+                opacity: _progress(0, 360),
+                child: const StarryWordmark(width: 174, height: 174),
+              ),
+            ),
+            Positioned.fill(
+              child: LayoutBuilder(
+                builder: (context, constraints) => Stack(children: [
+                  Positioned(
+                    top: (constraints.maxHeight - 174) * .339 + 180,
+                    left: 20,
+                    right: 20,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Opacity(
+                          opacity: _progress(450, 1650),
+                          child: Text(
+                            '星语',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 65,
+                              height: 1.2,
+                              letterSpacing: 2,
+                              shadows: const [
+                                Shadow(
+                                    offset: Offset(0, 2),
+                                    color: Color(0x30233852))
+                              ],
+                              fontWeight: FontWeight.w800,
+                              color: c.textPrimary,
+                              decoration: TextDecoration.none,
                             ),
                           ),
-                        ])),
-              ),
-              Positioned(
-                bottom: 105,
-                left: 0,
-                right: 0,
-                child: ExcludeSemantics(
-                  child: Opacity(
-                    opacity: _progress(1300, 2300),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                          3,
-                          (index) => Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 3.5),
-                                child: Opacity(
-                                  opacity: reduced
-                                      ? .65
-                                      : .22 +
-                                          .63 *
-                                              (1 - (breath - index * .2).abs())
-                                                  .clamp(0.0, 1.0),
-                                  child: const SizedBox(
-                                      width: 4,
-                                      height: 4,
-                                      child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                              color: HomePalette.accent,
-                                              shape: BoxShape.circle))),
-                                ),
+                        ),
+                        const SizedBox(height: 19),
+                        Semantics(
+                          label: '每个人，都可以成为你的搭子',
+                          excludeSemantics: true,
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _line(
+                                    '每个人，',
+                                    c.isDark
+                                        ? c.textSecondary
+                                        : const Color(0xFF475E7B),
+                                    _progress(650, 2150),
+                                    'startup-tagline-first',
+                                  ),
+                                  _line(
+                                    '都可以成为你的搭子',
+                                    c.isDark
+                                        ? c.textSecondary
+                                        : const Color(0xFF475E7B),
+                                    _progress(1100, 2600),
+                                    'startup-tagline-second',
+                                  ),
+                                ],
                               )),
+                        ),
+                      ],
                     ),
                   ),
-                ),
+                ]),
               ),
-            ]);
-          },
-        ),
+            ),
+          ]);
+        },
       ),
     );
   }

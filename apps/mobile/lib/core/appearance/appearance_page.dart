@@ -1,10 +1,10 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/core/widgets/center_toast.dart';
 
 class AppearancePage extends StatefulWidget {
   const AppearancePage(
@@ -49,7 +49,7 @@ class _AppearancePageState extends State<AppearancePage> {
   Future<void> _pickPhoto() async {
     setState(() => _picking = true);
     try {
-      final result = await const MethodChannel('bingo/device_tools')
+      final result = await const MethodChannel('starry/device_tools')
           .invokeMapMethod<String, dynamic>('pickImage');
       if (!mounted || result == null) return;
       final bytes = result['bytes'] as Uint8List?;
@@ -68,175 +68,233 @@ class _AppearancePageState extends State<AppearancePage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final skins = _tab == 1 ? ChatSkin.originals : ChatSkin.all;
+    final current = _tab == 1 ? _draft.background : _draft.bubble;
+    final selectedName = _tab == 1 && _draft.background == 'photo'
+        ? '相册背景'
+        : skins.where((skin) => skin.id == current).firstOrNull?.name;
     return PopScope(
         canPop: !_saving && !_picking,
         child: ApricotScaffold(
-            appBar:
-                AppBar(title: const Text('聊天外观'), centerTitle: true, actions: [
-              TextButton(
-                  onPressed:
-                      _saving || _picking ? null : () => _save(reset: true),
-                  child: Text(widget.roleId == null ? '恢复默认' : '跟随全局',
-                      style: ApricotScaffold.emStyle))
-            ]),
-            body: Column(children: [
-              Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                  child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ApricotTabs(
-                          padding: EdgeInsets.zero,
-                          tabs: const [
-                            (value: 1, label: '背景'),
-                            (value: 2, label: '气泡'),
-                          ],
-                          selected: _tab,
-                          onSelected: (i) {
-                            if (!_saving && !_picking) {
-                              setState(() => _tab = i);
-                            }
-                          }))),
-              Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                  child: ClipRRect(
-                      borderRadius: BorderRadius.circular(19),
-                      child: SizedBox(
-                          height: 150,
-                          child: AppearanceScope(
-                              value: _draft,
-                              child: ChatWallpaper(
-                                  value: _draft,
+            appBar: AppBar(
+                title: Text(widget.roleId == null ? '外观设置' : '聊天外观'),
+                centerTitle: true,
+                actions: [
+                  TextButton(
+                      onPressed:
+                          _saving || _picking ? null : () => _save(reset: true),
+                      child: Text(widget.roleId == null ? '恢复默认' : '跟随全局',
+                          style: TextStyle(color: c.accent, fontSize: 14)))
+                ]),
+            body: AppearanceScope(
+                value: _draft,
+                child: Column(children: [
+                  Expanded(
+                      child: IgnorePointer(
+                          ignoring: _saving || _picking,
+                          child: CustomScrollView(
+                              key: ValueKey('appearance-catalog-$_tab'),
+                              slivers: [
+                                if (widget.roleId == null)
+                                  SliverToBoxAdapter(
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          14, 10, 14, 12),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          TodayGlassCard(
+                                            radius: 22,
+                                            padding: const EdgeInsets.fromLTRB(
+                                                16, 14, 16, 16),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  '主题模式',
+                                                  style: TextStyle(
+                                                    fontSize: 18,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: c.textPrimary,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 14),
+                                                ValueListenableBuilder<
+                                                    ThemeMode>(
+                                                  valueListenable:
+                                                      StarryThemeController
+                                                          .instance,
+                                                  builder: (context, mode, _) =>
+                                                      TodayThemeModeChooser(
+                                                    mode: mode,
+                                                    onChanged: (next) {
+                                                      StarryThemeController
+                                                          .instance
+                                                          .value = next;
+                                                    },
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                SliverToBoxAdapter(
                                   child: Padding(
-                                      padding: const EdgeInsets.all(14),
-                                      child: LayoutBuilder(
-                                          builder: (_, bounds) => FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              alignment: Alignment.topCenter,
-                                              child: SizedBox(
-                                                  width: bounds.maxWidth,
-                                                  child: Column(children: [
-                                                    Row(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: [
-                                                          const AssistantAvatar(
-                                                              role: '女朋友',
-                                                              size: 36,
-                                                              cornerRadius: 18),
-                                                          const SizedBox(
-                                                              width: 8),
-                                                          Flexible(
-                                                              child: BubbleSurface(
-                                                                  isUser: false,
-                                                                  padding: const EdgeInsets
-                                                                      .symmetric(
-                                                                      horizontal:
-                                                                          12,
-                                                                      vertical:
-                                                                          9),
-                                                                  child: const Text(
-                                                                      '今天的心情怎么样？',
-                                                                      style: TextStyle(
-                                                                          fontSize:
-                                                                              13))))
-                                                        ]),
-                                                    const SizedBox(height: 12),
-                                                    Align(
-                                                        alignment: Alignment
-                                                            .centerRight,
-                                                        child: BubbleSurface(
-                                                            isUser: true,
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .symmetric(
-                                                                    horizontal:
-                                                                        12,
-                                                                    vertical:
-                                                                        9),
-                                                            child: const Text(
-                                                                '这个颜色好温柔。',
-                                                                style: TextStyle(
-                                                                    fontSize:
-                                                                        13))))
-                                                  ])))))))))),
-              Expanded(
-                  child: IgnorePointer(
-                      ignoring: _saving || _picking,
-                      child: CustomScrollView(
-                          key: ValueKey('appearance-catalog-$_tab'),
-                          slivers: [
-                            SliverPadding(
-                              padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                              sliver: SliverGrid.builder(
-                                itemCount: skins.length,
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: 2,
-                                        crossAxisSpacing: 12,
-                                        mainAxisSpacing: 12,
-                                        childAspectRatio:
-                                            _tab == 1 ? 1.5 : 1.35),
-                                itemBuilder: (_, index) => _tile(skins[index]),
-                              ),
-                            ),
-                            if (_tab == 1)
-                              SliverPadding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          20, 4, 20, 12),
+                                      child: TodaySegmentedTabs(
+                                          labels: const ['背景', '气泡'],
+                                          selected: _tab == 1 ? 0 : 1,
+                                          onSelected: (i) {
+                                            if (!_saving && !_picking) {
+                                              setState(
+                                                  () => _tab = i == 0 ? 1 : 2);
+                                            }
+                                          })),
+                                ),
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          20, 0, 20, 14),
+                                      child: ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(23),
+                                          child: SizedBox(
+                                              height: 132,
+                                              child: ChatWallpaper(
+                                                  value: _draft,
+                                                  child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                              14),
+                                                      child: LayoutBuilder(
+                                                          builder: (_,
+                                                                  bounds) =>
+                                                              FittedBox(
+                                                                  fit: BoxFit
+                                                                      .scaleDown,
+                                                                  alignment:
+                                                                      Alignment
+                                                                          .topCenter,
+                                                                  child: SizedBox(
+                                                                      width: bounds.maxWidth,
+                                                                      child: Column(children: [
+                                                                        Row(
+                                                                            crossAxisAlignment:
+                                                                                CrossAxisAlignment.start,
+                                                                            children: [
+                                                                              const AssistantAvatar(role: '女朋友', size: 36, cornerRadius: 18),
+                                                                              const SizedBox(width: 8),
+                                                                              Flexible(child: BubbleSurface(isUser: false, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9), child: const Text('今天的心情怎么样？', style: TextStyle(fontSize: 15))))
+                                                                            ]),
+                                                                        const SizedBox(
+                                                                            height:
+                                                                                12),
+                                                                        Align(
+                                                                            alignment: Alignment
+                                                                                .centerRight,
+                                                                            child: BubbleSurface(
+                                                                                isUser: true,
+                                                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                                                                child: const Text('这个颜色好温柔。', style: TextStyle(fontSize: 15))))
+                                                                      ]))))))))),
+                                ),
+                                if (_tab == 1)
+                                  SliverPadding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          18, 0, 18, 18),
+                                      sliver: SliverList.list(children: [
+                                        const SizedBox(height: 14),
+                                        OutlinedButton.icon(
+                                            onPressed:
+                                                _picking ? null : _pickPhoto,
+                                            icon: const Icon(Icons
+                                                .add_photo_alternate_outlined),
+                                            label: const Text('从相册选择背景')),
+                                        if (_draft.photo != null)
+                                          TextButton(
+                                              onPressed: () => setState(() =>
+                                                  _draft = _draft.copyWith(
+                                                      background: 'photo',
+                                                      fade: 0)),
+                                              child: const Text('使用我的照片')),
+                                        if (_draft.background == 'photo') ...[
+                                          _slider(
+                                              '背景淡化',
+                                              _draft.fade,
+                                              0,
+                                              .85,
+                                              (v) => _draft =
+                                                  _draft.copyWith(fade: v)),
+                                          _slider(
+                                              '照片缩放',
+                                              _draft.zoom,
+                                              1,
+                                              2.5,
+                                              (v) => _draft =
+                                                  _draft.copyWith(zoom: v)),
+                                          _slider(
+                                              '左右位置',
+                                              _draft.x,
+                                              -1,
+                                              1,
+                                              (v) => _draft =
+                                                  _draft.copyWith(x: v)),
+                                          _slider(
+                                              '上下位置',
+                                              _draft.y,
+                                              -1,
+                                              1,
+                                              (v) => _draft =
+                                                  _draft.copyWith(y: v))
+                                        ]
+                                      ])),
+                                SliverPadding(
                                   padding:
                                       const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                                  sliver: SliverList.list(children: [
-                                    const SizedBox(height: 14),
-                                    OutlinedButton.icon(
-                                        onPressed: _picking ? null : _pickPhoto,
-                                        icon: const Icon(
-                                            Icons.add_photo_alternate_outlined),
-                                        label: const Text('从相册选择背景')),
-                                    if (_draft.photo != null)
-                                      TextButton(
-                                          onPressed: () => setState(() =>
-                                              _draft = _draft.copyWith(
-                                                  background: 'photo',
-                                                  fade: 0)),
-                                          child: const Text('使用我的照片')),
-                                    if (_draft.background == 'photo') ...[
-                                      _slider(
-                                          '背景淡化',
-                                          _draft.fade,
-                                          0,
-                                          .85,
-                                          (v) => _draft =
-                                              _draft.copyWith(fade: v)),
-                                      _slider(
-                                          '照片缩放',
-                                          _draft.zoom,
-                                          1,
-                                          2.5,
-                                          (v) => _draft =
-                                              _draft.copyWith(zoom: v)),
-                                      _slider(
-                                          '左右位置',
-                                          _draft.x,
-                                          -1,
-                                          1,
-                                          (v) =>
-                                              _draft = _draft.copyWith(x: v)),
-                                      _slider('上下位置', _draft.y, -1, 1,
-                                          (v) => _draft = _draft.copyWith(y: v))
-                                    ]
-                                  ]))
-                          ])))
-            ]),
+                                  sliver: SliverGrid.builder(
+                                    itemCount: skins.length,
+                                    gridDelegate:
+                                        SliverGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: 2,
+                                            crossAxisSpacing: 12,
+                                            mainAxisSpacing: 12,
+                                            childAspectRatio:
+                                                _tab == 1 ? 1.5 : 1.35),
+                                    itemBuilder: (_, index) =>
+                                        _tile(skins[index]),
+                                  ),
+                                )
+                              ])))
+                ])),
             bottomNavigationBar: ApricotFooter(
                 child: SizedBox(
                     width: double.infinity,
                     child: FilledButton(
                         onPressed: _saving || _picking ? null : () => _save(),
-                        child: Text(_saving
-                            ? '正在保存…'
-                            : widget.roleId == null
-                                ? '保存为默认外观'
-                                : '应用到当前聊天'))))));
+                        child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (selectedName != null && !_saving)
+                                Flexible(
+                                    child: Text('$selectedName · ',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis)),
+                              Flexible(
+                                  flex: 2,
+                                  child: Text(_saving
+                                      ? '正在保存…'
+                                      : widget.roleId == null
+                                          ? '保存为默认外观'
+                                          : '应用到当前聊天'))
+                            ]))))));
   }
 
   Widget _slider(String label, double value, double min, double max,
@@ -244,7 +302,7 @@ class _AppearancePageState extends State<AppearancePage> {
       Row(children: [
         SizedBox(
             width: 66,
-            child: Text(label, style: const TextStyle(fontSize: 12))),
+            child: Text(label, style: const TextStyle(fontSize: 14))),
         Expanded(
             child: Slider(
                 value: value,
@@ -261,11 +319,13 @@ class _AppearancePageState extends State<AppearancePage> {
                     ? '${value.toStringAsFixed(1)}×'
                     : '${(value * 100).round()}%',
                 textAlign: TextAlign.right,
-                style:
-                    const TextStyle(fontSize: 11, color: BingoPalette.muted)))
+                style: TextStyle(
+                    fontSize: 13,
+                    color: TodayColors.of(context).textSecondary)))
       ]);
 
   Widget _tile(ChatSkin skin) {
+    final c = TodayColors.of(context);
     final selected =
         _tab == 1 ? _draft.background == skin.id : _draft.bubble == skin.id;
     return Semantics(
@@ -277,15 +337,13 @@ class _AppearancePageState extends State<AppearancePage> {
             onTap: () => setState(() => _draft = _draft.copyWith(
                 background: _tab == 1 ? skin.id : null,
                 bubble: _tab == 2 ? skin.id : null)),
-            borderRadius: BorderRadius.circular(21),
+            borderRadius: BorderRadius.circular(20),
             child: Container(
                 decoration: BoxDecoration(
-                    color: Color.lerp(skin.user, Colors.white, .55),
-                    borderRadius: BorderRadius.circular(21),
+                    color: c.wash,
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                        color: selected
-                            ? BingoPalette.primary
-                            : Colors.transparent,
+                        color: selected ? c.accent : Colors.transparent,
                         width: 1.5)),
                 child: Stack(children: [
                   Column(children: [
@@ -315,16 +373,14 @@ class _AppearancePageState extends State<AppearancePage> {
                             style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: selected
-                                    ? BingoPalette.primary
-                                    : BingoPalette.ink)))
+                                color: selected ? c.accent : c.textPrimary)))
                   ]),
                   if (selected)
-                    const Positioned(
+                    Positioned(
                         top: 4,
                         right: 4,
                         child: Icon(Icons.check_circle_rounded,
-                            color: BingoPalette.primary, size: 19))
+                            color: c.accent, size: 19))
                 ]))));
   }
 }

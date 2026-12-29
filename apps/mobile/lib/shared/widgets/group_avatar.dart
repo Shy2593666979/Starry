@@ -1,8 +1,8 @@
 import 'dart:math' as math;
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
 
 class GroupAvatar extends StatelessWidget {
@@ -55,7 +55,7 @@ class GroupAvatar extends StatelessWidget {
     final boxes = _layout(people.length);
     return AvatarFrame(
         size: size,
-        color: BingoPalette.softSurface,
+        color: StarryPalette.softSurface,
         child: people.isEmpty
             ? const Center(child: Icon(Icons.groups_outlined))
             : Stack(children: [

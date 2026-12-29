@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:bingo/core/appearance/bubble_source_bounds.dart';
-import 'package:bingo/core/appearance/illustrated_bubble_painter.dart';
+import 'package:starry/core/appearance/bubble_source_bounds.dart';
+import 'package:starry/core/appearance/illustrated_bubble_painter.dart';
 
 class RasterBubbleFrame extends StatelessWidget {
   const RasterBubbleFrame(

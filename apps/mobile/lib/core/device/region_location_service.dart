@@ -1,11 +1,11 @@
-import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
+import 'package:starry/core/widgets/starry_confirm_dialog.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
 class RegionLocationService {
   const RegionLocationService();
 
-  static const _channel = MethodChannel('bingo/region_location');
+  static const _channel = MethodChannel('starry/region_location');
 
   Future<bool> pendingClear(String userId) async =>
       await _channel.invokeMethod<bool>('pendingClear', {'user_id': userId}) ??
@@ -22,10 +22,10 @@ class RegionLocationService {
           'setPreciseCache', {'user_id': userId, 'enabled': enabled});
 
   Future<bool> confirmCache(BuildContext context) async =>
-      await showBingoConfirmDialog(context,
+      await showStarryConfirmDialog(context,
           title: '让搭子了解你的位置？',
           message:
-              '打开应用或返回前台时更新精确位置，由高德解析地址。服务端仅保留最新位置，最长 7 天，用于聊天、通话、附近推荐、路线和搭子约定。可在隐私设置中关闭并清除。',
+              '打开应用或返回前台时更新精确位置，由高德解析地址。\n\n用于聊天、通话、附近推荐、路线和搭子约定。服务器只保留最新位置，最长 7 天。\n\n可随时在隐私设置中关闭并清除。',
           confirmLabel: '允许',
           cancelLabel: '仅使用地区') ??
       false;

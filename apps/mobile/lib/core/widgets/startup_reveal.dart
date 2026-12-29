@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bingo/core/widgets/startup_brand_scene.dart';
+import 'package:starry/core/widgets/startup_brand_scene.dart';
 
 /// Keeps the live, loading homepage mounted underneath the branded cover.
 class StartupReveal extends StatefulWidget {

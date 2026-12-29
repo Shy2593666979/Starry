@@ -1,6 +1,6 @@
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/shared/widgets/partner_action_icon.dart';
+import 'package:starry/shared/widgets/partner_action_icon.dart';
 
 class PartnerSwipeCard extends StatefulWidget {
   const PartnerSwipeCard(
@@ -92,9 +92,9 @@ class _PartnerSwipeCardState extends State<PartnerSwipeCard> {
                                     const PartnerActionIcon(
                                         symbol: PartnerActionSymbol.edit,
                                         size: 21,
-                                        color: BingoPalette.primary),
-                                    BingoPalette.softSurface,
-                                    BingoPalette.primary,
+                                        color: StarryPalette.primary),
+                                    StarryPalette.softSurface,
+                                    StarryPalette.primary,
                                     widget.onEdit),
                                 if (widget.onDelete != null)
                                   _action(

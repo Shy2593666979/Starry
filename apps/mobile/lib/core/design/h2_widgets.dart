@@ -1,6 +1,6 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 
 /// Native components shared by the approved H2 screens.
 class H2Categories extends StatelessWidget {
@@ -42,8 +42,8 @@ class H2Categories extends StatelessWidget {
                                     style: TextStyle(
                                         fontSize: 10,
                                         color: selected == i
-                                            ? BingoPalette.primary
-                                            : BingoPalette.ink,
+                                            ? StarryPalette.primary
+                                            : StarryPalette.ink,
                                         fontWeight: selected == i
                                             ? FontWeight.w800
                                             : FontWeight.w500))
@@ -51,11 +51,11 @@ class H2Categories extends StatelessWidget {
         ]
       ]);
   Color _color(int i) => [
-        BingoPalette.primary,
-        BingoPalette.rose,
+        StarryPalette.primary,
+        StarryPalette.rose,
         const Color(0xFF6487FA),
-        BingoPalette.lavender,
-        BingoPalette.muted
+        StarryPalette.lavender,
+        StarryPalette.muted
       ][i];
   IconData _icon(int i) => [
         Icons.stars_rounded,
@@ -78,7 +78,7 @@ class H2Group extends StatelessWidget {
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0)
             const Divider(
-                height: 1, indent: 16, endIndent: 16, color: BingoPalette.line),
+                height: 1, indent: 16, endIndent: 16, color: StarryPalette.line),
           children[i]
         ]
       ]));

@@ -1,16 +1,13 @@
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 Future<DateTime?> showBirthdayPicker(BuildContext context,
     {DateTime? initialDate}) {
   FocusScope.of(context).unfocus();
-  return showModalBottomSheet<DateTime>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(25))),
-      builder: (_) => BirthdayPickerSheet(initialDate: initialDate));
+  return Navigator.of(context).push<DateTime>(MaterialPageRoute(
+      builder: (_) => BirthdayPickerSheet(initialDate: initialDate)));
 }
 
 class BirthdayPickerSheet extends StatefulWidget {
@@ -77,74 +74,163 @@ class _BirthdayPickerSheetState extends State<BirthdayPickerSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-      top: false,
-      child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('选择生日',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 22),
-            SizedBox(
-                height: 156,
-                child: Row(children: [
-                  for (var column = 0; column < 3; column++) ...[
-                    if (column > 0) const SizedBox(width: 9),
-                    Expanded(
-                        child: Container(
-                            clipBehavior: Clip.antiAlias,
-                            decoration: BoxDecoration(
-                                color: BingoPalette.ice,
-                                borderRadius: BorderRadius.circular(14)),
-                            child: CupertinoPicker.builder(
-                                scrollController: _controllers[column],
-                                itemExtent: 44,
-                                diameterRatio: 100,
-                                squeeze: 1,
-                                selectionOverlay: const DecoratedBox(
-                                    decoration: BoxDecoration(
-                                        color: Color(0x1ABA624B))),
-                                childCount: [
-                                  _today.year - 1900 + 1,
-                                  _lastMonth,
-                                  _lastDay
-                                ][column],
-                                onSelectedItemChanged: (index) =>
-                                    _change(column, index),
-                                itemBuilder: (_, index) {
-                                  final selected = [
-                                        _selected.year - 1900,
-                                        _selected.month - 1,
-                                        _selected.day - 1
-                                      ][column] ==
-                                      index;
-                                  return Center(
-                                      child: Text(
-                                          column == 0
-                                              ? '${1900 + index}'
-                                              : '${index + 1} ${column == 1 ? '月' : '日'}',
-                                          style: TextStyle(
-                                              fontSize: selected ? 17 : 15,
-                                              fontWeight: selected
-                                                  ? FontWeight.w600
-                                                  : FontWeight.w400,
-                                              color: selected
-                                                  ? BingoPalette.blue
-                                                  : BingoPalette.muted)));
-                                }))),
-                  ]
-                ])),
-            const SizedBox(height: 22),
-            Row(children: [
-              Expanded(
-                  child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('取消'))),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: FilledButton(
-                      onPressed: () => Navigator.pop(context, _selected),
-                      child: const Text('确定'))),
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    final short = MediaQuery.sizeOf(context).height < 670;
+    return ApricotScaffold(
+        appBar: AppBar(title: const Text('星语'), centerTitle: true),
+        body: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            children: [
+              TodayPageHero(
+                  title: '选择生日',
+                  subtitle: '设置后更容易认识同龄的朋友。',
+                  fontSize: 35,
+                  subtitleSize: 20.5,
+                  top: short ? 4 : 39,
+                  bottom: 28),
+              TodayGlassCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: ApricotRow(
+                      title: '生日',
+                      minHeight: 76,
+                      showDivider: false,
+                      trailingText:
+                          "${_selected.year} 年 ${_selected.month.toString().padLeft(2, '0')} 月 ${_selected.day.toString().padLeft(2, '0')} 日",
+                      onTap: () => Navigator.pop(context, _selected)))
             ]),
-          ])));
+        bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+                color: c.isDark ? c.paper : const Color(0xF5FFFBFE),
+                image: c.isDark ? null : inkPaperTexture,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24))),
+            child: SafeArea(
+                top: false,
+                child: Padding(
+                    padding: EdgeInsets.fromLTRB(14, 16, 14, short ? 8 : 64),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      SizedBox(
+                        height: 36,
+                        child: Row(
+                          children: [
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                textStyle:
+                                    Theme.of(context).textTheme.labelLarge,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                minimumSize: const Size(44, 34),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: () => Navigator.pop(context),
+                              child: Text(
+                                '取消',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w500,
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                '选择生日',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                textStyle:
+                                    Theme.of(context).textTheme.labelLarge,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                minimumSize: const Size(44, 34),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: () =>
+                                  Navigator.pop(context, _selected),
+                              child: Text(
+                                '完成',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: c.accent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: short ? 164 : 220,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color:
+                                    c.isDark ? c.soft : const Color(0xFFE6EFFB),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            Row(children: [
+                              for (var column = 0; column < 3; column++) ...[
+                                Expanded(
+                                  child: CupertinoPicker.builder(
+                                    scrollController: _controllers[column],
+                                    itemExtent: 44,
+                                    diameterRatio: 100,
+                                    squeeze: 1,
+                                    selectionOverlay: const SizedBox.shrink(),
+                                    childCount: [
+                                      _today.year - 1900 + 1,
+                                      _lastMonth,
+                                      _lastDay
+                                    ][column],
+                                    onSelectedItemChanged: (index) =>
+                                        _change(column, index),
+                                    itemBuilder: (_, index) {
+                                      final selected = [
+                                            _selected.year - 1900,
+                                            _selected.month - 1,
+                                            _selected.day - 1
+                                          ][column] ==
+                                          index;
+                                      return Center(
+                                        child: Text(
+                                          column == 0
+                                              ? '${1900 + index} 年'
+                                              : '${(index + 1).toString().padLeft(2, '0')} ${column == 1 ? '月' : '日'}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyLarge
+                                              ?.copyWith(
+                                                fontSize: selected ? 21 : 19,
+                                                fontWeight: selected
+                                                    ? FontWeight.w800
+                                                    : FontWeight.w500,
+                                                color: selected
+                                                    ? c.textPrimary
+                                                    : c.textPrimary,
+                                              ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ]
+                            ]),
+                          ],
+                        ),
+                      ),
+                    ])))));
+  }
 }
