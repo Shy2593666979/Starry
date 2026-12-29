@@ -28,8 +28,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('07  政策更新与联系'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('bingo202610@126.com'));
-    await tester.tap(find.text('bingo202610@126.com'));
+    await tester.ensureVisible(find.text('starry202610@126.com'));
+    await tester.tap(find.text('starry202610@126.com'));
     await tester.pumpAndSettle();
     expect(calls, ['openPrivacyEmail']);
     expect(tester.takeException(), isNull);

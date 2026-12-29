@@ -232,7 +232,7 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
                             TextButton.icon(
                                 onPressed: () => openPrivacyEmail(context),
                                 icon: inkArt('mini-mail', 23),
-                                label: const Text('bingo202610@126.com',
+                                label: const Text('starry202610@126.com',
                                     style: TextStyle(fontSize: 12))),
                             InkWell(
                                 onTap: _openRepository,
@@ -284,9 +284,9 @@ Future<void> openPrivacyEmail(BuildContext context,
     await const MethodChannel('starry/device_tools')
         .invokeMethod<void>('openPrivacyEmail', {'deletion': deletion});
   } on Exception {
-    await Clipboard.setData(const ClipboardData(text: 'bingo202610@126.com'));
+    await Clipboard.setData(const ClipboardData(text: 'starry202610@126.com'));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('无法打开邮件应用，邮箱已复制：bingo202610@126.com')));
+        const SnackBar(content: Text('无法打开邮件应用，邮箱已复制：starry202610@126.com')));
   }
 }

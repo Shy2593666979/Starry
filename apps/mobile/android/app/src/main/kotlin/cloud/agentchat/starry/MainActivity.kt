@@ -271,7 +271,7 @@ class MainActivity : FlutterActivity() {
                         val deletion = call.argument<Boolean>("deletion") == true
                         val subject = if (deletion) "星语账号注销申请" else "星语隐私反馈"
                         val body = if (deletion) "我希望申请注销星语账号。请告知账号归属核验方式及处理步骤。\n请勿在邮件中发送登录密码。" else ""
-                        val uri = android.net.Uri.parse("mailto:bingo202610@126.com?subject=" +
+                        val uri = android.net.Uri.parse("mailto:starry202610@126.com?subject=" +
                             android.net.Uri.encode(subject) + "&body=" + android.net.Uri.encode(body))
                         startActivity(Intent(Intent.ACTION_SENDTO, uri))
                     }.fold({ result.success(null) }, { result.error("email_unavailable", "无法打开邮件应用", null) })
