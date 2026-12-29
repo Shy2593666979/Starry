@@ -1,24 +1,24 @@
 import 'dart:async';
 
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/design/reference_design.dart';
-import 'package:bingo/features/conversations/presentation/messages_page.dart';
-import 'package:bingo/features/app_shell.dart';
-import 'package:bingo/features/entertainment/presentation/entertainment_page.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
-import 'package:bingo/features/chat/presentation/chat_page.dart';
-import 'package:bingo/features/roles/presentation/role_detail_page.dart';
-import 'package:bingo/features/community/data/community_gateway.dart';
-import 'package:bingo/features/community/presentation/community_page.dart';
-import 'package:bingo/features/community/presentation/community_scene.dart';
-import 'package:bingo/features/community/presentation/favorites_page.dart';
-import 'package:bingo/features/community/presentation/community_detail_page.dart';
-import 'package:bingo/features/community/presentation/publish_companion_page.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/settings/presentation/reference_my_page.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/design/reference_design.dart';
+import 'package:starry/features/conversations/presentation/messages_page.dart';
+import 'package:starry/features/app_shell.dart';
+import 'package:starry/features/entertainment/presentation/entertainment_page.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/presentation/chat_page.dart';
+import 'package:starry/features/roles/presentation/role_detail_page.dart';
+import 'package:starry/features/community/data/community_gateway.dart';
+import 'package:starry/features/community/presentation/community_page.dart';
+import 'package:starry/features/community/presentation/community_scene.dart';
+import 'package:starry/features/community/presentation/favorites_page.dart';
+import 'package:starry/features/community/presentation/community_detail_page.dart';
+import 'package:starry/features/community/presentation/publish_companion_page.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/settings/presentation/reference_my_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,9 +65,9 @@ class _OrderingGateway extends _Gateway {
           int offset = 0}) async =>
       CommunityPageResult([
         _share(
-            id: 'old', name: '已添加', installed: 'old-role', author: 'Bingo 官方'),
+            id: 'old', name: '已添加', installed: 'old-role', author: '星语官方'),
         _share(),
-        _share(id: 'second', name: '未添加', author: 'Bingo 社区'),
+        _share(id: 'second', name: '未添加', author: '星语社区'),
       ], null);
 }
 
@@ -206,6 +206,19 @@ class _Gateway extends HttpApiGateway {
   }
 }
 
+class _NotificationGateway extends _Gateway {
+  @override
+  Future<List<RoleOption>> listRoles() async => const [
+        RoleOption(
+            id: 'first', name: '其他搭子', builtin: false, conversationId: 'other'),
+        RoleOption(
+            id: 'second',
+            name: '星野',
+            builtin: false,
+            conversationId: 'private-chat'),
+      ];
+}
+
 class _ChatGateway implements ChatGateway {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -219,7 +232,7 @@ void main() {
     final controller = ChatController(gateway: _ChatGateway());
     var ready = 0;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: AppShell(
             gateway: gateway,
             chatController: controller,
@@ -263,7 +276,7 @@ void main() {
     final controller = ChatController(gateway: _ChatGateway());
     var ready = 0;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: AppShell(
             gateway: gateway,
             chatController: controller,
@@ -321,6 +334,7 @@ void main() {
     expect(find.byKey(const ValueKey('community-share-share-one')),
         findsOneWidget);
     expect(find.text('社区暂时没有连接上'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpWidget(const SizedBox.shrink());
     gateway.close();
   });
@@ -338,13 +352,26 @@ void main() {
       onOpenCopy: (_) async {},
     ))));
     await tester.pumpAndSettle();
-    expect(find.textContaining('@Bingo'), findsNothing);
-    expect(find.textContaining('@小林'), findsOneWidget);
+    expect(find.textContaining('@Starry'), findsNothing);
+    expect(find.text('星野'), findsOneWidget);
     CommunityScene scene() =>
         tester.widget<CommunityScene>(find.byType(CommunityScene));
     expect(
         scene().items.map((item) => item.id), ['share-one', 'second', 'old']);
-    scene().onInstall(scene().items.first);
+    final first = find.byKey(const ValueKey('community-share-share-one'));
+    final second = find.byKey(const ValueKey('community-share-second'));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final width in [390.0, 320.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 844));
+      await tester.pumpAndSettle();
+      final row = tester.getRect(first);
+      final next = tester.getRect(second);
+      expect(row.left, next.left);
+      expect(row.bottom, lessThanOrEqualTo(next.top));
+      expect(row.height, lessThan(120));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(find.descendant(of: first, matching: find.text('加搭子')));
     await tester.pumpAndSettle();
     expect(
         scene().items.map((item) => item.id), ['second', 'old', 'share-one']);
@@ -364,9 +391,10 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final gateway = _Gateway();
       var profileEdits = 0;
+      var settingsOpens = 0;
       var groupOpens = 0;
       await tester.pumpWidget(MaterialApp(
-          theme: buildBingoTheme(),
+          theme: buildStarryTheme(),
           builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(textScaler: const TextScaler.linear(1.3)),
@@ -383,7 +411,9 @@ void main() {
                   onGroups: () {
                     groupOpens++;
                   },
-                  onSettings: () async {},
+                  onSettings: () async {
+                    settingsOpens++;
+                  },
                   onShares: () {},
                   onFavorites: () {},
                   onRole: (_) async {},
@@ -394,6 +424,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('我的搭子'), findsOneWidget);
       expect(find.text('我的音色'), findsNothing);
+      expect(find.text('我的'), findsNothing);
+      await tester.ensureVisible(find.text('设置'));
+      await tester.tap(find.text('设置'));
+      await tester.pumpAndSettle();
+      expect(settingsOpens, 1);
+      expect(profileEdits, 0);
+      await tester.ensureVisible(find.text('小林'));
       await tester.tap(find.text('小林'));
       await tester.pumpAndSettle();
       expect(profileEdits, 1);
@@ -411,21 +448,21 @@ void main() {
   setUp(() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(const MethodChannel('bingo/local_chat'),
+    messenger.setMockMethodCallHandler(const MethodChannel('starry/local_chat'),
         (call) async => call.method == 'loadRoleOrder' ? <String>[] : null);
     messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/appearance'), (_) async => null);
+        const MethodChannel('starry/appearance'), (_) async => null);
     messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/region_location'),
+        const MethodChannel('starry/region_location'),
         (call) async => call.method == 'getEnabled' ? false : null);
   });
   tearDown(() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final name in [
-      'bingo/local_chat',
-      'bingo/appearance',
-      'bingo/region_location'
+      'starry/local_chat',
+      'starry/appearance',
+      'starry/region_location'
     ]) {
       messenger.setMockMethodCallHandler(MethodChannel(name), null);
     }
@@ -450,7 +487,7 @@ void main() {
     await size(tester, width: 320);
     final gateway = _Gateway()..itemCount = 3;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: const TextScaler.linear(1.3)),
@@ -466,12 +503,17 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     expect(find.widgetWithText(TextField, '搜索搭子'), findsOneWidget);
     expect(find.byTooltip('分享搭子'), findsOneWidget);
-    expect(find.text('最新'), findsOneWidget);
-    expect(find.text('最热'), findsOneWidget);
+    expect(find.text('搭子社区'), findsNothing);
+    expect(
+        tester.getCenter(find.byTooltip('分享搭子')).dy,
+        closeTo(
+            tester.getCenter(find.widgetWithText(TextField, '搜索搭子')).dy, 1));
+    expect(find.text('推荐'), findsOneWidget);
+    expect(find.text('朋友'), findsOneWidget);
     expect(find.text('群聊模板'), findsNothing);
     expect(find.text('加入群聊'), findsNothing);
     expect(find.text('一起看星星，聊聊今天的小事。'), findsWidgets);
-    expect(find.textContaining('@小林'), findsWidgets);
+    expect(find.text('加搭子'), findsWidgets);
     await tester.longPress(find.byTooltip('分享搭子'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('我的收藏'));
@@ -479,7 +521,7 @@ void main() {
     expect(find.text('我的收藏'), findsOneWidget);
     await tester.tap(find.text('返回广场'));
     await tester.pumpAndSettle();
-    expect(find.text('最新'), findsOneWidget);
+    expect(find.text('推荐'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await close(tester);
     gateway.close();
@@ -492,7 +534,7 @@ void main() {
     final gateway = _Gateway();
     final controller = ChatController(gateway: _ChatGateway());
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: AppShell(
             chatController: controller,
             gateway: gateway,
@@ -509,7 +551,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('搜索聊天'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextField, '搜索聊天内容、搭子或群聊'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '搜索搭子或聊天记录'), findsOneWidget);
     expect(find.byTooltip('新建'), findsOneWidget);
     expect(find.text('创建'), findsNothing);
     await tester.enterText(find.byType(TextField), '旧搜索');
@@ -525,7 +567,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('社区').last);
     await tester.pumpAndSettle();
-    expect(find.text('最新'), findsOneWidget);
+    expect(find.text('推荐'), findsOneWidget);
     expect(find.byTooltip('分享搭子'), findsOneWidget);
     expect(find.text('发现更多有趣的 AI 搭子～'), findsNothing);
     expect(find.text('发现搭子'), findsNothing);
@@ -560,14 +602,21 @@ void main() {
     gateway.close();
   });
 
-  testWidgets(
-      'chat avatar opens own detail and its chat action returns to the same page',
+  testWidgets('notification opens only the matching account conversation',
       (tester) async {
     await size(tester);
-    final gateway = _Gateway();
+    const channel = MethodChannel('starry/push');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final pending = ['unknown', 'private-chat'];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'takeConversation') return pending.removeAt(0);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final gateway = _NotificationGateway();
     final controller = ChatController(gateway: _ChatGateway());
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: AppShell(
             chatController: controller,
             gateway: gateway,
@@ -577,14 +626,49 @@ void main() {
             onProfileSaved: (_) {},
             onLogout: () {})));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('和我聊聊').first);
+    expect(find.byType(ChatPage), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    unawaited(messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec()
+            .encodeMethodCall(const MethodCall('notificationOpened')),
+        (_) {}));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPage), findsOneWidget);
+    expect(controller.conversationId, 'private-chat');
+    await tester.tap(find.byTooltip('返回角色'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await close(tester);
+    controller.dispose();
+    gateway.close();
+  });
+
+  testWidgets(
+      'chat avatar opens own detail and its chat action returns to the same page',
+      (tester) async {
+    await size(tester);
+    final gateway = _Gateway();
+    final controller = ChatController(gateway: _ChatGateway());
+    await tester.pumpWidget(MaterialApp(
+        theme: buildStarryTheme(),
+        home: AppShell(
+            chatController: controller,
+            gateway: gateway,
+            profile: _profile,
+            callCaptionsEnabled: true,
+            onCallCaptionsChanged: (_) async {},
+            onProfileSaved: (_) {},
+            onLogout: () {})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('和TA聊聊').first);
     await tester.pumpAndSettle();
     final chat = tester.state(find.byType(ChatPage));
     await tester.tap(find.byKey(const ValueKey('chat-header-title')));
     await tester.pumpAndSettle();
     expect(tester.widget<RoleDetailPage>(find.byType(RoleDetailPage)).role.id,
         _role.id);
-    await tester.tap(find.text('进入聊天'));
+    await tester.tap(find.text('开始聊天'));
     await tester.pumpAndSettle();
     expect(find.byType(RoleDetailPage), findsNothing);
     expect(tester.state(find.byType(ChatPage)), same(chat));
@@ -601,7 +685,7 @@ void main() {
     final gateway = _Gateway();
     final controller = ChatController(gateway: _ChatGateway());
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: AppShell(
             chatController: controller,
             gateway: gateway,
@@ -616,15 +700,49 @@ void main() {
         .widget<ReferenceNavigation>(find.byType(ReferenceNavigation))
         .selected;
     expect(current(), 0);
+    final pager = tester.widget<PageView>(pages).controller!;
+    final indicator = find.byKey(const ValueKey('tab-indicator'));
+    final start = tester.getCenter(indicator).dx;
+    final drag = await tester.startGesture(tester.getCenter(pages));
+    await drag.moveBy(const Offset(-30, 0));
+    await drag.moveBy(const Offset(-92, 0));
+    await tester.pump();
+    expect(pager.page, inExclusiveRange(0.15, 0.45));
+    expect(tester.getCenter(indicator).dx - start,
+        closeTo(pager.page! * tester.getSize(indicator).width, 0.1));
+    expect(current(), 0);
+    await drag.moveBy(const Offset(-122, 0));
+    await tester.pump();
+    expect(pager.page, greaterThan(0.5));
+    await drag.moveBy(const Offset(175, 0));
+    await tester.pump(const Duration(milliseconds: 200));
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(pager.page, 0);
+    expect(current(), 0);
     await tester.drag(pages, const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(current(), 1);
     final messageState = tester.state(find.byType(MessagesPage));
-    for (final index in [2, 3, 4]) {
+    // Vertical scrolling and a small diagonal displacement must not switch tabs.
+    await tester.drag(pages, const Offset(-25, -180));
+    await tester.pumpAndSettle();
+    expect(pager.page, 1);
+    expect(current(), 1);
+    // A short fast flick advances one tab, even below half the page width.
+    await tester.fling(pages, const Offset(-100, 0), 1100);
+    await tester.pumpAndSettle();
+    expect(pager.page, 2);
+    expect(current(), 2);
+    for (final index in [3, 4]) {
       await tester.drag(pages, const Offset(-300, 0));
       await tester.pumpAndSettle();
       expect(current(), index);
     }
+    await tester.drag(pages, const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    expect(pager.page, 4);
+    expect(current(), 4);
     for (final index in [3, 2, 1]) {
       await tester.drag(pages, const Offset(300, 0));
       await tester.pumpAndSettle();
@@ -634,13 +752,16 @@ void main() {
     await tester.tap(find.text('首页').last);
     await tester.pumpAndSettle();
     expect(current(), 0);
-    expect(tester.widget<IndexedStack>(pages).index, 0);
+    await tester.drag(pages, const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(pager.page, 0);
+    expect(current(), 0);
     for (final index in [1, 0, 1, 2, 1, 3, 1, 4, 1]) {
       await tester
           .tap(find.text(const ['首页', '聊天', '娱乐', '社区', '我的'][index]).last);
       await tester.pump();
       expect(current(), index);
-      expect(tester.widget<IndexedStack>(pages).index, index);
+      expect(pager.page, index);
     }
     expect(tester.state(find.byType(MessagesPage)), same(messageState));
     await close(tester);
@@ -654,7 +775,7 @@ void main() {
     await size(tester, width: 320);
     final gateway = _Gateway()..pendingInstall = Completer<RoleOption>();
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: const TextScaler.linear(1.3)),

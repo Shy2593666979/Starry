@@ -1,19 +1,20 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/features/roles/presentation/recent_conversation_preview.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/roles/presentation/recent_conversation_preview.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/core/widgets/starry_confirm_dialog.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'dart:math';
 import 'dart:async';
-import 'package:bingo/core/design/reference_design.dart';
-import 'package:bingo/core/design/bingo_icon.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/community/data/community_gateway.dart';
-import 'package:bingo/features/community/presentation/community_widgets.dart';
+import 'package:starry/core/design/reference_design.dart';
+import 'package:starry/core/design/starry_icon.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/community/data/community_gateway.dart';
+import 'package:starry/features/community/presentation/community_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
-import 'package:bingo/core/design/bingo_surface.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
+import 'package:starry/core/design/starry_surface.dart';
 
 class CommunityDetailPage extends StatefulWidget {
   const CommunityDetailPage(
@@ -229,11 +230,10 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
     }
     if (!mounted) return;
     if (action == 'withdraw') {
-      final yes = await showBingoConfirmDialog(context,
-          title: '撤回这个分享？',
+      final yes = await showStarryConfirmDialog(context,
+          title: '撤回「${share.name}」的分享？',
           message: '其他用户已经加入的搭子副本仍归他们所有。',
           confirmLabel: '撤回',
-          icon: Icons.undo_rounded,
           destructive: true);
       if (yes == true) {
         try {
@@ -320,60 +320,87 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
             bottom: false,
             child: ListView(
                 controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
                 children: [
                   ApricotPanel(
-                      featured: true,
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 21, horizontal: 14),
-                      child: Column(children: [
-                        ClipOval(
-                            child: SharedCompanionAvatar(
-                                share: share,
-                                gateway: widget.gateway,
-                                size: 91)),
-                        const SizedBox(height: 10),
-                        Text(share.name, style: ApricotScaffold.h1Style),
-                        if (share.displayAuthor case final author?) ...[
-                          const SizedBox(height: 4),
-                          Text('来自社区 · $author分享',
-                              style: ApricotScaffold.smallStyle),
-                        ]
-                      ])),
-                  const SizedBox(height: 12),
-                  ApricotPanel(
-                      padding: const EdgeInsets.all(18),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Row(children: [
+                              ClipOval(
+                                  child: SizedBox.square(
+                                      dimension: 84,
+                                      child: CompanionPortrait(
+                                          share: share,
+                                          gateway: widget.gateway,
+                                          fit: BoxFit.cover))),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Text(share.name,
+                                        style: TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w600,
+                                            color: TodayColors.of(context)
+                                                .mainInk)),
+                                    if (share.displayAuthor
+                                        case final author?) ...[
+                                      const SizedBox(height: 4),
+                                      Text('来自社区 · $author分享',
+                                          style: TextStyle(
+                                              fontSize: 14,
+                                              color: TodayColors.of(context)
+                                                  .subInk))
+                                    ]
+                                  ]))
+                            ]),
+                            Divider(
+                                height: 26,
+                                color: TodayColors.of(context).divider),
                             if (share.title.isNotEmpty) ...[
-                              Text(share.title, style: ApricotScaffold.h2Style),
+                              Text(share.title,
+                                  style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w600,
+                                      color: TodayColors.of(context).mainInk)),
                               const SizedBox(height: 8),
                             ],
-                            Text(
-                                description.isEmpty
-                                    ? share.introduction
-                                    : description,
-                                style: const TextStyle(
-                                    fontSize: 15,
-                                    height: 1.8,
-                                    color: ApricotScaffold.ink)),
-                            if (description.isNotEmpty &&
-                                share.introduction.isNotEmpty &&
-                                share.introduction != description) ...[
-                              const SizedBox(height: 8),
-                              Text(share.introduction,
-                                  style: ApricotScaffold.paragraphStyle),
-                            ],
+                            for (final line in {
+                              share.introduction.trim(),
+                              description.trim()
+                            }.where((v) => v.isNotEmpty))
+                              Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Text(line,
+                                      style: TextStyle(
+                                          fontSize: 15,
+                                          height: 1.5,
+                                          color:
+                                              TodayColors.of(context).subInk))),
+                            Wrap(spacing: 8, runSpacing: 8, children: [
+                              for (final tag in (share.shareTags.isEmpty
+                                      ? share.traits
+                                      : share.shareTags)
+                                  .take(4))
+                                Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                        color: TodayColors.of(context).tagBg,
+                                        borderRadius:
+                                            BorderRadius.circular(16)),
+                                    child: Text(tag,
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            color:
+                                                TodayColors.of(context).tagFg)))
+                            ]),
                           ])),
                   const SizedBox(height: 12),
-                  Wrap(spacing: 9, runSpacing: 9, children: [
-                    for (final tag in (share.shareTags.isEmpty
-                            ? share.traits
-                            : share.shareTags)
-                        .take(4))
-                      ApricotChip(label: tag, selected: true),
-                  ]),
                   if (_recentRole != null && widget.gateway is RoleGateway) ...[
                     const ApricotSplitHeader('最近对话'),
                     RecentConversationPreview(
@@ -394,7 +421,7 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
                             published && _engagement != null
                                 ? () => _reaction(true)
                                 : null,
-                            BingoPalette.rose,
+                            StarryPalette.rose,
                             '点赞'),
                         _commentMetric(share.commentCount),
                         _metric(
@@ -481,7 +508,7 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
                               padding: EdgeInsets.all(16),
                               child: Text('还没有评论，来聊聊这位搭子吧',
                                   style: TextStyle(
-                                      color: refMuted, fontSize: 12))),
+                                      color: refMuted, fontSize: 14))),
                         for (final item in _comments)
                           Padding(
                               padding: const EdgeInsets.symmetric(vertical: 10),
@@ -498,14 +525,14 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
                                             children: [
                                           Text(item.authorName,
                                               style: const TextStyle(
-                                                  fontSize: 12,
+                                                  fontSize: 14,
                                                   fontWeight: FontWeight.w600)),
                                           const SizedBox(height: 4),
                                           Text(item.content,
                                               style: const TextStyle(
-                                                  fontSize: 12,
+                                                  fontSize: 14,
                                                   height: 1.5,
-                                                  color: BingoPalette.muted)),
+                                                  color: StarryPalette.muted)),
                                         ])),
                                     if (item.mine || share.mine)
                                       IconButton(
@@ -524,7 +551,7 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
 
   Widget _section(String title, Widget child) => Padding(
       padding: const EdgeInsets.only(top: 22),
-      child: BingoSurface(
+      child: StarrySurface(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title,
@@ -545,7 +572,7 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
                     Icon(icon, size: 19, color: color),
                     const SizedBox(width: 5),
                     Text('$value',
-                        style: const TextStyle(fontSize: 12, color: refMuted)),
+                        style: const TextStyle(fontSize: 14, color: refMuted)),
                   ]))));
   Widget _commentMetric(int count) => InkWell(
       onTap: () {
@@ -556,8 +583,8 @@ class _CommunityDetailPageState extends State<CommunityDetailPage> {
         }
       },
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const BingoIcon(BingoSymbol.chat, size: 18),
+        const StarryIcon(StarrySymbol.chat, size: 18),
         const SizedBox(width: 5),
-        Text('$count', style: const TextStyle(fontSize: 12, color: refMuted))
+        Text('$count', style: const TextStyle(fontSize: 14, color: refMuted))
       ]));
 }

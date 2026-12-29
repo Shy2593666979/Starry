@@ -1,13 +1,15 @@
+import 'package:starry/core/design/ink_style.dart';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/community/data/community_gateway.dart';
-import 'package:bingo/features/community/presentation/community_widgets.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/community/data/community_gateway.dart';
+import 'package:starry/features/community/presentation/community_widgets.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
 
 class PublishCompanionPage extends StatefulWidget {
@@ -77,12 +79,15 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
     final picked = await showModalBottomSheet<RoleOption>(
         context: context,
         showDragHandle: true,
-        backgroundColor: ApricotScaffold.canvas,
+        backgroundColor: TodayColors.of(context).paper,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        ),
         builder: (context) => SafeArea(
-            child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                children: [
+                child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                    children: [
                   const Padding(
                       padding: EdgeInsets.only(bottom: 12),
                       child: Text('选择要分享的搭子', style: ApricotScaffold.h2Style)),
@@ -164,8 +169,16 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
                 : Form(
                     key: _form,
                     child: ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
                         children: [
+                          const TodayPageHero(
+                            top: 22,
+                            fontSize: 32,
+                            subtitleSize: 18,
+                            title: '发布你的搭子信息',
+                            subtitle: '搭子信息、介绍和标签将公开展示。',
+                            bottom: 14,
+                          ),
                           ApricotPanel(
                               featured: true,
                               padding: const EdgeInsets.all(14),
@@ -201,13 +214,13 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
                               ])),
                           const SizedBox(height: 12),
                           ApricotFieldBox(
-                              label: '分享标题',
+                              label: '一句介绍',
                               child: TextFormField(
                                   controller: _title,
                                   enabled: !_busy,
                                   maxLength: 60,
                                   style: const TextStyle(
-                                      fontSize: 15, color: ApricotScaffold.ink),
+                                      fontSize: 16, color: ApricotScaffold.ink),
                                   decoration: const InputDecoration(
                                       hintText: '一起分享生活里的小确幸',
                                       counterText: '',
@@ -219,7 +232,7 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
                                       focusedBorder: InputBorder.none))),
                           const SizedBox(height: 12),
                           ApricotFieldBox(
-                              label: '介绍与故事',
+                              label: '填写介绍',
                               child: TextFormField(
                                   controller: _introduction,
                                   enabled: !_busy,
@@ -228,7 +241,7 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
                                   maxLength: 300,
                                   onChanged: (_) => setState(() {}),
                                   style: const TextStyle(
-                                      fontSize: 15,
+                                      fontSize: 16,
                                       height: 1.5,
                                       color: ApricotScaffold.ink),
                                   validator: (value) =>
@@ -253,6 +266,7 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
                                       '${_introduction.text.length} / 300',
                                       style: ApricotScaffold.smallStyle))),
                           ApricotSplitHeader('分享标签',
+                              leading: inkArt('share', 30),
                               action: '${_tags.length} / 3'),
                           Wrap(spacing: 9, runSpacing: 9, children: [
                             for (final tag in [
@@ -276,6 +290,26 @@ class _PublishCompanionPageState extends State<PublishCompanionPage> {
                                             }
                                           })),
                           ]),
+                          const ApricotLabel('公开预览'),
+                          if (_selected != null)
+                            ListenableBuilder(
+                                listenable:
+                                    Listenable.merge([_title, _introduction]),
+                                builder: (context, _) => ApricotPanel(
+                                    child: ApricotRow(
+                                        leading: AssistantAvatar(
+                                            role: _selected!.name,
+                                            size: 70,
+                                            cornerRadius: 35),
+                                        title: _selected!.displayName,
+                                        subtitle: [
+                                          _title.text.trim(),
+                                          _introduction.text.trim()
+                                        ]
+                                            .where((v) => v.isNotEmpty)
+                                            .join(' · '),
+                                        showChevron: false,
+                                        showDivider: false))),
                           const SizedBox(height: 16),
                           const Text(
                               '其他人加入后会拥有独立副本，聊天记录与私人记忆不会分享，个人复刻音色会替换为系统音色。',

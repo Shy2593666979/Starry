@@ -1,4 +1,4 @@
-import 'package:bingo/core/theme/home_palette.dart';
+import 'package:starry/core/theme/home_palette.dart';
 import 'package:flutter/material.dart';
 
 /// Soft borderless asymmetric peach cloud silhouette 1:1 matching Concept 1.

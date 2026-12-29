@@ -1,39 +1,126 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:starry/core/design/ink_style.dart';
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/theme/home_palette.dart';
-import 'package:bingo/features/auth/data/introduction_audio_player.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/roles/role_traits.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/auth/data/introduction_audio_player.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class CompanionSelectionPage extends StatefulWidget {
-  const CompanionSelectionPage(
-      {required this.gateway, required this.onComplete, super.key});
+  const CompanionSelectionPage({
+    required this.gateway,
+    required this.onComplete,
+    super.key,
+  });
+
   final CompanionSelectionGateway gateway;
   final Future<void> Function(UserProfile) onComplete;
+
   @override
   State<CompanionSelectionPage> createState() => _CompanionSelectionPageState();
 }
 
 class _CompanionSelectionPageState extends State<CompanionSelectionPage>
     with WidgetsBindingObserver {
-  static const accent = HomePalette.accent;
-  final _pager = PageController(viewportFraction: .88);
+  final _pager = PageController(viewportFraction: 1.0);
   final _audio = IntroductionAudioPlayer();
   final _selected = <String>{};
   List<RoleOption> _roles = [];
   Map<String, Map<String, dynamic>> _introductions = {};
   String? _error;
-  bool _loading = true, _saving = false, _sound = true, _foreground = true;
+  bool _loading = true;
+  bool _saving = false;
+  bool _sound = true;
+  bool _grid = true;
+
+  void _toggleLayout() {
+    setState(() => _grid = !_grid);
+    _stopVoice();
+    if (_grid) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_pager.hasClients || _roles.isEmpty) return;
+      _pager.jumpToPage(_roles.length + _index);
+      _scheduleVoice();
+    });
+  }
+
+  Widget _choices() {
+    final c = TodayColors.of(context);
+    final scale = MediaQuery.textScalerOf(context).scale(17) / 17;
+    return GridView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount:
+                MediaQuery.sizeOf(context).width < 320 || scale > 1.4 ? 1 : 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            mainAxisExtent: 97 + 48 * scale),
+        itemCount: _roles.length,
+        itemBuilder: (context, i) {
+          final role = _roles[i];
+          final selected = _selected.contains(role.id);
+          return Semantics(
+              selected: selected,
+              button: true,
+              child: TodayGlassCard(
+                  radius: 18,
+                  padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                  onTap: _saving
+                      ? null
+                      : () => setState(() {
+                            _index = i;
+                            if (!_selected.remove(role.id)) {
+                              _selected.add(role.id);
+                            }
+                          }),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipOval(child: _portrait(role, 74)),
+                        const Spacer(),
+                        Row(children: [
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(role.displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                        color: c.textPrimary)),
+                                Text(
+                                    role.description.isEmpty
+                                        ? role.typeLabel
+                                        : role.description,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 14, color: c.textSecondary)),
+                              ])),
+                          Icon(
+                              selected
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded,
+                              size: 24,
+                              color: selected ? c.primaryBg : c.textSecondary)
+                        ])
+                      ])));
+        });
+  }
+
+  bool _foreground = true;
   String? _audioError;
-  int _index = 0, _voiceGeneration = 0;
+  int _index = 0;
+  int _voiceGeneration = 0;
   Timer? _voiceTimer;
 
   @override
@@ -51,20 +138,20 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
     try {
       final items = await widget.gateway.companionCandidates();
       final data = jsonDecode(
-          await rootBundle.loadString('assets/onboarding/roles.json')) as List;
+        await rootBundle.loadString('assets/onboarding/roles.json'),
+      ) as List;
       if (!mounted) return;
       setState(() {
         _roles = items;
         _introductions = {
           for (final item in data)
-            item['code'] as String: Map<String, dynamic>.from(item as Map)
+            item['code'] as String: Map<String, dynamic>.from(item as Map),
         };
         _loading = false;
         if (items.isEmpty) _error = '暂时没有可选搭子，请稍后重试';
       });
-      if (items.isNotEmpty) {
+      if (items.isNotEmpty && !_grid) {
         _scheduleVoice();
-        // 无限循环：跳到中间那份拷贝的首张，左右都能滑
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _pager.hasClients) {
             _pager.jumpToPage(_roles.length);
@@ -83,8 +170,10 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
 
   String _code(RoleOption role) =>
       (role.avatarAsset ?? '').split('/').last.split('.').first;
+
   Map<String, dynamic> _intro(RoleOption role) =>
       _introductions[_code(role)] ?? {};
+
   String _line(RoleOption role) =>
       _intro(role)['intro'] as String? ?? role.openingLine;
 
@@ -104,7 +193,8 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
             .load('assets/onboarding/${_code(_roles[_index])}.m4a');
         if (!mounted || generation != _voiceGeneration) return;
         await _audio.play(
-            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        );
         if (mounted && generation == _voiceGeneration) {
           setState(() => _audioError = null);
         }
@@ -119,9 +209,11 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
   void _nudge(int delta) {
     if (!_pager.hasClients || _roles.isEmpty) return;
     final page = _pager.page ?? 0;
-    _pager.animateToPage(page.round() + delta,
-        duration: const Duration(milliseconds: 340),
-        curve: Curves.easeOutCubic);
+    _pager.animateToPage(
+      page.round() + delta,
+      duration: const Duration(milliseconds: 340),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -155,667 +247,305 @@ class _CompanionSelectionPageState extends State<CompanionSelectionPage>
     super.dispose();
   }
 
-  Widget _portrait(
-    RoleOption role, {
-    BoxFit fit = BoxFit.contain,
-    Alignment alignment = Alignment.bottomCenter,
-  }) =>
-      role.avatarData != null
-          ? Image.memory(
-              base64Decode(role.avatarData!.split(',').last),
-              fit: fit,
-              alignment: alignment,
-            )
-          : Image.asset(
-              squareAvatarAsset(
-                  role.avatarAsset ?? 'assets/images/bingo_logo.png'),
-              fit: fit,
-              alignment: alignment,
-            );
-
-  Widget _trait(String label, double s) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 4 * s),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF6E3D6),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TraitIcon(roleTraits[label] ?? 'chat',
-                size: 13.5 * s, color: BingoPalette.primaryText),
-            SizedBox(width: 4 * s),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5 * s,
-                height: 1.3,
-                fontWeight: FontWeight.w700,
-                color: BingoPalette.primaryText,
-              ),
-            ),
-          ],
-        ),
-      );
-
-  /// Concept 2: Full-bleed editorial magazine portrait card with warm studio tint,
-  /// floating glass voice button, silky bottom cream scrim, and inline select toggle.
-  Widget _card(RoleOption role, int roleIndex, double s) {
-    final selected = _selected.contains(role.id);
-    final intro = _intro(role);
-    final (tintLeft, tintRight, tintMid) = HomePalette.tintForIndex(roleIndex);
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6 * s),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: [
-            BoxShadow(
-              color: selected
-                  ? HomePalette.accent.withValues(alpha: .20)
-                  : const Color(0x1C9E5E3C),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final height = constraints.maxHeight;
-              return DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
-                  border: Border.all(
-                    color: selected
-                        ? HomePalette.accent
-                        : Colors.white.withValues(alpha: .82),
-                    width: selected ? 2.2 : 1.6,
-                  ),
-                ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // 1. Lush sunlit editorial portrait backdrop
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [tintLeft, tintMid, tintRight],
-                          stops: const [0.0, 0.55, 1.0],
-                        ),
-                      ),
-                    ),
-                    // Soft sunlit studio halo behind the character
-                    Positioned(
-                      top: height * 0.04,
-                      left: 16,
-                      right: 16,
-                      height: height * 0.56,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                Colors.white.withValues(alpha: 0.52),
-                                Colors.white.withValues(alpha: 0.0),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // 2. Hero 3D Portrait centered generously in upper ~68%
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 6 * s,
-                      height: height * 0.68,
-                      child: IgnorePointer(
-                        child: _portrait(
-                          role,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.bottomCenter,
-                        ),
-                      ),
-                    ),
-                    // 3. Floating frosted-glass voice preview button (upper-right)
-                    Positioned(
-                      right: 14 * s,
-                      top: 14 * s,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0x1E784A2E),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: IconButton(
-                          tooltip: '重听${role.displayName}的介绍',
-                          onPressed: _saving
-                              ? null
-                              : () {
-                                  setState(() => _sound = true);
-                                  _scheduleVoice();
-                                },
-                          style: IconButton.styleFrom(
-                            fixedSize: Size.square(40 * s),
-                            minimumSize: Size.square(40 * s),
-                            padding: EdgeInsets.zero,
-                            backgroundColor:
-                                const Color(0xFFFFFDF9).withValues(alpha: .92),
-                            side: const BorderSide(
-                              color: Colors.white,
-                              width: 1.5,
-                            ),
-                          ),
-                          icon: Icon(
-                            Icons.volume_up_rounded,
-                            size: 21 * s,
-                            color: accent,
-                          ),
-                        ),
-                      ),
-                    ),
-                    // 4. Silky cream bottom editorial overlay melting upward seamlessly
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: height * 0.48,
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Color(0x00FCF7F0),
-                              Color(0xD8FCF7F0),
-                              Color(0xFFFCF7F0),
-                              Color(0xFFFCF7F0),
-                            ],
-                            stops: [0.0, 0.24, 0.44, 1.0],
-                          ),
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                              20 * s, 32 * s, 20 * s, 18 * s),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          role.displayName,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 27 * s,
-                                            height: 1.15,
-                                            fontWeight: FontWeight.w900,
-                                            color: HomePalette.ink,
-                                            letterSpacing: -0.4,
-                                          ),
-                                        ),
-                                        SizedBox(height: 2 * s),
-                                        Text(
-                                          intro['relation'] as String? ??
-                                              role.typeLabel,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 12.5 * s,
-                                            height: 1.35,
-                                            color: HomePalette.muted,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  SizedBox(width: 8 * s),
-                                  // Inline select toggle pill (preserves exact test labels!)
-                                  FilledButton(
-                                    onPressed: _saving
-                                        ? null
-                                        : () => setState(() {
-                                              selected
-                                                  ? _selected.remove(role.id)
-                                                  : _selected.add(role.id);
-                                            }),
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: selected
-                                          ? HomePalette.accentSoft
-                                          : HomePalette.accent,
-                                      foregroundColor: selected
-                                          ? BingoPalette.primaryText
-                                          : Colors.white,
-                                      elevation: 0,
-                                      shape: const StadiumBorder(),
-                                      side: selected
-                                          ? const BorderSide(
-                                              color: Color(0xFFEFCBB7))
-                                          : BorderSide.none,
-                                      minimumSize: Size(0, 38 * s),
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 13 * s, vertical: 8 * s),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          selected
-                                              ? Icons.check_circle_rounded
-                                              : Icons.add_circle_rounded,
-                                          size: 16 * s,
-                                        ),
-                                        SizedBox(width: 5 * s),
-                                        Text(
-                                          selected ? '已添加，再点取消' : '添加为我的搭子',
-                                          style: TextStyle(
-                                            fontSize: 12 * s,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 10 * s),
-                              Wrap(
-                                spacing: 7 * s,
-                                runSpacing: 5 * s,
-                                children:
-                                    (intro['tags'] as List? ?? role.traits)
-                                        .take(2)
-                                        .map((tag) => _trait('$tag', s))
-                                        .toList(),
-                              ),
-                              SizedBox(height: 10 * s),
-                              Text(
-                                '“${_line(role)}”',
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13 * s,
-                                  height: 1.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: HomePalette.heroSubInk,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ),
+  Widget _portrait(RoleOption role, double size) {
+    final data = role.avatarData;
+    if (data != null && data.isNotEmpty) {
+      return TodayCompanionArt(roleName: role.name, width: size, height: size);
+    }
+    return Image.asset(
+      squareAvatarAsset(role.avatarAsset ?? assistantAvatarAsset(role.name)),
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
     );
   }
 
-  Widget _miniSelectedAvatar(RoleOption role, double size) {
-    final bg = Color(RoleAvatarStore.backgroundFor(role.name));
-    return Semantics(
-      label: '移除${role.displayName}',
-      button: true,
-      child: InkWell(
-        onTap: _saving ? null : () => setState(() => _selected.remove(role.id)),
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: size,
-          height: size,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: bg,
-            border: Border.all(color: HomePalette.action, width: 1.8),
-          ),
-          child: Transform.scale(
-            scale: 1.12,
-            alignment: const Alignment(0, -0.35),
-            child: _portrait(role,
-                fit: BoxFit.cover, alignment: Alignment.topCenter),
-          ),
+  Widget _card(RoleOption role, double cardHeight) {
+    final c = TodayColors.of(context);
+    final selected = _selected.contains(role.id);
+    final portraitSize = (cardHeight * 0.56).clamp(160.0, 262.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: TodayGlassCard(
+        radius: 22,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Center(
+                  child: AspectRatio(
+                      aspectRatio: 1,
+                      child: ClipOval(child: _portrait(role, portraitSize)))),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              role.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 29,
+                height: 1.35,
+                letterSpacing: -0.4,
+                fontWeight: FontWeight.w700,
+                color: c.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _line(role),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                height: 1.45,
+                color: c.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                TodayPillButton(
+                  label: '听听我的声音',
+                  leading: TodayIcon(
+                    TodaySymbol.play,
+                    size: 14,
+                    color: c.textPrimary,
+                  ),
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          setState(() => _sound = true);
+                          _scheduleVoice();
+                        },
+                ),
+                TodayPillButton(
+                  label: selected ? '已添加，再点取消' : '添加为我的搭子',
+                  primary: selected,
+                  onPressed: _saving
+                      ? null
+                      : () => setState(() {
+                            if (selected) {
+                              _selected.remove(role.id);
+                            } else {
+                              _selected.add(role.id);
+                            }
+                          }),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-          systemNavigationBarColor: HomePalette.canvas,
-          systemNavigationBarIconBrightness: Brightness.dark,
-        ),
-        child: ApricotScaffold(
-          body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final s = (constraints.maxHeight / 776).clamp(.78, 1.08);
-                final pickedRoles =
-                    _roles.where((r) => _selected.contains(r.id)).toList();
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    final pickedRoles = _roles.where((r) => _selected.contains(r.id)).toList();
 
-                return Column(
-                  children: [
-                    // 1. Editorial Header (left title + compact warm sand counter pill, zero truncation!)
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(18, 14 * s, 14, 8 * s),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    '选几位喜欢的搭子',
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 22.5 * s,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w900,
-                                      color: HomePalette.ink,
-                                      letterSpacing: -0.4,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(height: 3 * s),
-                                Text(
-                                  '左右滑动，听听 TA 的自我介绍',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12 * s,
-                                    color: HomePalette.muted,
-                                  ),
-                                ),
-                              ],
+    return ApricotScaffold(
+      appBar: AppBar(
+        title: const Text('选几位喜欢的搭子'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+              tooltip: _grid ? '滑动试听' : '多选列表',
+              onPressed: _toggleLayout,
+              icon: inkArt(_grid ? 'mini-headphones' : 'groups', 28))
+        ],
+        automaticallyImplyLeading: Navigator.of(context).canPop(),
+      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final cardHeight = (constraints.maxHeight - 150).clamp(320.0, 480.0);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: TodayPageHero(
+                  title: '选几位喜欢的搭子',
+                  subtitle: _grid ? '可以多选，找到更合拍的伙伴。' : '左右滑动，听听 TA 的自我介绍',
+                  top: _grid ? 32 : 2,
+                  bottom: _grid ? 32 : 12,
+                  fontSize: _grid ? 32 : 27,
+                  subtitleSize: _grid ? 18 : 16.5,
+                ),
+              ),
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _roles.isEmpty
+                        ? Center(
+                            child: TextButton(
+                              onPressed: _load,
+                              child: Text(_error ?? '重新加载'),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (_roles.isNotEmpty)
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 3 * s, vertical: 2 * s),
-                              decoration: BoxDecoration(
-                                color: HomePalette.pillIdle,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: '上一位',
-                                    onPressed: () => _nudge(-1),
-                                    constraints: BoxConstraints.tightFor(
-                                        width: 24 * s, height: 26 * s),
-                                    padding: EdgeInsets.zero,
-                                    icon: Icon(
-                                      Icons.chevron_left_rounded,
-                                      size: 18 * s,
-                                      color: HomePalette.heroSubInk,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${(_index + 1).toString().padLeft(2, '0')}/${_roles.length.toString().padLeft(2, '0')}',
-                                    style: TextStyle(
-                                      fontSize: 11.5 * s,
-                                      fontWeight: FontWeight.w700,
-                                      color: HomePalette.heroSubInk,
-                                      letterSpacing: .2,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: '下一位',
-                                    onPressed: () => _nudge(1),
-                                    constraints: BoxConstraints.tightFor(
-                                        width: 24 * s, height: 26 * s),
-                                    padding: EdgeInsets.zero,
-                                    icon: Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 18 * s,
-                                      color: HomePalette.heroSubInk,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-
-                    // 2. Full-bleed Magazine Showcase PageView
-                    Expanded(
-                      child: _loading
-                          ? const Center(
-                              child: CircularProgressIndicator(
-                                color: HomePalette.accent,
-                              ),
-                            )
-                          : _roles.isEmpty
-                              ? Center(
-                                  child: TextButton(
-                                    onPressed: _load,
-                                    child: Text(_error ?? '重新加载'),
-                                  ),
-                                )
-                              : PageView.builder(
-                                  controller: _pager,
-                                  itemCount: _roles.length * 3,
-                                  physics: const BouncingScrollPhysics(
-                                      parent: PageScrollPhysics()),
-                                  onPageChanged: (index) {
-                                    final real = index % _roles.length;
-                                    setState(() {
-                                      _index = real;
-                                      _audioError = null;
-                                    });
-                                    _scheduleVoice();
-                                    if (index < _roles.length ||
-                                        index >= _roles.length * 2) {
-                                      WidgetsBinding.instance
-                                          .addPostFrameCallback((_) {
+                          )
+                        : _grid
+                            ? _choices()
+                            : PageView.builder(
+                                controller: _pager,
+                                itemCount: _roles.length * 3,
+                                physics: const BouncingScrollPhysics(
+                                  parent: PageScrollPhysics(),
+                                ),
+                                onPageChanged: (index) {
+                                  final real = index % _roles.length;
+                                  setState(() {
+                                    _index = real;
+                                    _audioError = null;
+                                  });
+                                  _scheduleVoice();
+                                  if (index < _roles.length ||
+                                      index >= _roles.length * 2) {
+                                    WidgetsBinding.instance
+                                        .addPostFrameCallback(
+                                      (_) {
                                         if (mounted && _pager.hasClients) {
                                           _pager
                                               .jumpToPage(_roles.length + real);
                                         }
-                                      });
-                                    }
-                                  },
-                                  itemBuilder: (_, index) {
-                                    final real = index % _roles.length;
-                                    return AnimatedBuilder(
-                                      animation: _pager,
-                                      builder: (context, child) {
-                                        double delta = 1;
-                                        if (_pager.hasClients &&
-                                            _pager.position.haveDimensions) {
-                                          delta = ((_pager.page ?? 0) - index)
-                                              .abs()
-                                              .clamp(0.0, 1.0);
-                                        }
-                                        return Transform.scale(
-                                          scale: 1 - .06 * delta,
-                                          child: Opacity(
-                                            opacity: 1 - .42 * delta,
-                                            child: child,
-                                          ),
-                                        );
                                       },
-                                      child: _card(_roles[real], real, s),
                                     );
-                                  },
-                                ),
+                                  }
+                                },
+                                itemBuilder: (_, index) {
+                                  final real = index % _roles.length;
+                                  return _card(_roles[real], cardHeight);
+                                },
+                              ),
+              ),
+              if (!_grid && _roles.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      tooltip: '上一位',
+                      onPressed: () => _nudge(-1),
+                      icon: TodayIcon(
+                        TodaySymbol.chevronLeft,
+                        size: 20,
+                        color: c.textSecondary,
+                      ),
                     ),
-
-                    if (_audioError != null)
-                      Padding(
-                        padding: EdgeInsets.only(top: 2 * s),
-                        child: TextButton(
-                          onPressed: _scheduleVoice,
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            foregroundColor: HomePalette.accent,
-                          ),
-                          child: Text(_audioError!,
-                              style: const TextStyle(fontSize: 11.5)),
-                        ),
-                      ),
-
-                    if (_error != null && _roles.isNotEmpty)
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(20, 4 * s, 20, 2 * s),
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFFD94A4A),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-
-                    // 3. Concept 2 Signature Floating Obsidian Bottom Dock Pill
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16, 8 * s, 16, 14 * s),
-                      child: Container(
-                        padding:
-                            EdgeInsets.fromLTRB(14 * s, 9 * s, 9 * s, 9 * s),
+                    const SizedBox(width: 8),
+                    for (var i = 0; i < _roles.length; i++)
+                      Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 5),
                         decoration: BoxDecoration(
-                          color: HomePalette.action,
-                          borderRadius: BorderRadius.circular(34),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x2E1E1C1A),
-                              blurRadius: 18,
-                              offset: Offset(0, 8),
-                            ),
-                          ],
+                          shape: BoxShape.circle,
+                          color:
+                              i == _index ? c.textPrimary : Colors.transparent,
+                          border: Border.all(
+                            color:
+                                i == _index ? c.textPrimary : c.textSecondary,
+                            width: 1.2,
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            if (pickedRoles.isNotEmpty) ...[
-                              SizedBox(
-                                height: 34 * s,
-                                width: (34 +
-                                        (pickedRoles.length.clamp(1, 3) - 1) *
-                                            20) *
-                                    s,
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    for (var i = 0;
-                                        i < pickedRoles.length && i < 3;
-                                        i++)
-                                      Positioned(
-                                        left: i * 20.0 * s,
-                                        child: _miniSelectedAvatar(
-                                            pickedRoles[i], 34 * s),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(width: 9 * s),
-                            ],
-                            Expanded(
-                              child: Semantics(
-                                label: '已添加 ${_selected.length} 位',
-                                excludeSemantics: true,
-                                child: Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      const TextSpan(text: '已添加 '),
-                                      TextSpan(
-                                        text: '${_selected.length}',
-                                        style: const TextStyle(
-                                          color: Color(0xFFFF9A7A),
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      const TextSpan(text: ' 位'),
-                                    ],
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 13.5 * s,
-                                    fontWeight: FontWeight.w600,
-                                    color: HomePalette.canvas,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 8 * s),
-                            FilledButton(
-                              onPressed:
-                                  _selected.isEmpty || _saving ? null : _submit,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: HomePalette.accent,
-                                foregroundColor: Colors.white,
-                                disabledBackgroundColor:
-                                    const Color(0xFF332F2C),
-                                disabledForegroundColor:
-                                    const Color(0xFF9F958D),
-                                elevation: 0,
-                                shape: const StadiumBorder(),
-                                minimumSize: Size(0, 42 * s),
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: 16 * s, vertical: 10 * s),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: Text(
-                                _saving
-                                    ? '正在保存…'
-                                    : _selected.isEmpty
-                                        ? '至少添加一位搭子'
-                                        : '选好了，开始聊天',
-                                style: TextStyle(
-                                  fontSize: 13 * s,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: '下一位',
+                      onPressed: () => _nudge(1),
+                      icon: TodayIcon(
+                        TodaySymbol.chevronRight,
+                        size: 20,
+                        color: c.textSecondary,
                       ),
                     ),
                   ],
-                );
-              },
-            ),
-          ),
-        ),
-      );
+                ),
+              ],
+              if (_audioError != null)
+                TextButton(
+                  onPressed: _scheduleVoice,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: c.accent,
+                  ),
+                  child:
+                      Text(_audioError!, style: const TextStyle(fontSize: 12)),
+                ),
+              if (_error != null && _roles.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: c.danger),
+                  ),
+                ),
+              if (!_grid)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                  child: Row(
+                    children: [
+                      for (final role in pickedRoles.take(4))
+                        Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: Semantics(
+                            label: '移除${role.displayName}',
+                            button: true,
+                            child: GestureDetector(
+                              onTap: _saving
+                                  ? null
+                                  : () =>
+                                      setState(() => _selected.remove(role.id)),
+                              child: TodayCircleAvatar(
+                                role: role.name,
+                                size: 42,
+                              ),
+                            ),
+                          ),
+                        ),
+                      const Spacer(),
+                      Text(
+                        '已添加 ${_selected.length} 位',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+      bottomNavigationBar: ApricotFooter(
+        child: Padding(
+            padding: EdgeInsets.only(
+                bottom:
+                    _grid && MediaQuery.sizeOf(context).height >= 740 ? 18 : 0),
+            child: SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: FilledButton(
+                onPressed: _selected.isEmpty || _saving ? null : _submit,
+                child: Text(
+                  _saving
+                      ? '正在保存…'
+                      : _selected.isEmpty
+                          ? '至少添加一位搭子'
+                          : _grid
+                              ? '下一步'
+                              : '选好了，开始聊天',
+                ),
+              ),
+            )),
+      ),
+    );
+  }
 }

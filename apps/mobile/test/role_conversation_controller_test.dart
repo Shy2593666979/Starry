@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/local_chat_store.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/local_chat_store.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _ThreadGateway

@@ -1,9 +1,10 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:bingo/features/auth/presentation/legal_document_data.dart';
+import 'package:starry/features/auth/presentation/legal_document_data.dart';
 
 class UserAgreementPage extends StatefulWidget {
   const UserAgreementPage({this.privacy = false, super.key});
@@ -14,8 +15,8 @@ class UserAgreementPage extends StatefulWidget {
 }
 
 class _UserAgreementPageState extends State<UserAgreementPage> {
-  static const _device = MethodChannel('bingo/device_tools');
-  static const _repository = 'https://github.com/Shy2593666979/Bingo';
+  static const _device = MethodChannel('starry/device_tools');
+  static const _repository = 'https://github.com/Shy2593666979/Starry';
   late final _sections =
       (widget.privacy ? privacyPolicySections : userAgreementSections)
           .map((section) => (
@@ -40,10 +41,13 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
   Widget _paragraph(String text) => Padding(
       padding: const EdgeInsets.only(top: 9),
       child: Text(text,
-          style: const TextStyle(
-              fontSize: 14, height: 1.9, color: BingoPalette.muted)));
+          style: TextStyle(
+              fontSize: 16,
+              height: 1.7,
+              color: TodayColors.of(context).textSecondary)));
 
   Widget _privacySection(int index) {
+    final c = TodayColors.of(context);
     final paragraphs = privacyPolicySections[index].paragraphs;
     if (index == 2) {
       final providers = <(String, List<String>)>[];
@@ -60,18 +64,16 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
           Container(
             margin: const EdgeInsets.only(top: 12),
             decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: ApricotScaffold.paper),
+                color: c.wash,
+                border: Border.all(color: c.cardBorder),
                 borderRadius: BorderRadius.circular(14)),
             child: ExpansionTile(
                 shape: const Border(),
                 collapsedShape: const Border(),
                 initiallyExpanded: provider.$1.startsWith('Yukisbox'),
                 title: Text(provider.$1,
-                    style: const TextStyle(
-                        fontSize: 13,
-                        height: 1.6,
-                        color: BingoPalette.primary)),
+                    style:
+                        TextStyle(fontSize: 15, height: 1.6, color: c.accent)),
                 childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 children: [
                   for (final paragraph in provider.$2) _paragraph(paragraph)
@@ -90,6 +92,22 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
+        actions: [
+          PopupMenuButton<int>(
+            tooltip: '目录',
+            icon: inkArt('doc', 31),
+            itemBuilder: (_) => [
+              for (var i = 0; i < _sections.length; i++)
+                PopupMenuItem(
+                    value: i,
+                    child: Text(
+                        '${(i + 1).toString().padLeft(2, '0')}  ${_sections[i].$1}'))
+            ],
+            onSelected: (index) => Scrollable.ensureVisible(
+                _sectionKeys[index].currentContext!,
+                duration: const Duration(milliseconds: 280)),
+          )
+        ],
         title: Text(widget.privacy ? '隐私政策' : '用户协议',
             style: const TextStyle(fontSize: 18)),
       ),
@@ -97,74 +115,77 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: ApricotPanel(
-                featured: true,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 21),
-                child: Column(children: [
-                  Text(widget.privacy ? '把隐私，说清楚' : '遇见之前的小约定',
-                      style: ApricotScaffold.h1Style),
-                  const SizedBox(height: 8),
-                  Text(
-                      widget.privacy
-                          ? '哪些信息会被使用，为什么需要它们，\n以及你可以如何管理自己的资料。'
-                          : '感谢你来到 Bingo。开始陪伴之前，\n请花一点时间了解我们的服务与使用边界。',
-                      textAlign: TextAlign.center,
-                      style: ApricotScaffold.smallStyle),
-                ]))),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+          child: TodayPageHero(
+            title: widget.privacy ? '星语隐私政策' : '《星语用户协议》',
+            fontSize: 32,
+            top: 22,
+            subtitle: widget.privacy ? '把隐私，说清楚' : '遇见之前的小约定',
+            bottom: 12,
+          ),
+        ),
         Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(spacing: 12, runSpacing: 6, children: [
-                    for (var index = 0; index < _sections.length; index++)
-                      ApricotChip(
-                          label:
-                              '${(index + 1).toString().padLeft(2, '0')}  ${_sections[index].$1}',
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          onTap: () => Scrollable.ensureVisible(
-                              _sectionKeys[index].currentContext!,
-                              duration: const Duration(milliseconds: 280)))
-                  ]),
+                  TodayGlassCard(
+                      radius: 22,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 6),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var index = 0;
+                                index < _sections.length;
+                                index++)
+                              Padding(
+                                  key: _sectionKeys[index],
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 16),
+                                  child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                          border: index == 0
+                                              ? null
+                                              : Border(
+                                                  top: BorderSide(
+                                                      color: TodayColors.of(
+                                                              context)
+                                                          .divider))),
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Padding(
+                                                padding: EdgeInsets.only(
+                                                    top: index == 0 ? 0 : 14),
+                                                child: Text(
+                                                    '${index + 1}　${_sections[index].$1}',
+                                                    style: ApricotScaffold
+                                                        .h2Style
+                                                        .copyWith(
+                                                            color: TodayColors
+                                                                    .of(context)
+                                                                .textPrimary))),
+                                            if (widget.privacy)
+                                              _privacySection(index)
+                                            else ...[
+                                              _paragraph(_sections[index].$2),
+                                              _paragraph(_sections[index].$3),
+                                            ],
+                                            if (!widget.privacy && index == 5)
+                                              TextButton(
+                                                  onPressed: () => Navigator.of(
+                                                          context)
+                                                      .push<void>(MaterialPageRoute(
+                                                          builder: (_) =>
+                                                              const PrivacyPolicyPage())),
+                                                  child: const Text('查看隐私政策'))
+                                          ]))),
+                          ])),
                   const SizedBox(height: 14),
-                  for (var index = 0; index < _sections.length; index++)
-                    Padding(
-                        key: _sectionKeys[index],
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: ApricotPanel(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(children: [
-                                    Text(
-                                        '${index + 1}　${_sections[index].$1}',
-                                        style: ApricotScaffold.h2Style),
-                                  ]),
-                                  if (widget.privacy)
-                                    _privacySection(index)
-                                  else ...[
-                                    _paragraph(_sections[index].$2),
-                                    _paragraph(_sections[index].$3),
-                                  ],
-                                  if (!widget.privacy && index == 5)
-                                    TextButton(
-                                        onPressed: () => Navigator.of(context)
-                                            .push<void>(MaterialPageRoute(
-                                                builder: (_) =>
-                                                    const PrivacyPolicyPage())),
-                                        child: const Text('查看隐私政策'))
-                                ]))),
-                  Container(
-                      padding: const EdgeInsets.all(17),
-                      decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                              colors: [ApricotScaffold.paper, Colors.white]),
-                          border: Border.all(color: ApricotScaffold.paper),
-                          borderRadius: BorderRadius.circular(21)),
+                  TodayGlassCard(
+                      padding: const EdgeInsets.all(18),
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -172,12 +193,14 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
                               Container(
                                   padding: const EdgeInsets.all(9),
                                   decoration: BoxDecoration(
-                                      color: ApricotScaffold.paper,
+                                      color: TodayColors.of(context).soft,
                                       borderRadius: BorderRadius.circular(12)),
-                                  child: const Icon(Icons.code_rounded,
-                                      color: BingoPalette.primary, size: 22)),
+                                  child: Icon(Icons.code_rounded,
+                                      color:
+                                          TodayColors.of(context).textPrimary,
+                                      size: 22)),
                               const SizedBox(width: 11),
-                              const Expanded(
+                              Expanded(
                                   child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
@@ -185,54 +208,62 @@ class _UserAgreementPageState extends State<UserAgreementPage> {
                                     Text('项目创作者',
                                         style: TextStyle(
                                             fontSize: 11,
-                                            color: BingoPalette.muted)),
-                                    SizedBox(height: 4),
+                                            color: TodayColors.of(context)
+                                                .textSecondary)),
+                                    const SizedBox(height: 4),
                                     Text('田明广',
                                         style: TextStyle(
                                             fontSize: 16,
-                                            fontWeight: FontWeight.w600)),
-                                    SizedBox(height: 2),
+                                            fontWeight: FontWeight.w600,
+                                            color: TodayColors.of(context)
+                                                .textPrimary)),
+                                    const SizedBox(height: 2),
                                     Text('Mingguang.Tian',
                                         style: TextStyle(
                                             fontSize: 12,
-                                            color: BingoPalette.muted))
+                                            color: TodayColors.of(context)
+                                                .textSecondary))
                                   ]))
                             ]),
                             _paragraph(
                                 '把陪伴变成一个名字、一种性格、一个熟悉的声音。感谢每一个愿意体验和提出建议的人。'),
                             const SizedBox(height: 12),
-                            const Divider(color: BingoPalette.line),
+                            Divider(color: TodayColors.of(context).divider),
                             TextButton.icon(
                                 onPressed: () => openPrivacyEmail(context),
-                                icon: const Icon(Icons.mail_outline_rounded,
-                                    size: 18),
+                                icon: inkArt('mini-mail', 23),
                                 label: const Text('bingo202610@126.com',
                                     style: TextStyle(fontSize: 12))),
                             InkWell(
                                 onTap: _openRepository,
                                 borderRadius: BorderRadius.circular(10),
-                                child: const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 10),
+                                child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
                                     child: Row(children: [
                                       Icon(Icons.code_rounded,
                                           size: 20,
-                                          color: BingoPalette.primary),
-                                      SizedBox(width: 9),
+                                          color:
+                                              TodayColors.of(context).accent),
+                                      const SizedBox(width: 9),
                                       Expanded(
-                                          child: Text('Shy2593666979 / Bingo',
+                                          child: Text('Shy2593666979 / 星语',
                                               style: TextStyle(
                                                   fontSize: 12,
-                                                  color:
-                                                      BingoPalette.primary))),
+                                                  color: TodayColors.of(context)
+                                                      .accent))),
                                       Icon(Icons.open_in_new_rounded,
-                                          size: 15, color: BingoPalette.primary)
+                                          size: 15,
+                                          color: TodayColors.of(context).accent)
                                     ])))
                           ])),
                   const SizedBox(height: 24),
-                  const Text('认真对待你的每一次表达。\nBingo · 在这里，慢慢聊',
+                  Text('认真对待你的每一次表达。\n星语 · 在这里，慢慢聊',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                          fontSize: 11, height: 1.8, color: BingoPalette.muted))
+                          fontSize: 11,
+                          height: 1.8,
+                          color: TodayColors.of(context).textSecondary))
                 ]))
       ])),
       bottomNavigationBar: ApricotFooter(
@@ -250,7 +281,7 @@ class PrivacyPolicyPage extends UserAgreementPage {
 Future<void> openPrivacyEmail(BuildContext context,
     {bool deletion = false}) async {
   try {
-    await const MethodChannel('bingo/device_tools')
+    await const MethodChannel('starry/device_tools')
         .invokeMethod<void>('openPrivacyEmail', {'deletion': deletion});
   } on Exception {
     await Clipboard.setData(const ClipboardData(text: 'bingo202610@126.com'));

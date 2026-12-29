@@ -1,6 +1,6 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/roles/role_traits.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 class EditorChoiceCard extends StatelessWidget {
@@ -24,11 +24,14 @@ class EditorChoiceCard extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           decoration: BoxDecoration(
-              color:
-                  selected ? const Color(0xFFFAE6DC) : const Color(0xFFFFFDFA),
+              color: selected
+                  ? TodayColors.of(context).tagBg
+                  : TodayColors.of(context).cardPrimary,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                  color: selected ? BingoPalette.primary : BingoPalette.line,
+                  color: selected
+                      ? TodayColors.of(context).tagFg
+                      : TodayColors.of(context).divider,
                   width: selected ? 1.4 : 1)),
           child: Material(
               color: Colors.transparent,
@@ -51,7 +54,7 @@ class EditorChoiceCard extends StatelessWidget {
                                         fontSize: 14,
                                         height: 1.35,
                                         fontWeight: FontWeight.w500,
-                                        color: BingoPalette.ink))),
+                                        color: StarryPalette.ink))),
                             const SizedBox(width: 4),
                             Icon(
                                 selected
@@ -59,8 +62,8 @@ class EditorChoiceCard extends StatelessWidget {
                                     : Icons.circle_outlined,
                                 size: 17,
                                 color: selected
-                                    ? BingoPalette.primary
-                                    : BingoPalette.accentBorder),
+                                    ? StarryPalette.primary
+                                    : StarryPalette.accentBorder),
                           ]),
                           if (subtitle != null) ...[
                             const SizedBox(height: 7),
@@ -68,7 +71,7 @@ class EditorChoiceCard extends StatelessWidget {
                                 style: const TextStyle(
                                     fontSize: 12,
                                     height: 1.5,
-                                    color: BingoPalette.muted))
+                                    color: StarryPalette.muted))
                           ],
                         ])),
               )),
@@ -89,140 +92,140 @@ class EditorChoiceGrid extends StatelessWidget {
       });
 }
 
-class RoleTraitPicker extends StatefulWidget {
+class RoleTraitPicker extends StatelessWidget {
   const RoleTraitPicker(
-      {required this.selected, required this.onToggle, super.key});
+      {required this.selected,
+      required this.onToggle,
+      this.showTitle = true,
+      super.key});
   final List<String> selected;
   final ValueChanged<String> onToggle;
-  @override
-  State<RoleTraitPicker> createState() => _RoleTraitPickerState();
-}
+  final bool showTitle;
 
-class _RoleTraitPickerState extends State<RoleTraitPicker> {
-  int _group = 0;
-  bool _expanded = false;
-  static const _connection = [
-    '主动关心',
-    '温柔体贴',
-    '善于倾听',
-    '安心陪伴',
-    '情绪安抚',
-    '温暖治愈',
-    '耐心倾听',
-    '专属陪伴',
-    '贴心恋人',
-    '甜蜜互动',
-    '生活关怀',
-    '暖心叮嘱',
-    '安静陪伴',
-    '尊重节奏'
-  ];
-  static const _character = [
-    '阳光开朗',
-    '有趣好聊',
-    '陪伴聊天',
-    '幽默风趣',
-    '轻松幽默',
-    '沉稳可靠',
-    '思路清晰',
-    '沉稳温和',
-    '天马行空',
-    '童真快乐',
-    '积极活泼',
-    '积极向上',
-    '正能量',
-    '鼓励支持'
-  ];
+  static const _groups = {
+    '相处方式': [
+      '主动关心',
+      '温柔体贴',
+      '善于倾听',
+      '安静陪伴',
+      '情绪安抚',
+      '甜蜜互动',
+      '鼓励支持',
+      '尊重节奏',
+      '陪伴聊天'
+    ],
+    '聊天个性': [
+      '阳光开朗',
+      '幽默风趣',
+      '沉稳可靠',
+      '思路清晰',
+      '天马行空',
+      '童真快乐',
+      '耐心讲解',
+      '积极向上',
+      '高效协作'
+    ],
+    '兴趣日常': ['学习督促', '工作搭子', '旅行分享', '音乐同好', '阅读交流', '游戏搭子'],
+  };
 
   @override
   Widget build(BuildContext context) {
-    final groups = [
-      _connection,
-      _character,
-      roleTraits.keys
-          .where((v) => !_connection.contains(v) && !_character.contains(v))
-          .toList()
-    ];
-    Widget choices(Iterable<String> options) =>
-        LayoutBuilder(builder: (context, c) {
+    final oldTags = selected
+        .where((tag) => !_groups.values.any((group) => group.contains(tag)))
+        .toList();
+    final groups = {..._groups, if (oldTags.isNotEmpty) '其他已选': oldTags};
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = dark ? const Color(0xffbcdcff) : const Color(0xff214d79);
+    Widget choices(List<String> labels) => LayoutBuilder(builder: (context, c) {
           final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
-          final cols = (c.maxWidth / (96 * scale)).floor().clamp(1, 3);
+          final cols = (c.maxWidth / (92 * scale)).floor().clamp(1, 3);
           return Wrap(spacing: 9, runSpacing: 9, children: [
-            for (final label in options)
+            for (final label in labels)
               SizedBox(
                   width: (c.maxWidth - (cols - 1) * 9) / cols,
-                  child: Builder(builder: (context) {
-                    final active = widget.selected.contains(label);
-                    return Semantics(
-                        selected: active,
-                        button: true,
-                        child: Material(
-                            color:
-                                active ? const Color(0xffffe3cf) : Colors.white,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(13),
-                                side: active
-                                    ? const BorderSide(color: Color(0xffec9f79))
-                                    : BorderSide.none),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                                key: ValueKey('trait-option-$label'),
-                                onTap: () => widget.onToggle(label),
-                                child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 12, horizontal: 2),
-                                    child: Text(label,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                            fontSize: 13,
-                                            color: active
-                                                ? BingoPalette.primary
-                                                : const Color(0xff685a50)))))));
-                  }))
+                  child: Opacity(
+                      opacity: selected.length >= 3 && !selected.contains(label)
+                          ? .62
+                          : 1,
+                      child: option(label, dark, accent))),
           ]);
         });
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        const Expanded(
-            child: Text('性格标签', style: ApricotScaffold.h3Style)),
-        Text('已选 ${widget.selected.length} / 3',
-            style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: ApricotScaffold.accent))
+        if (showTitle)
+          const Expanded(child: Text('性格标签', style: ApricotScaffold.h3Style))
+        else
+          const Expanded(child: Text('选 2～3 个')),
+        Text('已选 ${selected.length} / 3',
+            style: TextStyle(
+                fontSize: 13, fontWeight: FontWeight.w500, color: accent))
       ]),
-      for (var i = 0; i < 3; i++) ...[
-        Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-                padding: const EdgeInsets.only(top: 12, bottom: 8),
-                child: GestureDetector(
-                    onTap: () => setState(() {
-                          _group = i;
-                          _expanded = false;
-                        }),
-                    child: Text(const ['相处方式', '聊天个性', '兴趣日常'][i],
-                        style: ApricotScaffold.labelStyle)))),
-        choices(groups[i]
-            .asMap()
-            .entries
-            .where((e) =>
-                e.key < 9 ||
-                (_expanded && _group == i) ||
-                widget.selected.contains(e.value))
-            .map((e) => e.value))
-      ],
-      Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-              onPressed: () => setState(() => _expanded = !_expanded),
-              icon: Icon(
-                  _expanded
-                      ? Icons.expand_less_rounded
-                      : Icons.expand_more_rounded,
-                  size: 18),
-              label: Text(_expanded ? '收起更多标签' : '展开更多标签',
-                  style: const TextStyle(fontSize: 12)))),
+      const SizedBox(height: 6),
+      if (showTitle || selected.length >= 3)
+        Text(selected.length >= 3 ? '已选满，取消一个标签后可更换' : '选择 2～3 个最符合搭子个性的标签',
+            style: TextStyle(fontSize: 13, color: accent)),
+      for (final group in groups.entries)
+        if (group.key == '相处方式' || group.key == '其他已选') ...[
+          Padding(
+              padding: const EdgeInsets.only(top: 14, bottom: 8),
+              child: Text(group.key, style: ApricotScaffold.labelStyle)),
+          choices(group.value)
+        ] else
+          ExpansionTile(
+              key: PageStorageKey(group.key),
+              tilePadding: EdgeInsets.zero,
+              shape: const Border(),
+              collapsedShape: const Border(),
+              initiallyExpanded: group.value.any(selected.contains),
+              title: Text(group.key, style: ApricotScaffold.labelStyle),
+              trailing: group.value.any(selected.contains)
+                  ? Icon(Icons.check_circle_outline, color: accent)
+                  : null,
+              children: [choices(group.value)]),
     ]);
+  }
+
+  Widget option(String label, bool dark, Color accent) {
+    final active = selected.contains(label);
+    return Semantics(
+        selected: active,
+        button: true,
+        child: Material(
+            color: active
+                ? (dark ? const Color(0xff244567) : const Color(0xffd2e8ff))
+                : (dark ? Colors.white10 : Colors.white),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(13),
+                side: active
+                    ? BorderSide(color: dark ? accent : const Color(0xff668db9))
+                    : BorderSide.none),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+                key: ValueKey('trait-option-$label'),
+                onTap: () => onToggle(label),
+                child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
+                    child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (active) ...[
+                            Icon(Icons.check_rounded, size: 15, color: accent),
+                            const SizedBox(width: 3)
+                          ],
+                          Flexible(
+                              child: Text(label,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: active
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: active
+                                          ? accent
+                                          : (dark
+                                              ? Colors.white70
+                                              : const Color(0xff435776))))),
+                        ])))));
   }
 }

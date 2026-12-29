@@ -1,18 +1,19 @@
-import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
+import 'package:starry/core/widgets/starry_confirm_dialog.dart';
 import 'dart:async';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/auth/presentation/role_editor_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/roles/role_traits.dart';
-import 'package:bingo/features/roles/data/local_role_order_store.dart';
-import 'package:bingo/features/roles/presentation/role_detail_page.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/partner_action_icon.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
-import 'package:bingo/shared/widgets/partner_swipe_card.dart';
-import 'package:bingo/core/role_avatar_store.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/presentation/role_editor_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/roles/role_traits.dart';
+import 'package:starry/features/roles/data/local_role_order_store.dart';
+import 'package:starry/features/roles/presentation/role_detail_page.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/partner_action_icon.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
+import 'package:starry/shared/widgets/partner_swipe_card.dart';
+import 'package:starry/core/role_avatar_store.dart';
 import 'package:flutter/material.dart';
 
 class RoleHomePage extends StatefulWidget {
@@ -189,14 +190,12 @@ class RoleHomePageState extends State<RoleHomePage>
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final roles = _roles;
-    return DecoratedBox(
-        decoration:
-            const BoxDecoration(gradient: BingoPalette.companionGradient),
+    return TodayBackdrop(
         child: DecoratedBox(
             key: const ValueKey('companion-background'),
-            decoration:
-                const BoxDecoration(gradient: BingoPalette.companionGlow),
+            decoration: const BoxDecoration(),
             child: SafeArea(
                 child: Column(children: [
               Padding(
@@ -208,11 +207,15 @@ class RoleHomePageState extends State<RoleHomePage>
                             children: [
                           Text('陪伴空间',
                               style: TextStyle(
-                                  fontSize: 23, fontWeight: FontWeight.w800)),
-                          SizedBox(height: 5),
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary)),
+                          const SizedBox(height: 5),
                           Text('在这里，慢慢聊~',
                               style: TextStyle(
-                                  fontSize: 12, color: BingoPalette.muted)),
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w400,
+                                  color: c.textSecondary)),
                         ])),
                     IconButton(
                         tooltip: '我的',
@@ -290,15 +293,15 @@ class RoleHomePageState extends State<RoleHomePage>
                                 borderRadius: BorderRadius.circular(17)),
                             child: const Row(children: [
                               Icon(Icons.explore_outlined,
-                                  color: BingoPalette.muted, size: 21),
+                                  color: StarryPalette.muted, size: 21),
                               SizedBox(width: 10),
                               Expanded(
                                   child: Text('去社区，遇见更多有趣的搭子',
                                       style: TextStyle(
                                           fontSize: 12,
-                                          color: BingoPalette.muted))),
+                                          color: StarryPalette.muted))),
                               Icon(Icons.arrow_forward_rounded,
-                                  size: 17, color: BingoPalette.muted)
+                                  size: 17, color: StarryPalette.muted)
                             ])))),
               if (widget.showCreateButton)
                 Padding(
@@ -311,11 +314,16 @@ class RoleHomePageState extends State<RoleHomePage>
                             icon: const PartnerActionIcon(
                                 symbol: PartnerActionSymbol.create,
                                 size: 25,
-                                color: BingoPalette.companionActionIcon),
+                                color: StarryPalette.companionActionIcon),
                             label: const Text('创建搭子',
                                 style: TextStyle(
-                                    fontSize: 18, fontWeight: FontWeight.w700)),
-                            style: companionActionButtonStyle(height: 56)))),
+                                    fontSize: 18, fontWeight: FontWeight.w600)),
+                            style: companionActionButtonStyle(height: 56)
+                                .copyWith(
+                                    textStyle: WidgetStatePropertyAll(
+                                        Theme.of(context)
+                                            .textTheme
+                                            .labelLarge))))),
             ]))));
   }
 
@@ -348,7 +356,7 @@ class RoleHomePageState extends State<RoleHomePage>
                                             ? Icons.push_pin_rounded
                                             : Icons.notifications_off_outlined,
                                         size: 15,
-                                        color: BingoPalette.muted),
+                                        color: StarryPalette.muted),
                                     const SizedBox(width: 5),
                                   ],
                                   Expanded(
@@ -357,7 +365,7 @@ class RoleHomePageState extends State<RoleHomePage>
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                               fontSize: 18,
-                                              fontWeight: FontWeight.w800))),
+                                              fontWeight: FontWeight.w600))),
                                   _enterButton(role),
                                 ]),
                                 const SizedBox(height: 6),
@@ -365,8 +373,9 @@ class RoleHomePageState extends State<RoleHomePage>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                        fontSize: 12,
-                                        color: BingoPalette.muted)),
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w400,
+                                        color: StarryPalette.muted)),
                               ])),
                         ]),
                         const SizedBox(height: 12),
@@ -391,12 +400,11 @@ class RoleHomePageState extends State<RoleHomePage>
     final affected = (_roles ?? [])
         .where((item) => item.id != role.id && item.voiceSourceId == role.id)
         .length;
-    final confirmed = await showBingoConfirmDialog(context,
+    final confirmed = await showStarryConfirmDialog(context,
         title: '删除${role.displayName}？',
-        message: '删除后，该搭子的专属音色也会失效。'
+        message: '删除后无法恢复。\n该搭子的专属音色也会失效。'
             '${affected > 0 ? '\n另外 $affected 位搭子使用了这个音色，将自动切回系统默认音色。' : ''}',
-        confirmLabel: '删除',
-        icon: Icons.person_remove_outlined,
+        confirmLabel: '删除搭子',
         destructive: true);
     if (confirmed != true || !mounted) return;
     setState(() => _openingId = role.id);
@@ -422,15 +430,12 @@ class RoleHomePageState extends State<RoleHomePage>
             child: TextButton.icon(
                 onPressed: _openingId == null ? () => _open(role) : null,
                 style: TextButton.styleFrom(
-                    backgroundColor: BingoPalette.softSurface,
+                    textStyle: Theme.of(context).textTheme.labelLarge,
+                    backgroundColor: StarryPalette.softSurface,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: const StadiumBorder()),
-                icon: _openingId == role.id
-                    ? const SizedBox.square(
-                        dimension: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const TraitIcon('chat', size: 16),
-                label: const Text('进入', style: TextStyle(fontSize: 12)))),
+                icon: const TraitIcon('chat', size: 16),
+                label: const Text('进入', style: TextStyle(fontSize: 14)))),
         if (role.unreadCount > 0)
           Positioned(
               top: -6,
@@ -455,6 +460,6 @@ class RoleHomePageState extends State<RoleHomePage>
                               style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w700)))))),
+                                  fontWeight: FontWeight.w600)))))),
       ]);
 }

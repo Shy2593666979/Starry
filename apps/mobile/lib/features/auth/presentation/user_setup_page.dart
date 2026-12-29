@@ -1,12 +1,13 @@
 import 'dart:convert';
 
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/auth/presentation/avatar_crop_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/shared/widgets/birthday_picker_sheet.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/presentation/avatar_crop_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/shared/widgets/birthday_picker_sheet.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -29,7 +30,7 @@ class UserSetupPage extends StatefulWidget {
 }
 
 class _UserSetupPageState extends State<UserSetupPage> {
-  static const _device = MethodChannel('bingo/device_tools');
+  static const _device = MethodChannel('starry/device_tools');
   final _form = GlobalKey<FormState>();
   late final TextEditingController _nickname;
   DateTime? _birthday;
@@ -61,9 +62,10 @@ class _UserSetupPageState extends State<UserSetupPage> {
           await _device.invokeMapMethod<String, dynamic>('pickImage');
       if (!mounted || picked == null) return;
       final image = await Navigator.of(context).push<Uint8List>(
-          MaterialPageRoute(
-              builder: (_) =>
-                  AvatarCropPage(image: picked['bytes'] as Uint8List)));
+        MaterialPageRoute(
+          builder: (_) => AvatarCropPage(image: picked['bytes'] as Uint8List),
+        ),
+      );
       if (mounted && image != null) {
         setState(() => _avatarData = base64Encode(image));
       }
@@ -90,10 +92,11 @@ class _UserSetupPageState extends State<UserSetupPage> {
     });
     try {
       final result = await widget.gateway.saveUserDetails(
-          nickname: _nickname.text.trim(),
-          gender: _gender!,
-          birthday: _birthday!,
-          avatarData: _avatarData);
+        nickname: _nickname.text.trim(),
+        gender: _gender!,
+        birthday: _birthday!,
+        avatarData: _avatarData,
+      );
       if (!mounted) return;
       widget.onSaved(result.user);
     } on ApiException catch (error) {
@@ -105,127 +108,191 @@ class _UserSetupPageState extends State<UserSetupPage> {
     }
   }
 
+  String _formatBirthday() {
+    if (_birthday == null) return '请选择生日';
+    final m = _birthday!.month.toString().padLeft(2, '0');
+    final d = _birthday!.day.toString().padLeft(2, '0');
+    return '${_birthday!.year} 年 $m 月 $d 日';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final birthdayText = _birthday == null
-        ? '请选择生日'
-        : '${_birthday!.year} 年 ${_birthday!.month} 月 ${_birthday!.day} 日';
+    final c = TodayColors.of(context);
+    final birthdayText = _formatBirthday();
     return ApricotScaffold(
-      appBar: widget.isEditing
-          ? AppBar(title: const Text('个人资料'), centerTitle: true)
-          : null,
-      body: SafeArea(
-          top: !widget.isEditing,
-          bottom: false,
-          child: Form(
-              key: _form,
-              child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                  children: [
-                    if (!widget.isEditing) ...[
-                      const Text('完善个人资料',
-                          textAlign: TextAlign.center,
-                          style: ApricotScaffold.h2Style),
-                      const SizedBox(height: 14),
-                    ],
-                    ApricotPanel(
-                        featured: true,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 21),
-                        onTap: _busy ? null : _chooseAvatar,
-                        child: Semantics(
-                            label: '选择用户头像',
-                            button: true,
-                            child: Column(children: [
-                              ClipOval(
-                                  child: UserAvatar(
-                                      avatarData: _avatarData,
-                                      username: _nickname.text,
-                                      size: 91)),
-                              const SizedBox(height: 10),
-                              if (_nickname.text.isNotEmpty) ...[
-                                Text(_nickname.text,
-                                    style: ApricotScaffold.h1Style),
-                                const SizedBox(height: 4),
-                              ],
-                              const Text('点击更换头像',
-                                  style: ApricotScaffold.smallStyle),
-                            ]))),
-                    const SizedBox(height: 12),
-                    ApricotFieldBox(
-                        label: '用户昵称',
+      appBar: AppBar(
+        title: Text(widget.isEditing ? '个人资料' : '星语'),
+        centerTitle: true,
+        automaticallyImplyLeading: widget.isEditing,
+      ),
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
+          children: [
+            if (!widget.isEditing)
+              const TodayPageHero(
+                title: '完善个人资料',
+                subtitle: '补充信息，让星语更懂你。',
+                top: 31,
+                fontSize: 35,
+                subtitleSize: 20.5,
+                bottom: 31,
+              ),
+            if (widget.isEditing) ...[
+              GestureDetector(
+                onTap: _busy ? null : _chooseAvatar,
+                behavior: HitTestBehavior.opaque,
+                child: Semantics(
+                  label: '选择用户头像',
+                  button: true,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 10, 6, 18),
+                    child: Column(
+                      children: [
+                        ClipOval(
+                            child: UserAvatar(
+                                avatarData: _avatarData,
+                                username: _nickname.text,
+                                size: 156)),
+                        const SizedBox(height: 12),
+                        Text(
+                          _nickname.text.isNotEmpty ? _nickname.text : '未设置昵称',
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '完善资料，让星语更懂你。',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: c.isDark
+                                ? c.textSecondary
+                                : const Color(0xFF263E5E),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            TodayGlassCard(
+                radius: 22,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(children: [
+                  ApricotRow(
+                      title: '头像',
+                      minHeight: widget.isEditing ? 80 : 124,
+                      onTap: _busy ? null : _chooseAvatar,
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        ClipOval(
+                            child: UserAvatar(
+                                avatarData: _avatarData,
+                                username: _nickname.text,
+                                size: widget.isEditing ? 58 : 104)),
+                        const SizedBox(width: 10),
+                        TodayIcon(TodaySymbol.chevronRight,
+                            size: 21, color: c.textPrimary)
+                      ])),
+                  Row(children: [
+                    Text('昵称',
+                        style: ApricotScaffold.rowTitleStyle
+                            .copyWith(color: c.textPrimary)),
+                    const SizedBox(width: 14),
+                    Expanded(
                         child: TextFormField(
                             controller: _nickname,
-                            onChanged: (_) => setState(() {}),
                             enabled: !_busy,
+                            textAlign: TextAlign.right,
                             maxLength: 30,
-                            textInputAction: TextInputAction.done,
-                            style: const TextStyle(
-                                fontSize: 15, color: ApricotScaffold.ink),
+                            onChanged: (_) => setState(() {}),
+                            validator: (v) =>
+                                v == null || v.trim().isEmpty ? '请输入昵称' : null,
+                            style: ApricotScaffold.rowValueStyle
+                                .copyWith(color: c.textSecondary),
                             decoration: const InputDecoration(
-                                hintText: '希望我们怎么称呼你',
-                                counterText: '',
                                 filled: false,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
+                                counterText: '',
+                                hintText: '请输入昵称',
+                                contentPadding:
+                                    EdgeInsets.symmetric(vertical: 18),
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none),
-                            validator: (value) =>
-                                value == null || value.trim().isEmpty
-                                    ? '请输入昵称'
-                                    : null)),
-                    const SizedBox(height: 12),
-                    ApricotPanel(
-                        child: Column(children: [
-                      Container(
-                          constraints: const BoxConstraints(minHeight: 56),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: const BoxDecoration(
-                              border: Border(
-                                  bottom:
-                                      BorderSide(color: ApricotScaffold.line))),
-                          child: Row(children: [
-                            const Text('用户性别',
-                                style: ApricotScaffold.rowTitleStyle),
-                            const Spacer(),
-                            for (final gender in const ['男', '女']) ...[
-                              if (gender == '女') const SizedBox(width: 8),
-                              ApricotChip(
-                                  label: gender,
-                                  selected: _gender == gender,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 18, vertical: 8),
-                                  onTap: _busy
-                                      ? null
-                                      : () => setState(() => _gender = gender)),
-                            ],
-                          ])),
-                      ApricotRow(
-                          title: '用户生日',
-                          trailingText: birthdayText,
-                          showDivider: false,
-                          onTap: _busy ? null : _chooseBirthday),
-                    ])),
-                    const SizedBox(height: 12),
-                    const Text('昵称与生日用于核对账号找回信息，请认真填写。',
-                        style: ApricotScaffold.smallStyle),
-                    if (_error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(_error!,
-                          style: const TextStyle(color: ApricotScaffold.danger)),
-                    ],
-                  ]))),
+                                focusedBorder: InputBorder.none))),
+                    const SizedBox(width: 6),
+                    TodayIcon(TodaySymbol.chevronRight,
+                        size: 21, color: c.textPrimary)
+                  ]),
+                  Divider(height: 1, color: c.divider),
+                  ApricotRow(
+                      title: '生日',
+                      minHeight: 64,
+                      trailingText: _birthday == null
+                          ? birthdayText
+                          : birthdayText.split('年 ').last,
+                      onTap: _busy ? null : _chooseBirthday),
+                  ApricotRow(
+                      title: '性别',
+                      minHeight: 64,
+                      showDivider: widget.isEditing,
+                      trailingText: _gender ?? '请选择',
+                      onTap: _busy
+                          ? null
+                          : () async {
+                              final choice = await showModalBottomSheet<String>(
+                                  context: context,
+                                  builder: (ctx) => SafeArea(
+                                          child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                            for (final value in ['女', '男'])
+                                              ListTile(
+                                                  title: Text(value,
+                                                      textAlign:
+                                                          TextAlign.center),
+                                                  onTap: () =>
+                                                      Navigator.pop(ctx, value))
+                                          ])));
+                              if (mounted && choice != null) {
+                                setState(() => _gender = choice);
+                              }
+                            }),
+                  if (widget.isEditing && widget.profile.phone.isNotEmpty)
+                    ApricotRow(
+                        title: '手机',
+                        trailingText: widget.profile.maskedPhone,
+                        showDivider: false),
+                ])),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: TextStyle(color: c.danger, fontSize: 13)),
+            ],
+          ],
+        ),
+      ),
       bottomNavigationBar: ApricotFooter(
-          child: SizedBox(
+        child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: SizedBox(
               width: double.infinity,
+              height: 54,
               child: FilledButton(
-                  onPressed: _busy ? null : _save,
-                  child: Text(_busy
+                onPressed: _busy ? null : _save,
+                child: Text(
+                  _busy
                       ? '正在保存…'
                       : widget.isEditing
                           ? '保存资料'
-                          : '完成，开始体验')))),
+                          : '保存',
+                ),
+              ),
+            )),
+      ),
     );
   }
 }

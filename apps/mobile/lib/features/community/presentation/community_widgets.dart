@@ -1,13 +1,14 @@
-import 'package:bingo/core/role_avatar_assets.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
-import 'package:bingo/features/community/data/community_gateway.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/core/role_avatar_assets.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
+import 'package:starry/features/community/data/community_gateway.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 
-const communityInk = BingoPalette.ink;
-const communityMuted = BingoPalette.muted;
-const communityAccent = BingoPalette.primary;
-const communityBackground = BingoPalette.ice;
+const communityInk = StarryPalette.ink;
+const communityMuted = StarryPalette.muted;
+const communityAccent = StarryPalette.primary;
+const communityBackground = StarryPalette.ice;
 
 String communityListAvatarUrl(CommunityGateway gateway, String id) {
   final uri = Uri.parse(gateway.communityAvatarUrl(id));
@@ -58,7 +59,7 @@ class SharedCompanionAvatar extends StatelessWidget {
     const allowed = roleAvatarFiles;
     final fallback = Image.asset(
         squareAvatarAsset(
-            'assets/images/${allowed.contains(share.avatarAsset) ? share.avatarAsset : 'bingo_logo.png'}'),
+            'assets/images/${allowed.contains(share.avatarAsset) ? share.avatarAsset : 'starry_logo.png'}'),
         fit: BoxFit.cover);
     return AvatarFrame(
         size: size,
@@ -67,11 +68,10 @@ class SharedCompanionAvatar extends StatelessWidget {
         child: SizedBox.square(
             dimension: size,
             child: Transform.scale(
-                scale: allowed.contains(share.avatarAsset) ? 1.12 : 1.04,
+                scale: share.useRemoteAvatar ? 1.04 : 1,
                 alignment: const Alignment(0, -0.35),
-                child: share.hasAvatar
-                    ? Image.network(
-                        communityListAvatarUrl(gateway, share.id),
+                child: share.useRemoteAvatar
+                    ? Image.network(communityListAvatarUrl(gateway, share.id),
                         gaplessPlayback: true,
                         fit: BoxFit.cover,
                         cacheWidth: 320,
@@ -98,12 +98,14 @@ class CompanionPortrait extends StatelessWidget {
   Widget build(BuildContext context) {
     const allowed = roleAvatarFiles;
     final fallback = ColoredBox(
-        color: const Color(0xFFEDE7EB),
+        color: fit == BoxFit.contain
+            ? Colors.transparent
+            : const Color(0xFFEDE7EB),
         child: Image.asset(
             squareAvatarAsset(
-                'assets/images/${allowed.contains(share.avatarAsset) ? share.avatarAsset : 'bingo_logo.png'}'),
+                'assets/images/${allowed.contains(share.avatarAsset) ? share.avatarAsset : 'starry_logo.png'}'),
             fit: fit));
-    return share.hasAvatar
+    return share.useRemoteAvatar
         ? Image.network(gateway.communityAvatarUrl(share.id),
             fit: fit,
             headers: {
@@ -149,10 +151,8 @@ class CommunityTags extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
+  Widget build(BuildContext context) =>
+      Wrap(spacing: 6, runSpacing: 6, children: [
         for (var i = 0; i < tags.length; i++)
           Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
@@ -181,12 +181,7 @@ class CommunityEmpty extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 35),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-                color: Color(0xFFF3E6DA), shape: BoxShape.circle),
-            child: const Icon(Icons.diversity_1_outlined,
-                size: 36, color: BingoPalette.muted)),
+        inkArt('people', 76),
         const SizedBox(height: 17),
         Text(title,
             textAlign: TextAlign.center,

@@ -1,16 +1,16 @@
-import 'package:bingo/features/voices/data/voice_gateway.dart';
-import 'package:bingo/features/voices/models/voice_option.dart';
-import 'package:bingo/features/voices/presentation/voice_library_page.dart';
-import 'package:bingo/features/voices/presentation/voice_cover.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/presentation/role_editor_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/voices/data/voice_gateway.dart';
+import 'package:starry/features/voices/models/voice_option.dart';
+import 'package:starry/features/voices/presentation/voice_library_page.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/auth/presentation/role_editor_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'dart:convert';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 
 class _RoleGateway implements RoleGateway, VoiceGateway {
   @override
@@ -121,12 +121,58 @@ Future<void> _goToStep(WidgetTester tester, int target) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const device = MethodChannel('bingo/device_tools');
+  const device = MethodChannel('starry/device_tools');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   setUp(() => messenger.setMockMethodCallHandler(device, (_) async => null));
   tearDown(() => messenger.setMockMethodCallHandler(device, null));
+
+  testWidgets('single page creation keeps the entered name and story',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 783));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final gateway = _RoleGateway();
+    await tester.pumpWidget(
+        MaterialApp(home: RoleEditorPage(gateway: gateway, roles: const [])));
+    await tester.pumpAndSettle();
+    expect(find.text('下一步'), findsNothing);
+    expect(find.text('请选择'), findsOneWidget);
+    expect(find.text('默认音色（可选）'), findsOneWidget);
+    expect(find.text('选 2～3 个'), findsOneWidget);
+    await tester.tap(find.text('性格标签'));
+    await tester.pumpAndSettle();
+    for (final tag in ['善于倾听', '主动关心', '温柔体贴']) {
+      await tester.tap(find.byKey(ValueKey('trait-option-$tag')));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.text('确定'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确定'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('主动关心'));
+    await tester.pumpAndSettle();
+    expect(find.text('主动关心'), findsNothing);
+    for (final field in [
+      ('搭子名称', '小麦'),
+      ('人物关系', '朋友'),
+      ('人物故事', '和我一起去海边读书。')
+    ]) {
+      await tester.ensureVisible(find.text(field.$1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(field.$1));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), field.$2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('确定'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.widgetWithText(FilledButton, '创建搭子'));
+    await tester.pumpAndSettle();
+    expect(gateway.savedName, '小麦');
+    expect(gateway.savedBackground, '和我一起去海边读书。');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('all five steps stay usable on a narrow screen with large text',
       (tester) async {
@@ -135,12 +181,13 @@ void main() {
     for (final scale in [1.0, 1.4, 2.0]) {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(MaterialApp(
-          theme: buildBingoTheme(),
+          theme: buildStarryTheme(),
           builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(textScaler: TextScaler.linear(scale)),
               child: child!),
-          home: RoleEditorPage(gateway: _RoleGateway(), roles: const [])));
+          home: RoleEditorPage(
+              guided: true, gateway: _RoleGateway(), roles: const [])));
       await tester.enterText(find.byKey(const ValueKey('role-name')), '倾听搭子');
       for (var step = 0; step < 5; step++) {
         if (step == 3) {
@@ -162,8 +209,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final gateway = _RoleGateway();
-    await tester.pumpWidget(
-        MaterialApp(home: RoleEditorPage(gateway: gateway, roles: const [])));
+    await tester.pumpWidget(MaterialApp(
+        home: RoleEditorPage(guided: true, gateway: gateway, roles: const [])));
     final template = find.byKey(const ValueKey('avatar-template-girlfriend'));
     await tester.ensureVisible(template);
     await tester.tap(template);
@@ -186,8 +233,8 @@ void main() {
     final gateway = _RoleGateway()
       ..failure = const ApiException('头像无法使用，请重新选择或上传头像',
           statusCode: 422, fields: ['body.avatar_data']);
-    await tester.pumpWidget(
-        MaterialApp(home: RoleEditorPage(gateway: gateway, roles: const [])));
+    await tester.pumpWidget(MaterialApp(
+        home: RoleEditorPage(guided: true, gateway: gateway, roles: const [])));
     await _goToStep(tester, 4);
     await tester.tap(find.widgetWithText(FilledButton, '创建搭子'));
     await tester.pumpAndSettle();
@@ -200,12 +247,9 @@ void main() {
   testWidgets('partner description keeps its limit without showing a counter',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
-        home: RoleEditorPage(gateway: _RoleGateway(), roles: const [])));
-    final createStyle = tester
-        .widget<FilledButton>(find.widgetWithText(FilledButton, '下一步'))
-        .style!;
-    expect(createStyle.backgroundColor!.resolve({}), BingoPalette.primary);
-    expect(createStyle.foregroundColor!.resolve({}), Colors.white);
+        theme: buildStarryTheme(),
+        home: RoleEditorPage(
+            guided: true, gateway: _RoleGateway(), roles: const [])));
     await _goToStep(tester, 3);
     final description = find.descendant(
         of: find.byKey(const ValueKey('role-background')),
@@ -225,7 +269,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(
-        home: RoleEditorPage(gateway: _RoleGateway(), roles: const [])));
+        home: RoleEditorPage(
+            guided: true, gateway: _RoleGateway(), roles: const [])));
     await tester.pumpAndSettle();
     await _goToStep(tester, 4);
     final selector = find.byKey(const ValueKey('voice-selector'));
@@ -247,12 +292,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('traits are inline, expandable and limited to three selections',
+  testWidgets('traits are curated, inline and limited to three selections',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(
-        home: RoleEditorPage(gateway: _RoleGateway(), roles: const [])));
+        home: RoleEditorPage(
+            guided: true, gateway: _RoleGateway(), roles: const [])));
     await _goToStep(tester, 2);
     await tester.scrollUntilVisible(find.text('性格标签'), 400,
         scrollable: find.byType(Scrollable).first);
@@ -269,12 +315,17 @@ void main() {
     expect(find.text('已选 3 / 3'), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
     await tester.ensureVisible(find.text('兴趣日常'));
-    await tester.tap(find.text('兴趣日常'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('展开更多标签'));
-    await tester.tap(find.text('展开更多标签'));
-    await tester.pumpAndSettle();
-    expect(find.text('收起更多标签'), findsOneWidget);
+    for (final name in ['聊天个性', '兴趣日常']) {
+      await tester.ensureVisible(find.text(name));
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('耐心倾听'), findsNothing);
+    expect(
+        find.byWidgetPredicate((w) =>
+            w.key is ValueKey<String> &&
+            (w.key as ValueKey<String>).value.startsWith('trait-option-')),
+        findsNWidgets(24));
     expect(find.text('工作搭子'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -285,8 +336,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final gateway = _RoleGateway();
-    await tester.pumpWidget(
-        MaterialApp(home: RoleEditorPage(gateway: gateway, roles: const [])));
+    await tester.pumpWidget(MaterialApp(
+        home: RoleEditorPage(guided: true, gateway: gateway, roles: const [])));
     expect(find.text('1 / 5'), findsOneWidget);
     await _nextStep(tester);
     expect(find.text('1 / 5'), findsOneWidget);
@@ -338,7 +389,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final gateway = _RoleGateway();
     await tester.pumpWidget(MaterialApp(
-        home: RoleEditorPage(gateway: gateway, roles: const [
+        home: RoleEditorPage(guided: true, gateway: gateway, roles: const [
       RoleOption(id: 'system', name: '女朋友', builtin: true),
       RoleOption(
           id: 'mine',
@@ -360,7 +411,7 @@ void main() {
     expect(find.byType(VoiceLibraryPage), findsOneWidget);
     await tester.tap(find.text('我的音色'));
     await tester.pumpAndSettle();
-    expect(find.byType(VoiceCover), findsWidgets);
+    expect(find.byType(TodayWaveMeter), findsNothing);
     await tester.tap(find.byKey(const ValueKey('voice-asset-voice-private')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('使用此音色'));
@@ -424,6 +475,8 @@ void main() {
     await tester.tap(find.text('甜甜'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
+    await tester.ensureVisible(find.text('说话风格'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('说话风格'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isFalse);

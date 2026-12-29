@@ -1,6 +1,6 @@
-import 'package:bingo/core/design/reference_design.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:starry/core/design/reference_design.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
 
 class CommunityDiscoveryBanner extends StatelessWidget {
@@ -8,7 +8,7 @@ class CommunityDiscoveryBanner extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-      color: BingoPalette.blush,
+      color: StarryPalette.blush,
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -55,9 +55,7 @@ class CommunityDiscoveryBanner extends StatelessWidget {
                                 angle: -.10, child: _portrait('女朋友'))),
                       ])))));
   Widget _portrait(String role) => Container(
-      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-          color: BingoPalette.surface,
           borderRadius: BorderRadius.circular(20),
           boxShadow: const [
             BoxShadow(

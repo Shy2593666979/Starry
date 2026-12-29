@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:async';
 
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
+import 'package:starry/core/role_avatar_store.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 
@@ -13,7 +13,7 @@ void main() {
   tearDown(RoleAvatarStore.clear);
 
   group('persistent companion backgrounds', () {
-    const channel = MethodChannel('bingo/local_chat');
+    const channel = MethodChannel('starry/local_chat');
     final disk = <String, String>{};
     final writes = <String>[];
     setUp(() {

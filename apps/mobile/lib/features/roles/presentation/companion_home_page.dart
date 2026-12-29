@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:bingo/core/design/companion_launch_ui.dart';
+import 'package:starry/core/design/companion_launch_ui.dart';
 
-/// The reference discovery layout, mapped to Bingo's available destinations.
+/// The reference discovery layout, mapped to Starry's available destinations.
 class CompanionHomePage extends StatelessWidget {
   const CompanionHomePage(
       {required this.onSpace,

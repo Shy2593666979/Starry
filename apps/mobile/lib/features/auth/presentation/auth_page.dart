@@ -1,13 +1,37 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/theme/home_palette.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/auth/presentation/password_recovery_page.dart';
-import 'package:bingo/features/auth/presentation/user_agreement_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'dart:async';
+import 'package:starry/features/auth/presentation/verification.dart';
+import 'dart:io';
+
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/presentation/password_recovery_page.dart';
+import 'package:starry/features/auth/presentation/user_agreement_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+String authFailureMessage(Object error) {
+  if (error is TimeoutException) return '连接超时，请切换网络后重试';
+  if (error is TlsException) return '安全连接失败，请检查手机时间和网络代理';
+  if (error is SocketException) {
+    if (error.message.contains('Failed host lookup')) {
+      return '无法解析服务地址，请检查私人 DNS 或切换网络';
+    }
+    final code = error.osError?.errorCode;
+    if (code == 1 || code == 13) return '联网被拒绝，请检查星语的 WLAN 和移动数据权限';
+    return '无法连接服务器，请检查星语联网权限或切换网络${code == null ? '' : '（$code）'}';
+  }
+  if (error is HttpException) return '连接已中断，请重试';
+  if (error is FormatException) return '服务返回的数据异常，请稍后重试';
+  if (error is PlatformException) return '无法读写本机登录信息，请重试';
+  if (error is ApiException) {
+    if ((error.statusCode ?? 0) >= 500) return '服务暂时不可用（${error.statusCode}）';
+    return error.message;
+  }
+  return '登录服务暂时不可用，请稍后重试';
+}
 
 enum _AuthMode { login, register }
 
@@ -19,7 +43,7 @@ class AuthPage extends StatefulWidget {
   });
 
   final AuthGateway gateway;
-  final ValueChanged<AuthResult> onAuthenticated;
+  final Future<void> Function(AuthResult) onAuthenticated;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -29,6 +53,34 @@ class _AuthPageState extends State<AuthPage> {
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _codes = false, _sms = false, _checkingCodes = false;
+  final _code = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    final gateway = widget.gateway;
+    if (gateway is VerificationGateway) {
+      _checkingCodes = true;
+      _loadCodeMode(gateway as VerificationGateway);
+    }
+  }
+
+  Future<void> _loadCodeMode(VerificationGateway gateway) async {
+    var enabled = false;
+    try {
+      enabled = await gateway
+          .previewCodesEnabled()
+          .timeout(const Duration(seconds: 5));
+    } on Exception {
+      // Older deployments do not expose the preview-code endpoint.
+    }
+    if (!mounted) return;
+    setState(() {
+      _codes = enabled;
+      _checkingCodes = false;
+    });
+  }
+
   _AuthMode _mode = _AuthMode.login;
   bool _obscurePassword = true;
   bool _agreed = false;
@@ -37,6 +89,7 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   void dispose() {
+    _code.dispose();
     _phoneController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -54,296 +107,416 @@ class _AuthPageState extends State<AuthPage> {
       _error = null;
     });
     try {
-      final result = _mode == _AuthMode.login
-          ? await widget.gateway
-              .login(_phoneController.text.trim(), _passwordController.text)
-          : await widget.gateway
-              .register(_phoneController.text.trim(), _passwordController.text);
-      if (mounted) widget.onAuthenticated(result);
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
-    } on Exception {
-      if (mounted) setState(() => _error = '无法连接服务端，请检查网络后重试');
+      final phone = _phoneController.text.trim();
+      final result = _sms
+          ? await (widget.gateway as VerificationGateway)
+              .loginVerified(phone, _code.text)
+          : _codes && _mode == _AuthMode.register
+              ? await (widget.gateway as VerificationGateway)
+                  .registerVerified(phone, _passwordController.text, _code.text)
+              : _mode == _AuthMode.login
+                  ? await widget.gateway.login(
+                      _phoneController.text.trim(), _passwordController.text)
+                  : await widget.gateway.register(
+                      _phoneController.text.trim(), _passwordController.text);
+      if (mounted) await widget.onAuthenticated(result);
+    } on Exception catch (error) {
+      if (mounted) setState(() => _error = authFailureMessage(error));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
-  InputDecoration _pillDecoration({
-    required String hintText,
-    Widget? prefixIcon,
-    Widget? suffixIcon,
-  }) {
-    const radius = BorderRadius.all(Radius.circular(28));
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: const TextStyle(
-        color: HomePalette.muted,
-        fontSize: 15,
-        fontWeight: FontWeight.w400,
-      ),
-      filled: true,
-      fillColor: const Color(0xFFFFFCF8),
-      prefixIcon: prefixIcon,
-      suffixIcon: suffixIcon,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      border: const OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: Color(0xFFECE2D6)),
-      ),
-      enabledBorder: const OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: Color(0xFFECE2D6)),
-      ),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: HomePalette.accent, width: 1.4),
-      ),
-      errorBorder: const OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: Color(0xFFD94A4A)),
-      ),
-      focusedErrorBorder: const OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: Color(0xFFD94A4A), width: 1.4),
-      ),
-    );
+  void _switchMode(_AuthMode next) {
+    if (_submitting) return;
+    setState(() {
+      _mode = next;
+      _sms = false;
+      _code.clear();
+      _error = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final c = TodayColors.of(context);
     final isLogin = _mode == _AuthMode.login;
+    final subColor = c.textSecondary;
+    final available = MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
+    final space = ((available - 620) / 160).clamp(0.0, 1.0);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-        systemNavigationBarColor: ApricotScaffold.canvas,
-        systemNavigationBarIconBrightness: Brightness.dark,
-      ),
-      child: ApricotScaffold(
+    return PaperBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
+          automaticallyImplyLeading: false,
+          leading: !isLogin
+              ? IconButton(
+                  tooltip: '返回登录',
+                  onPressed: () => _switchMode(_AuthMode.login),
+                  icon: TodayIcon(
+                    TodaySymbol.chevronLeft,
+                    size: 22,
+                    color: c.textPrimary,
+                  ),
+                )
+              : null,
+          title: Text(
+            isLogin ? '登录' : '注册',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: c.textPrimary,
+                ),
+          ),
+        ),
         body: SafeArea(
+          top: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.fromLTRB(20, 4 + 24 * space, 20, 24),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
-                        child: ApricotPanel(
-                            featured: true,
-                            padding: const EdgeInsets.symmetric(vertical: 21),
-                            child: Column(children: [
-                              ClipOval(
-                                  child: Image.asset(
-                                      'assets/images/bingo_logo.webp',
-                                      width: 72,
-                                      height: 72)),
-                              const SizedBox(height: 9),
-                              Text(isLogin ? '欢迎回来' : '创建 Bingo 账号',
-                                  style: const TextStyle(
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 4),
-                              const Text('账号与安全',
-                                  style: TextStyle(
-                                      fontSize: 13,
-                                      color: ApricotScaffold.muted))
-                            ]))),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                      child: Form(
-                        key: _formKey,
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Image.asset(
+                          isLogin
+                              ? 'assets/ink/login.webp'
+                              : 'assets/ink/register.webp',
+                          height: 62 + 66 * space,
+                          fit: BoxFit.contain,
+                          cacheWidth: 760,
+                          excludeFromSemantics: true),
+                      SizedBox(height: 10 + 10 * space),
+                      Center(
+                          child: InkTitle(Text(isLogin ? '欢迎回来' : '创建账号',
+                              style: TextStyle(
+                                  fontSize: 29,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w700,
+                                  color: c.textPrimary)))),
+                      SizedBox(height: 22 + 12 * space),
+                      TodayGlassCard(
+                        radius: 22,
+                        padding:
+                            EdgeInsets.fromLTRB(15, 3 * space, 12, 3 * space),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            _modeSelector(),
-                            const SizedBox(height: 22),
-                            TextFormField(
-                              controller: _phoneController,
-                              keyboardType: TextInputType.phone,
-                              textInputAction: TextInputAction.next,
-                              autofillHints: const [
-                                AutofillHints.telephoneNumber
-                              ],
-                              style: const TextStyle(
-                                color: HomePalette.ink,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              decoration: _pillDecoration(
-                                hintText: '请输入手机号',
-                                prefixIcon: SizedBox(
-                                  width: 74,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const SizedBox(width: 8),
-                                      const Text(
-                                        '+86',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 15,
-                                          color: HomePalette.ink,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Container(
-                                        width: 1,
-                                        height: 20,
-                                        color: const Color(0xFFE0D4C6),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              validator: (value) {
-                                final phone = value?.trim() ?? '';
-                                if (!RegExp(r'^\+?[0-9]{6,20}$')
-                                    .hasMatch(phone)) {
-                                  return '请输入有效手机号';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                            TextFormField(
-                              controller: _passwordController,
-                              obscureText: _obscurePassword,
-                              textInputAction: TextInputAction.done,
-                              autofillHints: isLogin
-                                  ? const [AutofillHints.password]
-                                  : const [AutofillHints.newPassword],
-                              onFieldSubmitted: (_) => _submit(),
-                              style: const TextStyle(
-                                color: HomePalette.ink,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              decoration: _pillDecoration(
-                                hintText: '请输入密码',
-                                suffixIcon: IconButton(
-                                  onPressed: () => setState(
-                                    () => _obscurePassword = !_obscurePassword,
-                                  ),
-                                  tooltip: _obscurePassword ? '显示密码' : '隐藏密码',
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_off_outlined
-                                        : Icons.visibility_outlined,
-                                    color: HomePalette.muted,
-                                    size: 20,
-                                  ),
-                                ),
-                              ),
-                              validator: (value) => (value?.length ?? 0) < 8
-                                  ? '密码至少需要 8 位'
-                                  : null,
-                            ),
-                            if (isLogin)
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed: () {
-                                    final gateway = widget.gateway;
-                                    if (gateway is AccountGateway) {
-                                      Navigator.of(context).push<void>(
-                                          MaterialPageRoute(
-                                              builder: (_) =>
-                                                  PasswordRecoveryPage(
-                                                      gateway: gateway
-                                                          as AccountGateway)));
-                                    }
-                                  },
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: HomePalette.muted,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 6),
-                                    textStyle: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  child: const Text('忘记密码？'),
-                                ),
-                              )
-                            else
-                              const SizedBox(height: 22),
-                            if (_error case final error?) ...[
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Text(
-                                  error,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: colors.error,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 6),
-                            DecoratedBox(
+                            Container(
+                              constraints:
+                                  BoxConstraints(minHeight: 56 + 8 * space),
                               decoration: BoxDecoration(
-                                color: HomePalette.action,
-                                borderRadius: BorderRadius.circular(30),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x281E1C1A),
-                                    blurRadius: 16,
-                                    offset: Offset(0, 6),
+                                border: Border(
+                                  bottom:
+                                      BorderSide(color: c.divider, width: 1),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const SizedBox(width: 4),
+                                  const CustomPaint(
+                                      size: Size.square(26),
+                                      painter: _FieldArt(_Detail.phone)),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _phoneController,
+                                      keyboardType: TextInputType.phone,
+                                      textInputAction: TextInputAction.next,
+                                      autofillHints: const [
+                                        AutofillHints.telephoneNumber
+                                      ],
+                                      style: TextStyle(
+                                        color: c.textPrimary,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText: '手机号',
+                                        hintStyle: TextStyle(
+                                          color: subColor,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                        filled: false,
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                vertical: 14),
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        errorBorder: InputBorder.none,
+                                        focusedErrorBorder: InputBorder.none,
+                                      ),
+                                      validator: (value) {
+                                        final phone = value?.trim() ?? '';
+                                        if (!RegExp(r'^\+?[0-9]{6,20}$')
+                                            .hasMatch(phone)) {
+                                          return '请输入有效手机号';
+                                        }
+                                        return null;
+                                      },
+                                    ),
                                   ),
                                 ],
                               ),
-                              child: FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.transparent,
-                                  disabledBackgroundColor: Colors.transparent,
-                                  shadowColor: Colors.transparent,
-                                  foregroundColor: Colors.white,
-                                  shape: const StadiumBorder(),
-                                  minimumSize: const Size.fromHeight(54),
-                                ),
-                                onPressed: _submitting ? null : _submit,
-                                child: _submitting
-                                    ? const SizedBox.square(
-                                        dimension: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
+                            ),
+                            if (!isLogin || _sms)
+                              Container(
+                                  constraints:
+                                      BoxConstraints(minHeight: 56 + 8 * space),
+                                  decoration: BoxDecoration(
+                                      border: Border(
+                                          bottom:
+                                              BorderSide(color: c.divider))),
+                                  child: Row(children: [
+                                    const SizedBox(width: 4),
+                                    const CustomPaint(
+                                        size: Size.square(26),
+                                        painter: _FieldArt(_Detail.code)),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                        child: CodeField(
+                                            key: ValueKey(_mode),
+                                            gateway: _codes
+                                                ? widget.gateway
+                                                    as VerificationGateway
+                                                : null,
+                                            checkingMode: _checkingCodes,
+                                            phone: _phoneController,
+                                            code: _code,
+                                            purpose:
+                                                isLogin ? 'login' : 'register'))
+                                  ])),
+                            if (!_sms)
+                              Container(
+                                constraints:
+                                    BoxConstraints(minHeight: 56 + 8 * space),
+                                decoration: isLogin
+                                    ? BoxDecoration(
+                                        border: Border(
+                                          bottom: BorderSide(
+                                              color: c.divider, width: 1),
                                         ),
                                       )
-                                    : Row(
+                                    : null,
+                                child: Row(
+                                  children: [
+                                    const SizedBox(width: 4),
+                                    const CustomPaint(
+                                        size: Size.square(26),
+                                        painter: _FieldArt(_Detail.lock)),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _passwordController,
+                                        obscureText: _obscurePassword,
+                                        textInputAction: TextInputAction.done,
+                                        autofillHints: isLogin
+                                            ? const [AutofillHints.password]
+                                            : const [AutofillHints.newPassword],
+                                        onFieldSubmitted: (_) => _submit(),
+                                        style: TextStyle(
+                                          color: c.textPrimary,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                        decoration: InputDecoration(
+                                          hintText: '密码',
+                                          hintStyle: TextStyle(
+                                            color: subColor,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w400,
+                                          ),
+                                          filled: false,
+                                          isDense: true,
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                  vertical: 14),
+                                          border: InputBorder.none,
+                                          enabledBorder: InputBorder.none,
+                                          focusedBorder: InputBorder.none,
+                                          errorBorder: InputBorder.none,
+                                          focusedErrorBorder: InputBorder.none,
+                                        ),
+                                        validator: (value) =>
+                                            (value?.length ?? 0) < 8
+                                                ? '密码至少需要 8 位'
+                                                : null,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                          minWidth: 40, minHeight: 44),
+                                      onPressed: () => setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      ),
+                                      tooltip:
+                                          _obscurePassword ? '显示密码' : '隐藏密码',
+                                      icon: TodayIcon(
+                                        TodaySymbol.eye,
+                                        size: 24,
+                                        color: subColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (isLogin)
+                              SizedBox(
+                                height: 50,
+                                child: Row(children: [
+                                  if (_codes)
+                                    Expanded(
+                                        child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: TextButton(
+                                                style: TextButton.styleFrom(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        horizontal: 4)),
+                                                onPressed: _submitting
+                                                    ? null
+                                                    : () {
+                                                        setState(() {
+                                                          _sms = !_sms;
+                                                          _code.clear();
+                                                          _error = null;
+                                                        });
+                                                      },
+                                                child: Text(
+                                                    _sms ? '密码登录' : '验证码登录',
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .labelLarge
+                                                        ?.copyWith(
+                                                            fontSize: 14,
+                                                            color: c.accent,
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w500))))),
+                                  if (!_codes) const Spacer(),
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(10),
+                                    onTap: () {
+                                      final gateway = widget.gateway;
+                                      if (gateway is AccountGateway) {
+                                        Navigator.of(context).push<void>(
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                PasswordRecoveryPage(
+                                              useCodes: _codes,
+                                              gateway:
+                                                  gateway as AccountGateway,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 4, vertical: 6),
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Text(
-                                            isLogin ? '登录' : '注册并继续',
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w700,
+                                            '忘记密码？',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: subColor,
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
-                                          const Icon(
-                                            Icons.arrow_forward_rounded,
-                                            size: 19,
+                                          const SizedBox(width: 2),
+                                          TodayIcon(
+                                            TodaySymbol.chevronRight,
+                                            size: 17,
+                                            color: c.textPrimary,
                                           ),
                                         ],
                                       ),
+                                    ),
+                                  ),
+                                ]),
                               ),
-                            ),
-                            const SizedBox(height: 24),
-                            _agreement(),
                           ],
                         ),
                       ),
-                    ),
-                  ],
+                      if (_error case final error?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            error,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: c.danger,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      SizedBox(height: 20 + 10 * space),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: c.primaryBg,
+                          foregroundColor: c.primaryFg,
+                          shape: const StadiumBorder(),
+                          minimumSize: const Size.fromHeight(52),
+                          elevation: 0,
+                          textStyle:
+                              Theme.of(context).textTheme.labelLarge?.copyWith(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                        ),
+                        onPressed: _submitting ? null : _submit,
+                        child: _submitting
+                            ? SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: c.primaryFg,
+                                ),
+                              )
+                            : Text(isLogin ? '登录' : '注册并登录'),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor:
+                              c.isDark ? c.buttonBg : const Color(0x66FFFFFF),
+                          foregroundColor: c.isDark ? c.textPrimary : subColor,
+                          side: BorderSide(color: c.cardBorder, width: 1),
+                          shape: const StadiumBorder(),
+                          minimumSize: const Size.fromHeight(52),
+                          textStyle:
+                              Theme.of(context).textTheme.labelLarge?.copyWith(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                        ),
+                        onPressed: _submitting
+                            ? null
+                            : () => _switchMode(
+                                isLogin ? _AuthMode.register : _AuthMode.login),
+                        child: Text(isLogin ? '注册' : '返回登录'),
+                      ),
+                      const SizedBox(height: 18),
+                      _agreement(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -353,117 +526,119 @@ class _AuthPageState extends State<AuthPage> {
     );
   }
 
-  Widget _modeSelector() => Container(
-        height: 48,
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: const Color(0xFFE7DCCF),
-          borderRadius: BorderRadius.circular(24),
-        ),
+  Widget _agreement() {
+    final c = TodayColors.of(context);
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
         child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            for (final (mode, label) in [
-              (_AuthMode.login, '登录'),
-              (_AuthMode.register, '注册'),
-            ])
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _submitting
-                      ? null
-                      : () => setState(() {
-                            _mode = mode;
-                            _error = null;
-                          }),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _mode == mode
-                          ? const Color(0xFFFFFCF8)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: _mode == mode
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x1678563C),
-                                blurRadius: 8,
-                                offset: Offset(0, 2),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight:
-                            _mode == mode ? FontWeight.w700 : FontWeight.w500,
-                        color:
-                            _mode == mode ? HomePalette.ink : HomePalette.muted,
-                      ),
-                    ),
-                  ),
-                ),
+            SizedBox(
+              width: 30,
+              child: Checkbox(
+                value: _agreed,
+                activeColor: c.primaryBg,
+                checkColor: c.primaryFg,
+                side: BorderSide(color: c.textSecondary, width: 1.2),
+                shape: const CircleBorder(),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                onChanged: (value) => setState(() => _agreed = value ?? false),
               ),
+            ),
+            Text(
+              '我已阅读并同意',
+              style: TextStyle(fontSize: 13.5, color: c.textSecondary),
+            ),
+            _agreementLink('《用户协议》'),
+            Text(
+              '和',
+              style: TextStyle(fontSize: 13.5, color: c.textSecondary),
+            ),
+            _agreementLink('《隐私政策》'),
           ],
         ),
-      );
+      ),
+    );
+  }
 
-  Widget _agreement() => Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: 32,
-                child: Checkbox(
-                  value: _agreed,
-                  activeColor: HomePalette.accent,
-                  side: const BorderSide(color: Color(0xFFB6A89C), width: 1.5),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4)),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                  onChanged: (value) =>
-                      setState(() => _agreed = value ?? false),
-                ),
-              ),
-              const Text(
-                '我已阅读并同意',
-                style: TextStyle(fontSize: 12.5, color: HomePalette.heroSubInk),
-              ),
-              _agreementLink('《用户协议》'),
-              const Text(
-                '和',
-                style: TextStyle(fontSize: 12.5, color: HomePalette.heroSubInk),
-              ),
-              _agreementLink('《隐私政策》'),
-            ],
+  Widget _agreementLink(String label) {
+    final c = TodayColors.of(context);
+    return InkWell(
+      onTap: label == '《用户协议》'
+          ? () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const UserAgreementPage()))
+          : () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const PrivacyPolicyPage())),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.5,
+            color: c.accent,
+            fontWeight: FontWeight.w600,
+            decoration: TextDecoration.none,
           ),
         ),
-      );
+      ),
+    );
+  }
+}
 
-  Widget _agreementLink(String label) => InkWell(
-        onTap: label == '《用户协议》'
-            ? () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => const UserAgreementPage()))
-            : () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => const PrivacyPolicyPage())),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: BingoPalette.primaryText,
-              fontWeight: FontWeight.w600,
-              decoration: TextDecoration.none,
-            ),
-          ),
-        ),
-      );
+enum _Detail { phone, lock, code }
+
+class _FieldArt extends CustomPainter {
+  const _FieldArt(this.detail);
+  final _Detail detail;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()
+      ..color = const Color(0xff20365b)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final fill = Paint();
+    void panel(Rect rect, double radius, Color color) {
+      final shape = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+      canvas.drawRRect(shape, fill..color = color);
+      canvas.drawRRect(shape, ink);
+    }
+
+    canvas.translate(13, 13);
+    canvas.rotate(-.075);
+    switch (detail) {
+      case _Detail.phone:
+        panel(const Rect.fromLTRB(-7, -10, 7, 10), 3, const Color(0xffbbd9ff));
+        canvas.drawLine(const Offset(-2, -7), const Offset(2, -7), ink);
+        canvas.drawCircle(const Offset(0, 6.5), 1.2, fill..color = ink.color);
+      case _Detail.lock:
+        canvas.drawPath(
+            Path()
+              ..moveTo(-5, 0)
+              ..lineTo(-5, -4)
+              ..cubicTo(-5, -12, 5, -12, 5, -4)
+              ..lineTo(5, 0),
+            ink);
+        panel(const Rect.fromLTRB(-8, -2, 8, 10), 3, const Color(0xffffdf8c));
+        canvas.drawCircle(const Offset(0, 3), 1.5, fill..color = ink.color);
+        canvas.drawLine(const Offset(0, 4), const Offset(0, 6), ink);
+      case _Detail.code:
+        panel(const Rect.fromLTRB(-10, -7, 10, 8), 3, const Color(0xffffc6bd));
+        canvas.drawPath(
+            Path()
+              ..moveTo(-9, -5)
+              ..lineTo(0, 2)
+              ..lineTo(9, -5),
+            ink);
+    }
+    canvas.drawLine(const Offset(9, -8), const Offset(11, -10),
+        ink..color = const Color(0xffefa32b));
+  }
+
+  @override
+  bool shouldRepaint(_FieldArt oldDelegate) => detail != oldDelegate.detail;
 }

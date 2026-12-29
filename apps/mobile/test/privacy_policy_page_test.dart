@@ -1,7 +1,7 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/auth/presentation/user_agreement_page.dart';
-import 'package:bingo/features/settings/presentation/account_deletion_page.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/auth/presentation/user_agreement_page.dart';
+import 'package:starry/features/settings/presentation/account_deletion_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('privacy includes approved content and working email action',
       (tester) async {
-    const channel = MethodChannel('bingo/device_tools');
+    const channel = MethodChannel('starry/device_tools');
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
         (call) async {
@@ -19,11 +19,13 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null));
     await tester.pumpWidget(
-        MaterialApp(theme: buildBingoTheme(), home: const PrivacyPolicyPage()));
+        MaterialApp(theme: buildStarryTheme(), home: const PrivacyPolicyPage()));
     expect(find.text('把隐私，说清楚'), findsOneWidget);
     expect(find.textContaining('尚未生效'), findsNothing);
     expect(find.textContaining('火山引擎'), findsNothing);
     expect(find.textContaining('阅读不等于授权'), findsNothing);
+    await tester.tap(find.byTooltip('目录'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('07  政策更新与联系'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('bingo202610@126.com'));
@@ -40,14 +42,14 @@ void main() {
       final gateway = _DeletionGateway(fails);
       var finished = false;
       await tester.pumpWidget(MaterialApp(
-          theme: buildBingoTheme(),
+          theme: buildStarryTheme(),
           home: AccountDeletionPage(
               gateway: gateway,
               onDeleted: () async {
                 finished = true;
               })));
-      final button = find.widgetWithText(FilledButton, '注销账号');
-      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      final button = find.widgetWithText(TextButton, '确认注销');
+      expect(tester.widget<TextButton>(button).onPressed, isNull);
       expect(find.textContaining('通过邮件'), findsNothing);
       await tester.scrollUntilVisible(find.byType(CheckboxListTile), 300);
       await tester.drag(find.byType(ListView), const Offset(0, -300));
@@ -61,14 +63,14 @@ void main() {
       expect(gateway.calls, 0);
       await tester.tap(button);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('确认注销'));
+      await tester.tap(find.widgetWithText(FilledButton, '永久注销账号'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(gateway.calls, 1);
       expect(finished, !fails);
       if (fails) {
         expect(find.text('服务器暂时不可用'), findsOneWidget);
-        expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+        expect(tester.widget<TextButton>(button).onPressed, isNotNull);
       }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

@@ -1,4 +1,4 @@
-import 'package:bingo/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
 import 'package:flutter/services.dart';
 
 abstract interface class LocalRoleOrderStore {
@@ -8,7 +8,7 @@ abstract interface class LocalRoleOrderStore {
 
 class AndroidLocalRoleOrderStore implements LocalRoleOrderStore {
   const AndroidLocalRoleOrderStore();
-  static const _channel = MethodChannel('bingo/local_chat');
+  static const _channel = MethodChannel('starry/local_chat');
 
   @override
   Future<List<String>> load(String userId) async =>

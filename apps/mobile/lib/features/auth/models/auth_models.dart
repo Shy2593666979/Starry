@@ -1,5 +1,5 @@
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/core/role_avatar_assets.dart';
+import 'package:starry/core/role_avatar_store.dart';
+import 'package:starry/core/role_avatar_assets.dart';
 
 class UserProfile {
   const UserProfile({
@@ -19,6 +19,15 @@ class UserProfile {
 
   final String id;
   final String phone;
+
+  String get maskedPhone {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return phone.trim().isEmpty ? '' : '****';
+    if (digits.length < 8) return '****';
+    final prefix = digits.length == 11 ? digits.substring(0, 3) : '';
+    return '$prefix****${digits.substring(digits.length - 4)}';
+  }
+
   final String? username;
   final String? assistantName;
   final String? personality;

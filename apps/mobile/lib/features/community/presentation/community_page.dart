@@ -1,14 +1,14 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
-import 'package:bingo/core/role_avatar_assets.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/role_avatar_assets.dart';
 import 'dart:async';
 
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/community/data/community_gateway.dart';
-import 'package:bingo/features/community/presentation/community_detail_page.dart';
-import 'package:bingo/features/community/presentation/community_widgets.dart';
-import 'package:bingo/features/community/presentation/community_scene.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/community/data/community_gateway.dart';
+import 'package:starry/features/community/presentation/community_detail_page.dart';
+import 'package:starry/features/community/presentation/community_widgets.dart';
+import 'package:starry/features/community/presentation/community_scene.dart';
 import 'package:flutter/material.dart';
 
 class CommunityPage extends StatefulWidget {
@@ -75,7 +75,7 @@ class CommunityPageState extends State<CommunityPage> {
       ...items.take(6).map((share) async {
         if (!mounted) return;
         await precacheImage(
-            share.hasAvatar
+            share.useRemoteAvatar
                 ? ResizeImage.resizeIfNeeded(
                     320,
                     null,
@@ -87,12 +87,12 @@ class CommunityPageState extends State<CommunityPage> {
                                 'Bearer ${widget.gateway.communityAccessToken}',
                         }))
                 : AssetImage(squareAvatarAsset(
-                    'assets/images/${roleAvatarFiles.contains(share.avatarAsset) ? share.avatarAsset : 'bingo_logo.png'}')),
+                    'assets/images/${roleAvatarFiles.contains(share.avatarAsset) ? share.avatarAsset : 'starry_logo.png'}')),
             context,
             onError: (_, __) {});
       }),
       if (widget.referenceDesign)
-        ...items.where((share) => share.hasAvatar).take(3).map((share) =>
+        ...items.where((share) => share.useRemoteAvatar).take(3).map((share) =>
             precacheImage(
                 ResizeImage.resizeIfNeeded(
                     540,
@@ -422,7 +422,7 @@ class CommunityPageState extends State<CommunityPage> {
                                           decoration: BoxDecoration(
                                               gradient: const LinearGradient(
                                                   colors: [
-                                                    BingoPalette.softSurface,
+                                                    StarryPalette.softSurface,
                                                     Color(0xFFF0EDE0)
                                                   ]),
                                               borderRadius:
@@ -446,7 +446,7 @@ class CommunityPageState extends State<CommunityPage> {
                                                       '分享 · 加入 · 改编 · 再分享',
                                                       style: TextStyle(
                                                           fontSize: 11,
-                                                          color: BingoPalette
+                                                          color: StarryPalette
                                                               .muted)),
                                                   const SizedBox(height: 14),
                                                   InkWell(
@@ -481,7 +481,7 @@ class CommunityPageState extends State<CommunityPage> {
                                                         BorderRadius.circular(
                                                             24),
                                                     child: Image.asset(
-                                                        'assets/images/bingo_logo.webp',
+                                                        'assets/ink/launch.webp',
                                                         width: 73,
                                                         height: 73))),
                                           ])),
@@ -631,7 +631,7 @@ class CommunityPageState extends State<CommunityPage> {
                 height: 105,
                 width: double.infinity,
                 color: [
-                  BingoPalette.softSurface,
+                  StarryPalette.softSurface,
                   const Color(0xFFF4E8E4),
                   const Color(0xFFEDEAF5)
                 ][index % 3],
@@ -688,7 +688,7 @@ class CommunityPageState extends State<CommunityPage> {
                                   style: FilledButton.styleFrom(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 6),
-                                      backgroundColor: BingoPalette.blush,
+                                      backgroundColor: StarryPalette.blush,
                                       foregroundColor: communityAccent),
                                   onPressed: share.status != 'published'
                                       ? null

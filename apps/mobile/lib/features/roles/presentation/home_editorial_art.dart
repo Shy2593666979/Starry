@@ -1,25 +1,25 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// Hand-lettered plump rounded coral "Bingo" wordmark with playful 3-ray sparks.
-class BingoEditorialMark extends StatelessWidget {
-  const BingoEditorialMark({super.key});
+/// Hand-lettered plump rounded coral "Starry" wordmark with playful 3-ray sparks.
+class StarryEditorialMark extends StatelessWidget {
+  const StarryEditorialMark({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Bingo',
+      label: '星语',
       child: const SizedBox(
         width: 118,
         height: 40,
-        child: CustomPaint(painter: _BingoWordmarkPainter()),
+        child: CustomPaint(painter: _StarryWordmarkPainter()),
       ),
     );
   }
 }
 
-class _BingoWordmarkPainter extends CustomPainter {
-  const _BingoWordmarkPainter();
+class _StarryWordmarkPainter extends CustomPainter {
+  const _StarryWordmarkPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -47,7 +47,7 @@ class _BingoWordmarkPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
 
-    // Build plump, friendly hand-lettered "Bingo" curves
+    // Build plump, friendly hand-lettered "Starry" curves
     final letters = Path()
       // B: tilted cozy stem + plump double bellies
       ..moveTo(13, 8.5)
@@ -100,7 +100,7 @@ class _BingoWordmarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BingoWordmarkPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _StarryWordmarkPainter oldDelegate) => false;
 }
 
 /// Decorative warm coral sparks floating near the companion hero portrait.

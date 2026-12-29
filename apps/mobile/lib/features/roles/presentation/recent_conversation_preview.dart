@@ -1,12 +1,12 @@
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_bubble.dart';
-import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/presentation/widgets/message_bubble.dart';
+import 'package:starry/features/chat/presentation/widgets/local_message_view.dart';
 import 'dart:async';
-import 'package:bingo/features/chat/presentation/widgets/location_card.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/features/chat/presentation/widgets/location_card.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 
 /// Uses real messages and the same bubble renderer as the conversation page.

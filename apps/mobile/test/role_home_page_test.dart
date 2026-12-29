@@ -1,11 +1,12 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/auth/presentation/role_editor_page.dart';
-import 'package:bingo/features/roles/presentation/role_detail_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/roles/presentation/role_home_page.dart';
-import 'package:bingo/shared/widgets/partner_action_icon.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/presentation/role_editor_page.dart';
+import 'package:starry/features/roles/presentation/role_detail_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/roles/presentation/role_home_page.dart';
+import 'package:starry/shared/widgets/partner_action_icon.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,13 +47,13 @@ class _RoleHomeGateway implements RoleGateway {
 
 void main() {
   testWidgets(
-      'companion header is left aligned with a square initial profile entry',
+      'companion header is left aligned with a square star profile entry',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     var profileOpened = false;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Scaffold(
             body: RoleHomePage(
                 userId: 'header-test',
@@ -68,14 +69,14 @@ void main() {
         .widget<FilledButton>(find.widgetWithText(FilledButton, '创建搭子'))
         .style!;
     expect(createStyle.backgroundColor!.resolve({}),
-        BingoPalette.companionActionSurface);
+        StarryPalette.companionActionSurface);
     expect(createStyle.foregroundColor!.resolve({}),
-        BingoPalette.companionActionInk);
+        StarryPalette.companionActionInk);
     final createIcon = tester.widget<PartnerActionIcon>(find.descendant(
         of: find.widgetWithText(FilledButton, '创建搭子'),
         matching: find.byType(PartnerActionIcon)));
     expect(createIcon.symbol, PartnerActionSymbol.create);
-    expect(createIcon.color, BingoPalette.companionActionIcon);
+    expect(createIcon.color, StarryPalette.companionActionIcon);
     expect(createIcon.size, 25);
     expect(find.byIcon(Icons.add_circle_rounded), findsNothing);
     final profile = find.byTooltip('我的');
@@ -90,12 +91,12 @@ void main() {
     expect(avatar.username, '小夏');
     expect(avatar.size, 42);
     expect(
-        find.descendant(of: profile, matching: find.text('夏')), findsOneWidget);
+        find.descendant(
+            of: profile,
+            matching: find.image(const AssetImage('assets/ink/launch.webp'))),
+        findsOneWidget);
     expect(tester.getSize(find.byType(UserAvatar)), const Size.square(42));
-    final background = tester.widget<DecoratedBox>(
-        find.byKey(const ValueKey('companion-background')));
-    expect((background.decoration as BoxDecoration).gradient,
-        BingoPalette.companionGlow);
+    expect(find.byType(TodayBackdrop), findsOneWidget);
     await tester.tap(profile);
     expect(profileOpened, isTrue);
     expect(tester.takeException(), isNull);
@@ -111,7 +112,7 @@ void main() {
     final pageKey = GlobalKey<RoleHomePageState>();
     var opened = false;
     Widget page(String userId) => MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Scaffold(
             body: RoleHomePage(
                 key: pageKey,
@@ -161,14 +162,14 @@ void main() {
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    const device = MethodChannel('bingo/device_tools');
+    const device = MethodChannel('starry/device_tools');
     tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(device, (_) async => null);
     addTearDown(() => tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(device, null));
     String? opened;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Scaffold(
           body: RoleHomePage(
               userId: 'test-user',

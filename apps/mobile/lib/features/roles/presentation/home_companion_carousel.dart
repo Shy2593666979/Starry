@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/theme/home_palette.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/roles/presentation/home_editorial_art.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/role_avatar_store.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/home_palette.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/roles/presentation/home_editorial_art.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
 import 'package:flutter/material.dart';
 
 /// Home B3 dual-card vertical portrait carousel (双人轮播).
@@ -188,7 +188,7 @@ class _HomeCompanionCarouselState extends State<HomeCompanionCarousel>
               widget.headline!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: BingoTypography.sectionTitle.copyWith(
+              style: StarryTypography.sectionTitle.copyWith(
                 fontSize: narrow ? 19.5 : 21.5,
                 height: 1.2,
                 fontWeight: FontWeight.w800,

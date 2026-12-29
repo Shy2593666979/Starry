@@ -1,4 +1,5 @@
-import 'package:bingo/features/auth/models/auth_models.dart';
+import 'package:starry/core/role_avatar_assets.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
 
 class CommunityShare {
   const CommunityShare(
@@ -7,7 +8,7 @@ class CommunityShare {
       required this.introduction,
       required this.authorName,
       required this.createdAt,
-      this.avatarAsset = 'bingo_logo.png',
+      this.avatarAsset = 'starry_logo.png',
       this.hasAvatar = false,
       this.hasImages = false,
       this.mine = false,
@@ -38,10 +39,15 @@ class CommunityShare {
         .replaceAll(RegExp(r'\s+'), '')
         .toLowerCase()
         .replaceFirst(RegExp(r'^[@＠]'), '');
-    return key.isEmpty || key == 'bingo社区' || key == 'bingo官方' ? null : name;
+    return key.isEmpty || key == 'starry社区' || key == 'starry官方' ? null : name;
   }
 
   final DateTime createdAt;
+  bool get useRemoteAvatar =>
+      hasAvatar &&
+      !(illustratedShares.contains(id) &&
+          roleAvatarFiles.contains(avatarAsset) &&
+          avatarAsset != 'starry_logo.png');
   final bool hasAvatar, hasImages, mine, favorite, liked;
   final String? installedRoleId, parentShareId, roleType, personality;
   final String? speakingStyle;
@@ -88,7 +94,7 @@ class CommunityShare {
       authorName: json['author_name'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
       status: json['status'] as String? ?? 'published',
-      avatarAsset: json['avatar_asset'] as String? ?? 'bingo_logo.png',
+      avatarAsset: json['avatar_asset'] as String? ?? 'starry_logo.png',
       hasAvatar: json['has_avatar'] == true,
       hasImages: json['has_images'] == true,
       mine: json['is_mine'] == true,

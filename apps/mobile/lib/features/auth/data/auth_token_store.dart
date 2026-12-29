@@ -7,7 +7,7 @@ abstract interface class TokenStore {
 }
 
 class AuthTokenStore implements TokenStore {
-  static const _channel = MethodChannel('bingo/secure_storage');
+  static const _channel = MethodChannel('starry/secure_storage');
 
   @override
   Future<String?> read() => _channel.invokeMethod<String>('readToken');

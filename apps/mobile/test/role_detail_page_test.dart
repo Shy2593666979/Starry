@@ -1,13 +1,13 @@
 import 'dart:convert';
 
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/roles/presentation/role_detail_page.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/roles/presentation/role_detail_page.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,7 +42,7 @@ void main() {
     var edits = 0;
     var chats = 0;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: RoleDetailPage(
             role: const RoleOption(
                 id: 'role',
@@ -53,7 +53,7 @@ void main() {
             onChat: (_) async => chats++,
             onEdit: () async => edits++)));
     await tester.pumpAndSettle();
-    final chatButton = find.widgetWithText(FilledButton, '进入聊天');
+    final chatButton = find.widgetWithText(FilledButton, '开始聊天');
     final editButton = find.widgetWithText(ApricotAltButton, '编辑搭子');
     expect(chatButton, findsOneWidget);
     expect(editButton, findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
       const avatar =
           'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jDVsAAAAASUVORK5CYII=';
       await tester.pumpWidget(MaterialApp(
-          theme: buildBingoTheme(),
+          theme: buildStarryTheme(),
           home: RoleDetailPage(
               role: const RoleOption(
                   id: 'role',
@@ -99,7 +99,9 @@ void main() {
       } else {
         expect(
             find.descendant(
-                of: find.byType(UserAvatar), matching: find.text('雨')),
+                of: find.byType(UserAvatar),
+                matching:
+                    find.image(const AssetImage('assets/ink/launch.webp'))),
             findsOneWidget);
       }
       expect(find.byType(AssistantAvatar), findsNWidgets(2));
