@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<title>星语 · 好友分享的 AI 搭子</title>
+<link rel="stylesheet" href="css/style.css?v=3">
+<main>
+  <header><img id="portrait" src="assets/avatars/launch.webp" alt=""><strong id="name">星语</strong></header>
+  <section id="messages" role="log" aria-label="聊天记录"></section>
+  <div id="notice" role="status">正在连接…</div>
+  <footer>
+    <form>
+      <button type="button" id="mic" aria-label="语音输入"><img src="assets/icons/mic.png" alt=""></button>
+      <div id="draft" role="textbox" contenteditable="false" aria-label="消息" enterkeyhint="send" data-hint="说点什么…"></div>
+      <button type="button" id="hold" hidden>按住说话</button>
+      <button type="button" id="smile" aria-label="表情"><img src="assets/icons/smile.png" alt=""></button>
+      <button id="send" aria-label="发送" hidden><svg width="20" height="20" viewBox="0 0 28 28"><path d="M5 14H23M15 6L23 14L15 22" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
+    </form>
+    <div id="emoji" hidden><nav></nav><div id="grid"></div><button id="erase" aria-label="删除">⌫</button></div>
+  </footer>
+  <aside id="record" hidden>
+    <div class="meter"><div id="wave"></div><div id="instruction"></div></div>
+    <div class="targets"><div><i>×</i>取消</div><div><i>文</i>转文字</div></div>
+    <div id="release">松开发送</div>
+  </aside>
+  <dialog id="review"><label for="words">转文字</label><textarea id="words" maxlength="1000"></textarea>
+    <button id="discard">取消</button><button id="confirm">发送</button>
+  </dialog>
+</main>
+<script src="js/chat.mjs?v=3" type="module"></script>
+</html>
