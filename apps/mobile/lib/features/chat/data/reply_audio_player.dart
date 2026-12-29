@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 class ReplyAudioPlayer {
   ReplyAudioPlayer({this.channelSuffix = 'ReplyAudio'});
 
-  static const _channel = MethodChannel('bingo/device_tools');
+  static const _channel = MethodChannel('starry/device_tools');
   final String channelSuffix;
   bool _started = false;
   bool _mayHaveAudio = false;

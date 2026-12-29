@@ -1,17 +1,16 @@
+import 'package:starry/shared/widgets/icon_feedback.dart';
+import 'package:starry/core/theme/today_theme.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_map_cache.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/report_reader.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_map_cache.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const _ink = Color(0xff301910);
-const _orange = Color(0xffff801e);
-const _line = Color(0xffeee5df);
 typedef ReportData = Map<String, dynamic>;
 
 String _kind(String title) => ['早报', '日报', '周报', '晚报', '资讯', '新闻', '月报']
@@ -58,92 +57,92 @@ class _ReportCardState extends State<ReportCard> {
   }
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-      constraints: BoxConstraints(
-          maxWidth: (MediaQuery.sizeOf(context).width * .79).clamp(0, 420)),
-      child: Material(
-          color: Colors.white,
-          elevation: 1.5,
-          shadowColor: const Color(0x25ac754e),
-          borderRadius: BorderRadius.circular(19),
-          clipBehavior: Clip.antiAlias,
-          child: FutureBuilder<ReportData>(
-              future: data,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return TextButton(
-                      onPressed: () => setState(() => data = _load()),
-                      child: const Text('简报加载失败，点击重试'));
-                }
-                final report = snapshot.data;
-                if (report == null) {
-                  return const SizedBox(
-                      height: 110, child: ColoredBox(color: Color(0xffffe8d7)));
-                }
-                return InkWell(
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                            builder: (_) => ReportPage(
-                                report: report,
-                                id: widget.id,
-                                token: widget.token))),
-                    child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                              padding: const EdgeInsets.fromLTRB(2, 2, 2, 0),
-                              child: ClipRRect(
-                                  borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(17)),
-                                  child: _Cover(report))),
-                          Padding(
-                              padding: const EdgeInsets.fromLTRB(23, 8, 20, 0),
-                              child: Column(children: [
-                                for (final item
-                                    in (report['items'] as List).take(3))
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return ConstrainedBox(
+        constraints: BoxConstraints(
+            maxWidth: (MediaQuery.sizeOf(context).width * .79).clamp(0, 420)),
+        child: Material(
+            color: c.bubbleAgent,
+            borderRadius: BorderRadius.circular(19),
+            clipBehavior: Clip.antiAlias,
+            child: FutureBuilder<ReportData>(
+                future: data,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return TextButton(
+                        onPressed: () => setState(() => data = _load()),
+                        child: const Text('简报加载失败，点击重试'));
+                  }
+                  final report = snapshot.data;
+                  if (report == null) {
+                    return SizedBox(
+                        height: 110, child: ColoredBox(color: c.soft));
+                  }
+                  return InkWell(
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                              builder: (_) => ReportPage(
+                                  report: report,
+                                  id: widget.id,
+                                  token: widget.token))),
+                      child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _Cover(report),
+                            Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                child: Column(children: [
+                                  const SizedBox(height: 6),
+                                  for (final (index, item)
+                                      in (report['items'] as List)
+                                          .take(3)
+                                          .indexed)
+                                    Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 8),
+                                        child: Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              _Number(index),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                  child: Text(item['title'],
+                                                      maxLines: 2,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                          color: c.textPrimary,
+                                                          fontSize: 14,
+                                                          height: 1.45,
+                                                          fontWeight:
+                                                              FontWeight.w500)))
+                                            ])),
+                                  const SizedBox(height: 6),
+                                  Divider(height: 1, color: c.divider),
                                   Padding(
                                       padding: const EdgeInsets.symmetric(
-                                          vertical: 6),
+                                          vertical: 14),
                                       child: Row(children: [
-                                        const CircleAvatar(
-                                            radius: 4,
-                                            backgroundColor: _orange),
-                                        const SizedBox(width: 9),
                                         Expanded(
-                                            child: Text(item['title'],
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                    color: Color(0xff211d1b),
-                                                    fontSize: 17,
-                                                    height: 1.35,
+                                            child: Text(
+                                                '共 ${(report["items"] as List).length} 条资讯，查看全部',
+                                                style: TextStyle(
+                                                    color: c.textPrimary,
+                                                    fontSize: 14,
                                                     fontWeight:
-                                                        FontWeight.w600)))
-                                      ])),
-                                const SizedBox(height: 15),
-                                const Divider(height: 1, color: _line),
-                                Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 14),
-                                    child: Row(children: [
-                                      Expanded(
-                                          child: Text(
-                                              '共 ${(report["items"] as List).length} 条资讯，查看全部',
-                                              style: const TextStyle(
-                                                  color: _ink,
-                                                  fontSize: 16,
-                                                  fontWeight:
-                                                      FontWeight.w600))),
-                                      const Icon(
-                                          Icons.arrow_forward_ios_rounded,
-                                          size: 16,
-                                          color: _ink)
-                                    ]))
-                              ]))
-                        ]));
-              })));
+                                                        FontWeight.w600))),
+                                        Icon(Icons.chevron_right_rounded,
+                                            size: 20, color: c.accent)
+                                      ]))
+                                ]))
+                          ]));
+                })));
+  }
 }
 
 class _Cover extends StatelessWidget {
@@ -152,6 +151,7 @@ class _Cover extends StatelessWidget {
   final bool full;
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final date = DateTime.parse(report['date']);
     final items = report['items'] as List;
     final minutes =
@@ -159,115 +159,148 @@ class _Cover extends StatelessWidget {
                 260)
             .ceil()
             .clamp(2, 99);
-    return AspectRatio(
-        aspectRatio: full ? 2.28 : 2.5,
-        child: LayoutBuilder(builder: (context, box) {
-          final w = box.maxWidth;
-          return Stack(fit: StackFit.expand, children: [
-            Image.asset(_coverAsset, fit: BoxFit.fill),
-            Positioned(
-                left: w * .083,
-                top: 0,
-                bottom: full ? w * .055 : w * .05,
-                width: w * .46,
-                child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                        width: w * .46,
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(report['title'],
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                          shadows: const [
-                                            Shadow(
-                                                color: Color(0xff581b09),
-                                                offset: Offset(.7, 0))
-                                          ],
-                                          color: const Color(0xff581b09),
-                                          fontSize: w * (full ? 0.105 : .11),
-                                          height: 1.18,
-                                          letterSpacing: 1))),
-                              SizedBox(height: w * .016),
-                              FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                      '${date.month}月${date.day}日${full ? "  星期${'一二三四五六日'[date.weekday - 1]}" : ""}',
-                                      style: TextStyle(
-                                          fontSize: w * (full ? 0.047 : .054),
-                                          color: const Color(0xff571e10),
-                                          height: 1.3,
-                                          fontWeight: FontWeight.bold))),
-                              if (full) ...[
-                                SizedBox(height: w * .018),
-                                Text('${items.length} 条资讯  ·  约 $minutes 分钟',
-                                    style: TextStyle(
-                                        fontSize: w * .036,
-                                        color: const Color(0xff63361d)))
-                              ]
-                            ]))))
-          ]);
-        }));
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ClipRRect(
+        borderRadius: BorderRadius.circular(full ? 22 : 0),
+        child: DecoratedBox(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: dark
+                        ? [c.solidSurface, const Color(0xff304468)]
+                        : const [
+                            Color(0xfffff9eb),
+                            Color(0xffffeed9),
+                            Color(0xffd9eafd)
+                          ])),
+            child: SizedBox(
+                width: double.infinity,
+                child: Stack(children: [
+                  Positioned.fill(child: CustomPaint(painter: _Hills(dark))),
+                  Positioned(
+                      right: 9,
+                      bottom: full ? 40 : 30,
+                      child: Image.asset('assets/ink/sketch-send.webp',
+                          width: full ? 74 : 52, excludeFromSemantics: true)),
+                  Padding(
+                      padding: EdgeInsets.fromLTRB(full ? 20 : 15,
+                          full ? 20 : 14, full ? 92 : 65, full ? 42 : 30),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                '${date.month}月${date.day}日  ·  星期${'一二三四五六日'[date.weekday - 1]}',
+                                style: TextStyle(
+                                    color: c.textSecondary,
+                                    fontSize: full ? 14 : 12,
+                                    fontWeight: FontWeight.w500)),
+                            const SizedBox(height: 5),
+                            Text(report['title'],
+                                maxLines: full ? null : 2,
+                                overflow: full ? null : TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    color: c.textPrimary,
+                                    fontSize: full ? 27 : 21,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w700)),
+                            if (full) ...[
+                              const SizedBox(height: 8),
+                              Text('${items.length} 条资讯  ·  约 $minutes 分钟读完',
+                                  style: TextStyle(
+                                      color: c.textSecondary, fontSize: 13)),
+                            ]
+                          ])),
+                ]))));
+  }
+}
+
+class _Hills extends CustomPainter {
+  const _Hills(this.dark);
+  final bool dark;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.translate(0, h);
+    final paint = Paint();
+    void hill(Color color, double scale, double offset) {
+      final path = Path()..moveTo(0, 0);
+      for (int i = 0; i <= 100; i++) {
+        final x = i / 100;
+        final y = scale *
+            (.46 +
+                .18 * math.sin(11 * x + offset) +
+                .55 * x * x +
+                .012 * math.sin(i * 2));
+        path.lineTo(w * x, -y);
+      }
+      path.lineTo(w, 0);
+      canvas.drawPath(path, paint..color = color);
+    }
+
+    hill(dark ? const Color(0xff48557a) : const Color(0xffc2d6ed), 35, 3);
+    hill(dark ? const Color(0xff354664) : const Color(0xff97b7dc), 24, 0);
+    hill(dark ? const Color(0xff263a59) : const Color(0xff779ac6), 14, 2);
+  }
+
+  @override
+  bool shouldRepaint(_Hills oldDelegate) => dark != oldDelegate.dark;
+}
+
+class _Number extends StatelessWidget {
+  const _Number(this.index);
+  final int index;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+            color: dark ? const Color(0xff374966) : const Color(0xffe3efff),
+            borderRadius: BorderRadius.circular(8)),
+        child: Text((index + 1).toString().padLeft(2, '0'),
+            style: TextStyle(
+                color: TodayColors.of(context).accent,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                height: 1.45,
+                fontFeatures: const [ui.FontFeature.tabularFigures()])));
   }
 }
 
 class _ReportIcon extends CustomPainter {
-  const _ReportIcon({this.share = false, this.saved = false});
-  final bool share, saved;
+  const _ReportIcon({required this.color});
+  final Color color;
   @override
   void paint(Canvas canvas, Size size) {
     final pen = Paint()
-      ..color = saved ? const Color(0xffe25d29) : const Color(0xff4c2b21)
+      ..color = color
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 1.8
       ..style = PaintingStyle.stroke;
     final path = Path();
-    if (share) {
-      path
-        ..moveTo(11, 13)
-        ..lineTo(11, 2.5)
-        ..moveTo(6.8, 6.6)
-        ..lineTo(11, 2.5)
-        ..lineTo(15.2, 6.6)
-        ..moveTo(6.3, 9.5)
-        ..lineTo(5.5, 9.5)
-        ..quadraticBezierTo(3, 9.5, 3, 12)
-        ..lineTo(3, 17)
-        ..quadraticBezierTo(3, 19.5, 5.5, 19.5)
-        ..lineTo(16.5, 19.5)
-        ..quadraticBezierTo(19, 19.5, 19, 17)
-        ..lineTo(19, 12)
-        ..quadraticBezierTo(19, 9.5, 16.5, 9.5)
-        ..lineTo(15.7, 9.5);
-    } else {
-      path
-        ..moveTo(4.5, 18.8)
-        ..lineTo(4.5, 5.5)
-        ..quadraticBezierTo(4.5, 2.5, 7.5, 2.5)
-        ..lineTo(14.5, 2.5)
-        ..quadraticBezierTo(17.5, 2.5, 17.5, 5.5)
-        ..lineTo(17.5, 18.8)
-        ..quadraticBezierTo(17.5, 20, 16.4, 19.4)
-        ..lineTo(11, 16.1)
-        ..lineTo(5.6, 19.4)
-        ..quadraticBezierTo(4.5, 20, 4.5, 18.8)
-        ..close();
-      if (saved) {
-        canvas.drawPath(path, Paint()..color = pen.color);
-      }
-    }
+    path
+      ..moveTo(11, 13)
+      ..lineTo(11, 2.5)
+      ..moveTo(6.8, 6.6)
+      ..lineTo(11, 2.5)
+      ..lineTo(15.2, 6.6)
+      ..moveTo(6.3, 9.5)
+      ..lineTo(5.5, 9.5)
+      ..quadraticBezierTo(3, 9.5, 3, 12)
+      ..lineTo(3, 17)
+      ..quadraticBezierTo(3, 19.5, 5.5, 19.5)
+      ..lineTo(16.5, 19.5)
+      ..quadraticBezierTo(19, 19.5, 19, 17)
+      ..lineTo(19, 12)
+      ..quadraticBezierTo(19, 9.5, 16.5, 9.5)
+      ..lineTo(15.7, 9.5);
     canvas.drawPath(path, pen);
   }
 
   @override
-  bool shouldRepaint(_ReportIcon old) =>
-      old.share != share || old.saved != saved;
+  bool shouldRepaint(_ReportIcon old) => old.color != color;
 }
 
 class ReportPage extends StatefulWidget {
@@ -280,20 +313,36 @@ class ReportPage extends StatefulWidget {
   State<ReportPage> createState() => _ReportPageState();
 }
 
-class _ReportPageState extends State<ReportPage> {
-  static const device = MethodChannel('bingo/device_tools');
-  final player = ReplyAudioPlayer();
+class _ReportPageState extends State<ReportPage> with WidgetsBindingObserver {
+  static const device = MethodChannel('starry/device_tools');
+
   late final api = HttpApiGateway(config: AppConfig.fromEnvironment())
     ..accessToken = widget.token;
-  int generation = 0;
-  bool playing = false, busy = false;
+
   ReportData get report => widget.report;
   List get items => report['items'];
+  late final ReportReader reader;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final progress =
+        ChatMapCache.get(widget.token, 'report-progress', widget.id) ??
+            <String, dynamic>{};
+    ChatMapCache.put(widget.token, 'report-progress', widget.id, progress);
+    reader = ReportReader(
+        () => api.reportSpeech(widget.id), api.stopGroupSpeech, progress);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) reader.pause();
+  }
+
   @override
   void dispose() {
-    generation++;
-    api.stopGroupSpeech();
-    player.stop();
+    WidgetsBinding.instance.removeObserver(this);
+    reader.dispose();
     api.close();
     super.dispose();
   }
@@ -306,6 +355,7 @@ class _ReportPageState extends State<ReportPage> {
   }
 
   Future<void> launch(String action, String value) async {
+    reader.pause();
     try {
       await device.invokeMethod<void>(action, value);
     } on Exception {
@@ -313,210 +363,176 @@ class _ReportPageState extends State<ReportPage> {
     }
   }
 
-  Future<void> bookmark() async {
-    if (busy) return;
-    busy = true;
-    final value = report['bookmarked'] != true;
-    try {
-      await api.bookmarkReport(widget.id, value);
-      if (mounted) setState(() => report['bookmarked'] = value);
-    } catch (_) {
-      error('收藏状态更新失败');
-    } finally {
-      busy = false;
-    }
-  }
-
-  Future<void> listen() async {
-    final current = ++generation;
-    setState(() => playing = !playing);
-    if (!playing) {
-      api.stopGroupSpeech();
-      await player.stop();
-      return;
-    }
-    try {
-      var heard = false;
-      await for (final chunk in api.reportSpeech(widget.id)) {
-        if (generation != current) return;
-        if (chunk.isEmpty) continue;
-        heard = true;
-        await player.add(chunk);
-      }
-      if (generation != current) return;
-      if (!heard) throw StateError('empty speech');
-      await player.finish();
-    } catch (_) {
-      if (generation == current) {
-        await player.stop();
-        error('暂时无法朗读，请稍后再试');
-      }
-    } finally {
-      if (generation == current && mounted) setState(() => playing = false);
-    }
-  }
+  Widget _controls(TodayColors c, String kind) => ListenableBuilder(
+      listenable: reader,
+      builder: (context, _) {
+        final time = reader.elapsed;
+        final label = reader.playing
+            ? '暂停朗读'
+            : reader.paused
+                ? '继续朗读'
+                : '听${report["name"]}读$kind';
+        return SafeArea(
+            top: false,
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                child: Material(
+                    color: Theme.of(context).brightness == Brightness.light
+                        ? const Color(0xffffefc3)
+                        : c.solidSurface,
+                    shape: StadiumBorder(
+                        side:
+                            BorderSide(color: c.accent.withValues(alpha: .6))),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                        onTap: () {
+                          if (reader.playing) {
+                            reader.pause();
+                          } else {
+                            reader.play();
+                          }
+                        },
+                        child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
+                            child: Row(children: [
+                              CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: c.accent,
+                                  child: Icon(
+                                      reader.playing
+                                          ? Icons.pause_rounded
+                                          : Icons.play_arrow_rounded,
+                                      color: c.solidSurface)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                  child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Text(label,
+                                        style: TextStyle(
+                                            color: c.textPrimary,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600)),
+                                    if (reader.reason != null)
+                                      Text(reader.reason!,
+                                          style: TextStyle(
+                                              color: c.textSecondary,
+                                              fontSize: 12))
+                                  ])),
+                              if (reader.playing || reader.paused)
+                                Text(
+                                    '${time.inMinutes}:${(time.inSeconds % 60).toString().padLeft(2, "0")}',
+                                    style: TextStyle(
+                                        color: c.textSecondary,
+                                        fontFeatures: const [
+                                          ui.FontFeature.tabularFigures()
+                                        ]))
+                              else
+                                Image.asset('assets/ink/mini-headphones.png',
+                                    width: 32, excludeFromSemantics: true)
+                            ]))))));
+      });
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final kind = _kind(report['title']);
-    final share = [
-      '${report["title"]} · ${report["date"]}',
-      for (final i in items)
-        [i['title'], i['body'], if (i['source'] != null) i['source']].join('\n')
-    ].join('\n\n');
-    return Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-            backgroundColor: const Color(0xffffdacd),
-            scrolledUnderElevation: 0,
-            systemOverlayStyle: SystemUiOverlayStyle.dark
-                .copyWith(statusBarColor: Colors.transparent),
-            flexibleSpace: const DecoratedBox(
-                decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [
-                  Color(0xfffddacf),
-                  Color(0xfffdcbbf),
-                  Color(0xfffebbb2)
-                ])),
-                child: DecoratedBox(
-                    decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0x9ffff7ee), Color(0x00fff7ee)])))),
-            foregroundColor: _ink,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            toolbarHeight: 50,
-            leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 21),
-                onPressed: () => Navigator.maybePop(context)),
-            actions: [
-              Stack(alignment: Alignment.center, children: [
-                Positioned.fill(
-                    top: 6,
-                    bottom: 6,
-                    child: DecoratedBox(
-                        decoration: BoxDecoration(
-                            color: const Color(0x99fffaf6),
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                                color: const Color(0x99ffffff), width: .8)))),
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                      tooltip: report['bookmarked'] == true ? '取消收藏' : '收藏',
-                      onPressed: bookmark,
-                      icon: CustomPaint(
-                          size: const Size.square(22),
-                          painter: _ReportIcon(
-                              saved: report['bookmarked'] == true))),
-                  const SizedBox(
-                      height: 16,
-                      child: VerticalDivider(
-                          width: 1, thickness: .8, color: Color(0x305c2a18))),
-                  IconButton(
-                      tooltip: '分享',
-                      onPressed: () => showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            useSafeArea: true,
-                            backgroundColor: const Color(0xfffcf5ed),
-                            clipBehavior: Clip.antiAlias,
-                            builder: (_) =>
-                                _ReportExport(report: report, text: share),
-                          ),
-                      icon: const CustomPaint(
-                          size: Size.square(22),
-                          painter: _ReportIcon(share: true))),
-                ])
-              ]),
-              const SizedBox(width: 14)
-            ]),
-        body: SafeArea(
-            top: false,
-            child: ListView(padding: EdgeInsets.zero, children: [
-              _Cover(report, full: true),
-              Padding(
-                  padding: const EdgeInsets.fromLTRB(17, 17, 17, 10),
-                  child: Material(
-                      color: const Color(0xffffe5d5),
-                      borderRadius: BorderRadius.circular(22),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                          onTap: listen,
-                          child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 15, vertical: 8),
-                              child: Row(children: [
-                                CircleAvatar(
-                                    radius: 17,
-                                    backgroundColor: _orange,
-                                    child: Icon(
-                                        playing
-                                            ? Icons.stop_rounded
-                                            : Icons.play_arrow_rounded,
-                                        color: Colors.white,
-                                        size: 26)),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                    child: Text(
-                                        playing
-                                            ? '停止朗读'
-                                            : '听${report["name"]}读$kind',
-                                        style: const TextStyle(
-                                            color: _ink,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 18))),
-                                for (final h in [8, 16, 24, 16, 8])
-                                  Container(
-                                      height: h.toDouble(),
-                                      width: 3,
-                                      margin: const EdgeInsets.symmetric(
-                                          horizontal: 2),
-                                      decoration: BoxDecoration(
-                                          color: _orange,
-                                          borderRadius:
-                                              BorderRadius.circular(2)))
-                              ]))))),
-              for (int i = 0; i < items.length; i++) ...[
-                if (i > 0)
-                  const Divider(
-                      height: 1, indent: 20, endIndent: 16, color: _line),
-                _Article(items[i],
-                    onOpen: (url) => launch('openReportSource', url)),
-              ],
-              const SizedBox(height: 32)
-            ])));
+    return PopScope<void>(
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) reader.pause();
+        },
+        child: TodayBackdrop(
+            child: Scaffold(
+                bottomNavigationBar: _controls(c, kind),
+                backgroundColor: Colors.transparent,
+                appBar: AppBar(
+                    backgroundColor: Colors.transparent,
+                    scrolledUnderElevation: 0,
+                    systemOverlayStyle: c.systemOverlayStyle,
+                    foregroundColor: c.textPrimary,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 0,
+                    toolbarHeight: 54,
+                    centerTitle: true,
+                    title: Text(kind,
+                        style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: c.textPrimary)),
+                    leading: IconButton(
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                            size: 21),
+                        onPressed: () => Navigator.maybePop(context)),
+                    actions: [
+                      IconButton(
+                          tooltip: '分享',
+                          onPressed: () {
+                            reader.pause();
+                            showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              backgroundColor: c.paper,
+                              clipBehavior: Clip.antiAlias,
+                              builder: (_) => _ReportExport(report: report),
+                            );
+                          },
+                          icon: CustomPaint(
+                              size: const Size.square(22),
+                              painter: _ReportIcon(color: c.textPrimary))),
+                      const SizedBox(width: 4)
+                    ]),
+                body: SafeArea(
+                    top: false,
+                    child: ListView(
+                        padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                        children: [
+                          _Cover(report, full: true),
+                          for (int i = 0; i < items.length; i++)
+                            Container(
+                                margin: const EdgeInsets.only(top: 12),
+                                decoration: BoxDecoration(
+                                    color: c.cardPrimary,
+                                    border: Border.all(color: c.cardBorder),
+                                    borderRadius: BorderRadius.circular(20)),
+                                child: _Article(items[i], i,
+                                    onOpen: (url) =>
+                                        launch('openReportSource', url))),
+                          const SizedBox(height: 32)
+                        ])))));
   }
 }
 
 class _Article extends StatelessWidget {
-  const _Article(this.item, {this.onOpen});
+  const _Article(this.item, this.index, {this.onOpen});
+  final int index;
   final ReportData item;
   final ValueChanged<String>? onOpen;
   @override
-  Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 15, 15, 13),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-            margin: const EdgeInsets.only(top: 4, right: 12),
-            width: 5,
-            height: 22,
-            decoration: BoxDecoration(
-                color: _orange, borderRadius: BorderRadius.circular(4))),
-        Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item['title'],
-              style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  height: 1.4,
-                  color: _ink)),
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+                padding: const EdgeInsets.only(top: 2), child: _Number(index)),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(item['title'],
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                        color: c.textPrimary)))
+          ]),
           const SizedBox(height: 7),
           Text(item['body'],
-              style: const TextStyle(
-                  fontSize: 15.5, height: 1.62, color: Color(0xff211d1b))),
+              style:
+                  TextStyle(fontSize: 15, height: 1.75, color: c.textPrimary)),
           if (item['photo'] case final String url when url.isNotEmpty)
             Image(
                 image: _photoProvider(url),
@@ -538,33 +554,28 @@ class _Article extends StatelessWidget {
               Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(Uri.tryParse(source)?.host ?? '',
-                      style: const TextStyle(
-                          color: Color(0xff716c68), fontSize: 13)))
+                      style: TextStyle(color: c.textSecondary, fontSize: 13)))
             else
               InkWell(
                   onTap: () => onOpen!(source),
-                  child: const Padding(
-                      padding: EdgeInsets.only(top: 6, bottom: 3),
+                  child: Padding(
+                      padding: const EdgeInsets.only(top: 12, bottom: 3),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text('查看来源 ',
-                            style: TextStyle(
-                                color: Color(0xff716c68), fontSize: 14)),
+                            style: TextStyle(color: c.accent, fontSize: 13)),
                         Icon(Icons.north_east_rounded,
-                            color: Color(0xff716c68), size: 16)
+                            color: c.accent, size: 15)
                       ])))
-        ]))
-      ]));
+        ]));
+  }
 }
 
-const _reportQr = 'assets/images/report_qr.png';
-const _coverAsset = 'assets/entertainment/report.webp';
 ImageProvider _photoProvider(String url) =>
     ResizeImage(NetworkImage(url), width: 1000);
 
 class _ReportExport extends StatefulWidget {
-  const _ReportExport({required this.report, required this.text});
+  const _ReportExport({required this.report});
   final ReportData report;
-  final String text;
   @override
   State<_ReportExport> createState() => _ReportExportState();
 }
@@ -576,8 +587,6 @@ class _ReportExportState extends State<_ReportExport> {
   Future<Uint8List?> render() async {
     // Resolve off-screen photos as well. Broken links collapse just as in the reader.
     await Future.wait([
-      precacheImage(const AssetImage(_coverAsset), context),
-      precacheImage(const AssetImage(_reportQr), context),
       for (final item in items)
         if (item['photo'] case final String url when url.isNotEmpty)
           precacheImage(_photoProvider(url), context, onError: (_, __) {})
@@ -608,8 +617,7 @@ class _ReportExportState extends State<_ReportExport> {
       failure = null;
     });
     try {
-      final Object? payload =
-          action == 'shareReport' ? widget.text : await render();
+      final payload = await render();
       if (!mounted ||
           payload == null ||
           ModalRoute.of(context)?.isCurrent != true) {
@@ -622,7 +630,7 @@ class _ReportExportState extends State<_ReportExport> {
       Navigator.of(context).pop();
       if (action == 'saveReportImage') {
         messenger.showSnackBar(SnackBar(
-            content: Text(result == 'album' ? '已保存到相册 · Bingo' : '已保存到手机')));
+            content: Text(result == 'album' ? '已保存到相册 · 星语' : '已保存到手机')));
       }
     } catch (_) {
       if (mounted) {
@@ -635,107 +643,235 @@ class _ReportExportState extends State<_ReportExport> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-          heightFactor: .88,
-          child: Column(children: [
-            Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(children: [
-                  const SizedBox(width: 48),
-                  const Expanded(
-                      child: Text('分享简报',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              color: _ink,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold))),
-                  IconButton(
-                      tooltip: '关闭',
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded,
-                          color: _ink, size: 22))
-                ])),
-            Expanded(
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: SingleChildScrollView(
-                            child: RepaintBoundary(
-                                key: boundary,
-                                child: ColoredBox(
-                                    color: Colors.white,
-                                    child: MediaQuery.withNoTextScaling(
-                                        child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                          _Cover(widget.report, full: true),
-                                          for (var i = 0;
-                                              i < items.length;
-                                              i++) ...[
-                                            if (i > 0)
-                                              const Divider(
-                                                  height: 1,
-                                                  indent: 20,
-                                                  endIndent: 16,
-                                                  color: _line),
-                                            _Article(items[i])
-                                          ],
-                                          const Divider(
-                                              height: 1,
-                                              indent: 20,
-                                              endIndent: 20,
-                                              color: _line),
-                                          const SizedBox(height: 16),
-                                          Image.asset(_reportQr,
-                                              width: 124,
-                                              height: 124,
-                                              filterQuality:
-                                                  FilterQuality.medium,
-                                              semanticLabel:
-                                                  'Bingo GitHub 仓库二维码'),
-                                          const SizedBox(height: 6),
-                                          const Text('扫码查看 Bingo 开源项目',
-                                              style: TextStyle(
-                                                  fontSize: 13,
-                                                  color: Color(0xff806858))),
-                                          const SizedBox(height: 20),
-                                        ])))))))),
-            if (busy)
-              const LinearProgressIndicator(color: _orange, minHeight: 2),
-            if (failure != null)
-              Text(failure!, style: const TextStyle(color: Colors.red)),
-            Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                child: Row(children: [
-                  for (final (icon, title, action) in const [
-                    (Icons.ios_share_rounded, '分享长图', 'shareReportImage'),
-                    (Icons.save_alt_rounded, '保存到手机', 'saveReportImage'),
-                    (Icons.text_snippet_outlined, '分享文字', 'shareReport'),
-                  ])
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return SafeArea(
+        top: false,
+        child: FractionallySizedBox(
+            heightFactor: .88,
+            child: Column(children: [
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(children: [
+                    const SizedBox(width: 48),
                     Expanded(
-                        child: TextButton(
-                            onPressed: busy ? null : () => export(action),
-                            style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 6, horizontal: 2),
-                                foregroundColor: _ink),
-                            child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  CircleAvatar(
-                                      backgroundColor: Colors.white,
-                                      radius: 22,
-                                      child: Icon(icon,
-                                          color: const Color(0xffdf6029),
-                                          size: 22)),
-                                  const SizedBox(height: 6),
-                                  Text(title,
-                                      style: const TextStyle(fontSize: 13))
-                                ])))
-                ]))
-          ])));
+                        child: Text('分享到',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: c.textPrimary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold))),
+                    IconButton(
+                        tooltip: '关闭',
+                        onPressed: () => Navigator.pop(context),
+                        icon: Icon(Icons.close_rounded,
+                            color: c.textPrimary, size: 22))
+                  ])),
+              Expanded(
+                  child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: SingleChildScrollView(
+                              child: RepaintBoundary(
+                                  key: boundary,
+                                  child: ColoredBox(
+                                      color: c.solidSurface,
+                                      child: MediaQuery.withNoTextScaling(
+                                          child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                            _Cover(widget.report, full: true),
+                                            for (var i = 0;
+                                                i < items.length;
+                                                i++) ...[
+                                              if (i > 0)
+                                                Divider(
+                                                    height: 1,
+                                                    indent: 20,
+                                                    endIndent: 16,
+                                                    color: c.divider),
+                                              _Article(items[i], i)
+                                            ],
+                                          ])))))))),
+              if (busy) LinearProgressIndicator(color: c.accent, minHeight: 2),
+              if (failure != null)
+                Text(failure!, style: TextStyle(color: c.danger)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 12, 6, 16),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final width = math.max(
+                      constraints.maxWidth / 5,
+                      math.max(70.0,
+                          MediaQuery.textScalerOf(context).scale(14) * 4 + 10));
+                  return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: [
+                        for (final (title, action) in const [
+                          ('微信', 'reportWeChat'),
+                          ('朋友圈', 'reportMoments'),
+                          ('小红书', 'reportXhs'),
+                          ('保存图片', 'saveReportImage'),
+                          ('更多', 'shareReportImage'),
+                        ])
+                          SizedBox(
+                              width: width,
+                              child: IconFeedback(
+                                         size: const Size.square(52), top: 4,
+                                  onTap: busy ? null : () => export(action),
+                                  child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 4),
+                                      child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _ShareBadge(action),
+                                            const SizedBox(height: 9),
+                                            Text(title,
+                                                style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w400,
+                                                    color: c.textPrimary)),
+                                          ]))))
+                      ]));
+                }),
+              )
+            ])));
+  }
+}
+
+class _ShareBadge extends StatelessWidget {
+  const _ShareBadge(this.action);
+  final String action;
+  @override
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return ExcludeSemantics(
+        child: Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: switch (action) {
+                  'reportWeChat' || 'reportMoments' => const Color(0xff16c766),
+                  'reportXhs' => const Color(0xffff2442),
+                  _ => Theme.of(context).brightness == Brightness.light
+                      ? Colors.white
+                      : c.cardPrimary,
+                }),
+            child: switch (action) {
+              'reportWeChat' || 'reportMoments' => CustomPaint(
+                  size: const Size.square(34),
+                  painter: _SocialMark(action == 'reportMoments')),
+              'reportXhs' => const Text('小红书',
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(
+                      fontSize: 14,
+                      letterSpacing: -.6,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white)),
+              'saveReportImage' => CustomPaint(
+                  size: const Size.square(30),
+                  painter: _SavePictureMark(c.textPrimary)),
+              _ =>
+                Icon(Icons.more_horiz_rounded, color: c.textPrimary, size: 29)
+            }));
+  }
+}
+
+class _SavePictureMark extends CustomPainter {
+  const _SavePictureMark(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final frame = Path()
+      ..moveTo(14, 25)
+      ..lineTo(7, 25)
+      ..quadraticBezierTo(3, 25, 3, 21)
+      ..lineTo(3, 8)
+      ..quadraticBezierTo(3, 4, 7, 4)
+      ..lineTo(21, 4)
+      ..quadraticBezierTo(25, 4, 25, 8)
+      ..lineTo(25, 13);
+    final hills = Path()
+      ..moveTo(3, 20)
+      ..lineTo(9, 14)
+      ..quadraticBezierTo(10.5, 12.5, 12, 14)
+      ..lineTo(14, 16)
+      ..lineTo(17.5, 12.5)
+      ..quadraticBezierTo(19, 11, 20.5, 12.5)
+      ..lineTo(22, 14);
+    canvas.drawPath(frame, ink);
+    canvas.drawPath(hills, ink);
+    canvas.drawCircle(
+        const Offset(9, 9), 1.85, Paint()..color = const Color(0xffefa122));
+    canvas.drawPath(
+        Path()
+          ..moveTo(22, 17)
+          ..lineTo(22, 27)
+          ..moveTo(17.5, 22.5)
+          ..lineTo(22, 27)
+          ..lineTo(26.5, 22.5),
+        ink);
+  }
+
+  @override
+  bool shouldRepaint(_SavePictureMark oldDelegate) =>
+      color != oldDelegate.color;
+}
+
+class _SocialMark extends CustomPainter {
+  const _SocialMark(this.moments);
+  final bool moments;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final white = Paint()
+      ..color = Colors.white
+      ..isAntiAlias = true;
+    if (moments) {
+      canvas.translate(17, 17);
+      white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.65
+        ..strokeCap = StrokeCap.round;
+      canvas.drawCircle(Offset.zero, 14.5, white);
+      for (int i = 0; i < 8; i++) {
+        canvas.drawLine(
+            const Offset(-12.98, -6.45), const Offset(2.67, -6.45), white);
+        canvas.rotate(math.pi / 4);
+      }
+      return;
+    }
+    void bubble(double x, double y, double r, bool right) {
+      final side = right ? 1 : -1;
+      final oval =
+          Rect.fromCenter(center: Offset(x, y), width: r * 2, height: r * 1.65);
+      final tail = Path()
+        ..moveTo(x + side * r * .5, y + r * .5)
+        ..lineTo(x + side * r * .66, y + r * .97)
+        ..lineTo(x + side * r * .1, y + r * .65)
+        ..close();
+      final green = Paint()..color = const Color(0xff16c766);
+      if (right) canvas.drawOval(oval.inflate(1.1), green);
+      canvas.drawOval(oval, white);
+      canvas.drawPath(tail, white);
+      for (final dx in [-.35, .35]) {
+        canvas.drawCircle(Offset(x + r * dx, y - r * .18), r * .115, green);
+      }
+    }
+
+    bubble(12.5, 13, 11.4, false);
+    bubble(23.5, 21, 9.5, true);
+  }
+
+  @override
+  bool shouldRepaint(_SocialMark oldDelegate) => oldDelegate.moments != moments;
 }

@@ -1,5 +1,5 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/shared/widgets/birthday_picker_sheet.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/shared/widgets/birthday_picker_sheet.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +8,7 @@ void main() {
   Future<void> openPicker(WidgetTester tester, DateTime initial,
       ValueChanged<DateTime?> onPicked) async {
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Scaffold(
             body: Builder(
                 builder: (context) => TextButton(
@@ -27,7 +27,7 @@ void main() {
         tester.widget<CupertinoPicker>(find.byType(CupertinoPicker).at(1));
     month.scrollController!.jumpToItem(1);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确定'));
+    await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
     expect(result, DateTime(2023, 2, 28));
     expect(tester.takeException(), isNull);
@@ -40,7 +40,7 @@ void main() {
         tester.widget<CupertinoPicker>(find.byType(CupertinoPicker).first);
     year.scrollController!.jumpToItem(2023 - 1900);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确定'));
+    await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
     expect(result, DateTime(2023, 2, 28));
     expect(tester.takeException(), isNull);
@@ -51,7 +51,7 @@ void main() {
     final today = DateUtils.dateOnly(DateTime.now());
     await openPicker(
         tester, today.add(const Duration(days: 365)), (date) => result = date);
-    await tester.tap(find.text('确定'));
+    await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
     expect(result, today);
     expect(tester.takeException(), isNull);

@@ -1,12 +1,12 @@
 import 'dart:convert';
-import 'package:bingo/features/chat/presentation/widgets/message_input.dart';
+import 'package:starry/features/chat/presentation/widgets/message_input.dart';
 import 'dart:async';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
-import 'package:bingo/features/chat/presentation/chat_page.dart';
-import 'package:bingo/features/chat/presentation/companion_moment_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/presentation/chat_page.dart';
+import 'package:starry/features/chat/presentation/companion_moment_page.dart';
 
-import 'package:bingo/features/chat/presentation/widgets/chat_menu_icon.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_menu_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,8 +94,8 @@ void main() {
   final nativeCalls = <MethodCall>[];
   late ChatController controller;
   late _Gateway gateway;
-  const storeChannel = MethodChannel('bingo/local_chat');
-  const deviceChannel = MethodChannel('bingo/device_tools');
+  const storeChannel = MethodChannel('starry/local_chat');
+  const deviceChannel = MethodChannel('starry/device_tools');
 
   setUp(() async {
     saved.clear();

@@ -1,4 +1,4 @@
-import 'package:bingo/features/roles/data/local_role_order_store.dart';
+import 'package:starry/features/roles/data/local_role_order_store.dart';
 
 class MemoryRoleOrderStore implements LocalRoleOrderStore {
   final Map<String, List<String>> orders = {};

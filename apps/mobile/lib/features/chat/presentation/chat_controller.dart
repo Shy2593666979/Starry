@@ -1,16 +1,16 @@
-import 'package:bingo/features/stickers/sticker.dart';
-import 'package:bingo/features/chat/data/message_presentation_store.dart';
+import 'package:starry/features/stickers/sticker.dart';
+import 'package:starry/features/chat/data/message_presentation_store.dart';
 import 'dart:async';
-import 'package:bingo/features/chat/presentation/bubble_pacer.dart';
-import 'package:bingo/core/device/device_tool_executor.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/local_chat_store.dart';
-import 'package:bingo/features/chat/data/companion_store.dart';
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
-import 'package:bingo/features/chat/data/segmented_reply_audio.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/models/assistant_segments.dart';
-import 'package:bingo/features/chat/models/chat_location.dart';
+import 'package:starry/features/chat/presentation/bubble_pacer.dart';
+import 'package:starry/core/device/device_tool_executor.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/local_chat_store.dart';
+import 'package:starry/features/chat/data/companion_store.dart';
+import 'package:starry/features/chat/data/reply_audio_player.dart';
+import 'package:starry/features/chat/data/segmented_reply_audio.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/models/assistant_segments.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
 import 'package:flutter/foundation.dart';
 
 enum ChatStatus { idle, sending, failed }
@@ -627,6 +627,8 @@ class ChatController extends ChangeNotifier {
         await _persist();
       }
       var segmentIndex = 0;
+      // Each spoken bubble owns the cards that follow it in this reply.
+      List<int>? currentGroup;
       final events = momentFeature != null
           ? momentGateway!.finishMoment(
               conversationId: _conversationId!,
@@ -711,11 +713,27 @@ class ChatController extends ChangeNotifier {
             _addMessage(message);
             if (!_bubblePacingSuspended) {
               final messageIndex = _messages.length - 1;
+              if (event.voiceClip == null && isCardOnlySegment(message.content)) {
+                // Card-only segments have no speech. Never switch the active
+                // audio index or add a reading delay for their encoded payload.
+                final group = currentGroup;
+                if (group != null &&
+                    _hiddenBubbleIds.contains(_messages[group.first].id)) {
+                  group.add(messageIndex);
+                  _hiddenBubbleIds.add(message.id);
+                }
+                await _persist();
+                notifyListeners();
+                continue;
+              }
+              final group = currentGroup = [messageIndex];
               final audioIndex = _acceptAudio ? event.segmentIndex : null;
               _hiddenBubbleIds.add(message.id);
               _bubblePacer.enqueue(message.content, () {
                 if (generation != _runSequence) return;
-                _hiddenBubbleIds.remove(_messages[messageIndex].id);
+                for (final index in group) {
+                  _hiddenBubbleIds.remove(_messages[index].id);
+                }
                 notifyListeners();
                 if (audioIndex != null && _acceptAudio && _speechActive) {
                   _segmentedAudio.reveal(audioIndex);

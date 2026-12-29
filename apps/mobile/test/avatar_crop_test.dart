@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:bingo/features/auth/presentation/avatar_crop_page.dart';
+import 'package:starry/features/auth/presentation/avatar_crop_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,11 +39,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ClipRSuperellipse), findsOneWidget);
     expect(find.byType(ClipOval), findsNothing);
-    await tester.ensureVisible(find.text('使用这张头像'));
+    await tester.ensureVisible(find.text('使用头像'));
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       final button = tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '使用这张头像'));
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '使用头像'));
       await (button.onPressed as dynamic)();
     });
     await tester.pumpAndSettle();

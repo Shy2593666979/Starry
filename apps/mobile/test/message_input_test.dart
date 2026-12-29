@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_input.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_menu_icon.dart';
-import 'package:bingo/features/stickers/sticker_widgets.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/presentation/widgets/message_input.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_menu_icon.dart';
+import 'package:starry/features/stickers/sticker_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,8 +44,8 @@ class _FakeRealtimeSession implements RealtimeTranscriptionSession {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const deviceChannel = MethodChannel('bingo/device_tools');
-  const audioControlChannel = MethodChannel('bingo/audio_stream');
+  const deviceChannel = MethodChannel('starry/device_tools');
+  const audioControlChannel = MethodChannel('starry/audio_stream');
 
   testWidgets('group plus offers only photo camera phone and location',
       (tester) async {
@@ -85,7 +85,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     String? sent;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Scaffold(
             body: Align(
                 alignment: Alignment.bottomCenter,
@@ -99,9 +99,14 @@ void main() {
     await tester.pumpAndSettle();
     final plus = find.byTooltip('更多功能'), send = find.byTooltip('发送消息');
     expect(send, findsNothing);
-    expect(tester.getSize(plus), const Size(43, 43));
+    expect(tester.getSize(plus), const Size(34, 40));
     expect(
-        tester.getSize(find.byKey(const ValueKey('more'))), const Size(27, 27));
+        tester.getSize(find.byKey(const ValueKey('more'))), const Size(30, 30));
+    final input = tester.widget<TextField>(find.byType(TextField));
+    expect(input.style?.fontSize, 16);
+    expect(input.decoration?.hintStyle?.fontSize, 15);
+    expect(input.style?.fontWeight, FontWeight.w400);
+    expect(input.decoration?.hintStyle?.fontWeight, FontWeight.w400);
     expect(tester.getCenter(find.byTooltip('语音输入')).dx,
         lessThan(tester.getCenter(find.byType(TextField)).dx));
     final actionPosition = tester.getCenter(plus);
@@ -111,8 +116,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(plus, findsNothing);
     expect(
-        tester.getSize(find.byKey(const ValueKey('send'))), const Size(34, 34));
-    expect(tester.getSize(send), const Size(43, 43));
+        tester.getSize(find.byKey(const ValueKey('send'))), const Size(32, 32));
+    expect(tester.getSize(send), const Size(34, 40));
     expect(tester.getCenter(send), actionPosition);
     await tester.tap(send);
     await tester.pumpAndSettle();
@@ -265,7 +270,7 @@ void main() {
               of: find.byWidget(icon.widget), matching: find.byType(Container))
           .first);
       expect((container.decoration as BoxDecoration).color,
-          BingoPalette.chatMenuSurface);
+          StarryPalette.chatMenuSurface);
     }
 
     await tester.tap(find.text('电话'));
@@ -438,7 +443,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
     unawaited(messenger.handlePlatformMessage(
-      'bingo/audio_stream',
+      'starry/audio_stream',
       const StandardMethodCodec().encodeSuccessEnvelope(Uint8List(32000)),
       (_) {},
     ));

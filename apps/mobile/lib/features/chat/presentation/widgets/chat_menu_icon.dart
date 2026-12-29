@@ -1,4 +1,4 @@
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 enum ChatMenuSymbol { photo, camera, call, point, focus, promise, sleep, diary }
@@ -9,7 +9,7 @@ class ChatMenuIcon extends StatelessWidget {
     required this.symbol,
     this.size = 22,
     this.menuTile = false,
-    this.color = BingoPalette.chatMenuInk,
+    this.color = StarryPalette.chatMenuInk,
   });
 
   final ChatMenuSymbol symbol;

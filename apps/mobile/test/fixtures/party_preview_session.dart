@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'package:flutter/foundation.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
 
 enum PreviewPhase { truth, identity, night, discussion, vote, result }
 

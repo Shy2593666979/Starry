@@ -1,4 +1,4 @@
-import 'package:bingo/core/device/nearby_location.dart';
+import 'package:starry/core/device/nearby_location.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -28,7 +28,7 @@ void main() {
     }
   });
   test('coordinates are request metadata and fail closed', () async {
-    const channel = MethodChannel('bingo/region_location');
+    const channel = MethodChannel('starry/region_location');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     var status = 'success';

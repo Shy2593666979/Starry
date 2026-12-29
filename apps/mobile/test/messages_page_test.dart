@@ -1,13 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/theme/home_palette.dart';
-import 'package:bingo/core/widgets/unread_badge.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/conversations/presentation/messages_page.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/core/design/ink_menu.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/home_palette.dart';
+import 'package:starry/core/widgets/unread_badge.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/conversations/presentation/messages_page.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,7 +110,149 @@ class _PendingGateway extends _Gateway {
   }
 }
 
+class _PartialGateway extends _Gateway {
+  Object? roleFailure, groupFailure;
+  int roleCalls = 0, groupCalls = 0;
+  @override
+  Future<List<RoleOption>> listRoles() async {
+    roleCalls++;
+    if (roleFailure case final error?) throw error;
+    return super.listRoles();
+  }
+
+  @override
+  Future<List<ChatGroup>> listGroups() async {
+    groupCalls++;
+    if (groupFailure case final error?) throw error;
+    return super.listGroups();
+  }
+}
+
 void main() {
+  Future<MessagesPageState> openList(
+      WidgetTester tester, _Gateway gateway) async {
+    addTearDown(gateway.close);
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: MessagesPage(
+      gateway: gateway,
+      groups: gateway,
+      onRole: (_) async {},
+      onGroup: (_) async {},
+      onCreate: () {},
+      onPartners: () {},
+    ))));
+    await tester.pumpAndSettle();
+    return tester.state<MessagesPageState>(find.byType(MessagesPage));
+  }
+
+  testWidgets('time stays beside name and read previews use full second row',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final gateway = _Gateway();
+    const preview = '我刚试了你推荐的游戏，超好玩！';
+    gateway.roles[1]['unread_count'] = 0;
+    gateway.roles[1]['last_message'] = preview;
+    await openList(tester, gateway);
+    final row = find.byKey(const ValueKey('chat-two'));
+    final texts = find.descendant(of: row, matching: find.byType(Text));
+    final name = find.text('暖暖');
+    final message = find.text(preview);
+    final date = texts.at(1);
+    expect(tester.getCenter(date).dy, closeTo(tester.getCenter(name).dy, 1));
+    expect(
+        tester.getRect(message).right, closeTo(tester.getRect(date).right, 1));
+    expect(tester.widget<Text>(message).style!.fontWeight, FontWeight.w400);
+    expect(tester.widget<Text>(name).style!.fontSize, 15);
+    expect(tester.widget<Text>(name).style!.fontWeight, FontWeight.w600);
+    expect(tester.widget<Text>(date).style!.fontSize, 12);
+    expect(tester.widget<Text>(date).style!.fontWeight, FontWeight.w400);
+    expect(tester.widget<Text>(message).style!.fontSize, 14);
+  });
+
+  testWidgets('group timeout preserves single chats and retries only groups',
+      (tester) async {
+    final gateway = _PartialGateway()..groupFailure = TimeoutException('group');
+    await openList(tester, gateway);
+    expect(find.text('甜甜'), findsOneWidget);
+    expect(find.text('群聊 · 连接超时'), findsOneWidget);
+    await tester.tap(find.text('单聊'));
+    await tester.pumpAndSettle();
+    expect(find.text('重试'), findsNothing);
+    await tester.tap(find.text('全部'));
+    await tester.pumpAndSettle();
+    gateway.groupFailure = null;
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(gateway.roleCalls, 1);
+    expect(gateway.groupCalls, 2);
+    expect(find.text('深夜心情树洞'), findsOneWidget);
+    expect(find.text('重试'), findsNothing);
+  });
+
+  testWidgets('invalid role data leaves the group accessible', (tester) async {
+    final gateway = _PartialGateway()
+      ..roleFailure = const FormatException('private');
+    await openList(tester, gateway);
+    expect(find.text('单聊 · 返回的数据格式异常'), findsOneWidget);
+    expect(find.text('深夜心情树洞'), findsOneWidget);
+    expect(find.textContaining('private'), findsNothing);
+    expect(find.text('还没有最近的对话'), findsNothing);
+  });
+
+  testWidgets('offline refresh keeps last successful rows until retry',
+      (tester) async {
+    final gateway = _PartialGateway();
+    final state = await openList(tester, gateway);
+    gateway.roleFailure =
+        gateway.groupFailure = const SocketException('offline');
+    await state.refresh();
+    await tester.pumpAndSettle();
+    expect(find.text('甜甜'), findsOneWidget);
+    expect(find.text('深夜心情树洞'), findsOneWidget);
+    expect(find.text('单聊和群聊 · 网络连接异常'), findsOneWidget);
+    gateway.roleFailure = gateway.groupFailure = null;
+    gateway.roles.clear();
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(find.text('重试'), findsNothing);
+    expect(find.text('甜甜'), findsNothing);
+    expect(find.text('深夜心情树洞'), findsOneWidget);
+  });
+
+  testWidgets('expired session explains sign-in without showing server payload',
+      (tester) async {
+    final gateway = _PartialGateway();
+    gateway.roleFailure =
+        gateway.groupFailure = const ApiException('private', statusCode: 401);
+    await openList(tester, gateway);
+    expect(find.textContaining('登录已过期'), findsOneWidget);
+    expect(find.textContaining('private'), findsNothing);
+    expect(find.text('重试'), findsOneWidget);
+  });
+
+  testWidgets('groups appear before a slow role request finishes',
+      (tester) async {
+    final gateway = _PendingGateway();
+    addTearDown(gateway.close);
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: MessagesPage(
+      gateway: gateway,
+      groups: gateway,
+      onRole: (_) async {},
+      onGroup: (_) async {},
+      onCreate: () {},
+      onPartners: () {},
+    ))));
+    await tester.pump();
+    expect(find.text('深夜心情树洞'), findsOneWidget);
+    gateway.pending.complete(gateway.roles.map(RoleOption.fromJson).toList());
+    await tester.pumpAndSettle();
+    expect(find.text('甜甜'), findsOneWidget);
+  });
+
   testWidgets('read badge clears locally and stale refresh cannot restore it',
       (tester) async {
     final gateway = _Gateway();
@@ -223,7 +367,7 @@ void main() {
     final gateway = _Gateway();
     addTearDown(gateway.close);
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Scaffold(
             body: MessagesPage(
                 gateway: gateway,
@@ -234,10 +378,8 @@ void main() {
                 onPartners: () {}))));
     await tester.pumpAndSettle();
     final sheet = find.byKey(const ValueKey('conversation-list-sheet'));
-    expect(tester.widget<Material>(sheet).color, Colors.white);
     final bounds = tester.getRect(sheet);
-    expect(bounds.width, 320);
-    expect(bounds.bottom, 850);
+    expect(bounds.width, closeTo(300, 1));
     expect(bounds.top,
         greaterThan(tester.getBottomLeft(find.byType(TextField)).dy));
     expect(
@@ -250,10 +392,48 @@ void main() {
               final d = w.decoration! as BoxDecoration;
               return d.shape == BoxShape.circle &&
                   (d.color == HomePalette.onlineGreen ||
-                      d.color == BingoPalette.online);
+                      d.color == StarryPalette.online);
             })),
         findsNothing);
     expect(find.byType(UnreadBadge), findsWidgets);
+  });
+
+  testWidgets(
+      'history opens real conversations with previews and searchable group names',
+      (tester) async {
+    await size(tester);
+    final gateway = _Gateway();
+    String? opened;
+    await tester.pumpWidget(MaterialApp(
+        theme: buildStarryTheme(),
+        home: Scaffold(
+            body: MessagesPage(
+                gateway: gateway,
+                groups: gateway,
+                onRole: (r) async {
+                  opened = r.id;
+                },
+                onGroup: (g) async {
+                  opened = g.id;
+                },
+                onCreate: () {},
+                onPartners: () {}))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('新建'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('聊天记录'));
+    await tester.pumpAndSettle();
+    expect(find.text('一起去看电影吧'), findsOneWidget);
+    expect(find.text('深夜心情树洞'), findsOneWidget);
+    expect(find.text('发起聊天'), findsOneWidget);
+    await tester.tap(find.byTooltip('搜索'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '树洞');
+    await tester.pumpAndSettle();
+    expect(find.text('甜甜'), findsNothing);
+    await tester.tap(find.text('深夜心情树洞'));
+    await tester.pumpAndSettle();
+    expect(opened, 'group');
   });
 
   testWidgets('real counts, pinned collapse, filters and new menu callbacks',
@@ -262,7 +442,7 @@ void main() {
     final gateway = _Gateway();
     int create = 0, role = 0, community = 0, unread = 0;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Scaffold(
             body: MessagesPage(
                 gateway: gateway,
@@ -275,13 +455,15 @@ void main() {
                 onCommunity: () => community++,
                 onUnreadChanged: (n) => unread = n))));
     await tester.pumpAndSettle();
-    expect(find.text('Bingo 搭子'), findsNothing);
-    expect(find.text('全部'), findsNothing);
-    final search = find.widgetWithText(TextField, '搜索聊天内容、搭子或群聊');
-    expect(search, findsOneWidget);
+    expect(find.text('Starry 搭子'), findsNothing);
     expect(find.text('聊天'), findsNothing);
-    expect(
-        tester.getCenter(search).dy, tester.getCenter(find.byTooltip('新建')).dy);
+    expect(find.text('全部'), findsOneWidget);
+    expect(find.text('单聊'), findsOneWidget);
+    expect(find.text('群聊'), findsOneWidget);
+    final search = find.widgetWithText(TextField, '搜索搭子或聊天记录');
+    expect(search, findsOneWidget);
+    expect(tester.getCenter(search).dy,
+        closeTo(tester.getCenter(find.byTooltip('新建')).dy, 1));
     await tester.tap(search);
     await tester.enterText(search, '甜甜');
     await tester.pumpAndSettle();
@@ -289,18 +471,9 @@ void main() {
     await tester.tap(find.byTooltip('退出搜索'));
     await tester.pumpAndSettle();
     expect(find.text('暖暖'), findsOneWidget);
-    await tester.tap(find.byTooltip('搜索聊天'));
-    await tester.pumpAndSettle();
-    expect(find.text('全部'), findsOneWidget);
-    expect(find.text('单聊'), findsOneWidget);
-    expect(find.text('群聊'), findsOneWidget);
     expect(unread, 16);
-    expect(find.text('置顶聊天'), findsOneWidget);
     expect(tester.getTopLeft(find.text('甜甜')).dy,
         lessThan(tester.getTopLeft(find.text('暖暖')).dy));
-    await tester.tap(find.text('置顶聊天'));
-    await tester.pumpAndSettle();
-    expect(find.text('甜甜'), findsNothing);
     await tester.tap(find.text('群聊'));
     await tester.pumpAndSettle();
     expect(find.text('暖暖'), findsNothing);
@@ -309,6 +482,11 @@ void main() {
       await tester.tap(find.byTooltip('新建'));
       await tester.pumpAndSettle();
       expect(find.text('创建搭子'), findsOneWidget);
+      expect(
+          tester
+              .widgetList<InkMenuRow>(find.byType(InkMenuRow))
+              .map((row) => row.art),
+          orderedEquals(['groups', 'people', 'doc', 'tab3']));
       await tester.tap(find.text(title).last);
       await tester.pumpAndSettle();
     }
@@ -321,7 +499,7 @@ void main() {
     await size(tester);
     final gateway = _Gateway();
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Scaffold(
             body: MessagesPage(
                 gateway: gateway,
@@ -344,18 +522,17 @@ void main() {
     expect(gateway.roles[1]['muted'], true);
     await action('置顶聊天');
     expect(gateway.roles[1]['pinned'], true);
-    await action('删除会话');
-    expect(find.text('删除会话？'), findsOneWidget);
+    await action('移出列表');
+    expect(find.text('移出列表？'), findsOneWidget);
     expect(find.textContaining('保留搭子、群聊和聊天记录'), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(find.text('暖暖'), findsOneWidget);
-    await action('删除会话');
-    await tester.tap(find.text('删除'));
+    await action('移出列表');
+    await tester.tap(find.text('移出列表'));
     await tester.pumpAndSettle();
     expect(gateway.roles[1]['archived'], true);
     expect(find.text('暖暖'), findsNothing);
-    expect(find.text('全部'), findsNothing);
     expect(tester.takeException(), isNull);
     gateway.close();
   });
@@ -368,7 +545,7 @@ void main() {
     const longPreview = '我想跟你分享今天发生的一件小事，我们可以晚一点再慢慢聊下去。';
     gateway.roles[1]['last_message'] = longPreview;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         builder: (_, child) => MediaQuery(
             data: const MediaQueryData(
                 size: Size(320, 850), textScaler: TextScaler.linear(1.4)),

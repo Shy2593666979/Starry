@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:bingo/features/stickers/emoji_catalog.dart';
+import 'package:starry/features/stickers/emoji_catalog.dart';
 
 class ChatSticker {
   const ChatSticker(
@@ -9,8 +9,8 @@ class ChatSticker {
       this.replacement});
   final String id, label, description;
   final ChatEmoji? replacement;
-  static const prefix = '[[bingo.sticker.v1]]';
-  static const suffix = '[[/bingo.sticker]]';
+  static const prefix = '[[starry.sticker.v1]]';
+  static const suffix = '[[/starry.sticker]]';
   String encode() => '$prefix${jsonEncode({
             'v': 1,
             'id': id,
@@ -61,7 +61,7 @@ class ChatSticker {
 
   static String preview(String text) {
     final sticker = parse(text);
-    return sticker == null ? text.replaceAll(RegExp(r'\[\[report:[\w-]+\]\]'), '[简报]').replaceAll(RegExp(r'\[\[place:[\w-]+\]\]'), '[地点]').replaceAll(RegExp(r'\[\[route:[\w-]+\]\]'), '[路线]') : '[表情] ${sticker.label}';
+    return sticker == null ? text.replaceAll(RegExp(r'\[\[music:[\w-]+\]\]'), '[音乐]').replaceAll(RegExp(r'\[\[report:[\w-]+\]\]'), '[简报]').replaceAll(RegExp(r'\[\[place:[\w-]+\]\]'), '[地点]').replaceAll(RegExp(r'\[\[route:[\w-]+\]\]'), '[路线]') : '[表情] ${sticker.label}';
   }
 
   // Read-only compatibility for messages saved before the emoji panel.

@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import 'package:bingo/core/device/device_tool_executor.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/local_chat_store.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
-import 'package:bingo/features/chat/presentation/bubble_pacer.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/features/chat/presentation/chat_page.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_bubble.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_input.dart';
+import 'package:starry/core/device/device_tool_executor.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/local_chat_store.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/presentation/bubble_pacer.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/features/chat/presentation/chat_page.dart';
+import 'package:starry/features/chat/presentation/widgets/message_bubble.dart';
+import 'package:starry/features/chat/presentation/widgets/message_input.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +51,33 @@ class FakeChatGateway implements ChatGateway {
   }
 }
 
+class CardSpeechGateway extends SegmentedSpeechGateway {
+  static const id = '12345678-1234-1234-1234-123456789abc';
+
+  @override
+  Stream<ChatStreamEvent> send({
+    String? conversationId,
+    required String content,
+    required String runId,
+    String? supersedesRunId,
+    List<ChatImageUpload> images = const [],
+  }) async* {
+    yield const ChatStarted('conversation-1');
+    yield const ChatSegment('听听这首', segmentIndex: 0);
+    yield ChatAudio(Uint8List.fromList([1, 0]), segmentIndex: 0);
+    yield const ChatSegment('[[music:abc]]', segmentIndex: 1);
+    yield const ChatAudioSegmentDone(1);
+    yield const ChatAudioSegmentDone(0);
+    yield const ChatSegment('这里适合散步', segmentIndex: 2);
+    yield const ChatSegment('[[place:$id]]', segmentIndex: 3);
+    yield const ChatSegment('[[route:$id]]', segmentIndex: 4);
+    yield const ChatSegment('[[report:$id]]', segmentIndex: 5);
+    yield ChatAudio(Uint8List.fromList([2, 0]), segmentIndex: 2);
+    yield const ChatAudioSegmentDone(2);
+    yield const ChatFinished('final-card');
+  }
+}
+
 class SegmentedSpeechGateway implements ChatGateway, ReplySpeechGateway {
   @override
   bool readAloud = false;
@@ -82,7 +109,7 @@ class IncomingCallChatGateway implements ChatGateway {
   static final invitation = IncomingCallInvitation(
     id: 'call-1',
     conversationId: 'conversation-1',
-    callerName: 'Bingo',
+    callerName: 'Starry',
     callerRole: '男朋友',
     reason: '想听听你的声音',
     expiresAt: DateTime.now().add(const Duration(seconds: 30)),
@@ -340,7 +367,7 @@ void main() {
   testWidgets(
       'pending AI welcome shows typing then reveals sentence bubbles gradually',
       (tester) async {
-    for (final name in ['bingo/local_chat', 'bingo/device_tools']) {
+    for (final name in ['starry/local_chat', 'starry/device_tools']) {
       tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(name), (_) async => null);
       addTearDown(() => tester.binding.defaultBinaryMessenger
@@ -383,7 +410,7 @@ void main() {
   });
   testWidgets('server welcome continues offscreen and is not replayed on entry',
       (tester) async {
-    for (final name in ['bingo/local_chat', 'bingo/device_tools']) {
+    for (final name in ['starry/local_chat', 'starry/device_tools']) {
       tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(name), (_) async => null);
       addTearDown(() => tester.binding.defaultBinaryMessenger
@@ -437,7 +464,7 @@ void main() {
 
   testWidgets('speech defaults on and preserves a saved disabled preference',
       (tester) async {
-    const local = MethodChannel('bingo/local_chat');
+    const local = MethodChannel('starry/local_chat');
     String? preference;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -668,9 +695,10 @@ void main() {
     expect(find.text('陪伴中'), findsNothing);
     expect(tester.getCenter(find.byTooltip('返回角色')).dx,
         lessThan(tester.getCenter(find.text('暖暖')).dx));
-    expect(find.text('在线'), findsOneWidget);
-    expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
-    expect(tester.getCenter(find.text('暖暖')).dx, closeTo(180, 1));
+    expect(find.text('在线'), findsNothing);
+    expect(find.byTooltip('聊天信息'), findsOneWidget);
+    expect(tester.getCenter(find.byKey(const ValueKey('chat-header-title'))).dx,
+        closeTo(180, 1));
     await tester.tap(find.byTooltip('聊天信息'));
     await tester.pumpAndSettle();
     expect(find.text('聊天信息'), findsOneWidget);
@@ -721,16 +749,13 @@ void main() {
     expect(find.byIcon(Icons.call_rounded), findsOneWidget);
   });
 
-  test('maps assistant roles to the expected avatar assets', () {
+  test('known role keys resolve before the catalog loads', () {
     expect(assistantAvatarAsset('男朋友'), 'assets/images/boyfriend.png');
     expect(assistantAvatarAsset('女朋友'), 'assets/images/girlfriend.png');
-    expect(assistantAvatarAsset('家长'), 'assets/images/parent.png');
-    expect(assistantAvatarAsset('邻家大叔'), 'assets/images/parent.png');
-    expect(assistantAvatarAsset('弟弟'), 'assets/images/child.png');
     expect(assistantAvatarAsset('老师'), 'assets/images/teacher.png');
-    expect(assistantAvatarAsset('小孩'), 'assets/images/child.png');
-    expect(assistantAvatarAsset('同事'), 'assets/images/colleague.png');
-    expect(assistantAvatarAsset('生活助理'), 'assets/images/bingo_logo.png');
+    for (final role in [null, '生活助理']) {
+      expect(assistantAvatarAsset(role), 'assets/ink/launch.webp');
+    }
   });
 
   test('parses approval events that use action_id', () {
@@ -806,53 +831,112 @@ void main() {
     controller.dispose();
   });
 
-  testWidgets('read aloud waits for playback and reveals matching text first',
+  testWidgets('cards follow their own introduction without interrupting speech',
       (tester) async {
-    const channel = MethodChannel('bingo/device_tools');
-    final firstPlayback = Completer<void>();
+    const channel = MethodChannel('starry/device_tools');
+    final first = Completer<void>();
     final playback = <int>[];
-    var finishes = 0;
-    late ChatController controller;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'playReplyAudio') {
-        final bytes = call.arguments as Uint8List;
-        playback.add(bytes.first);
-        expectSync(controller.messages.last.content,
-            bytes.first == 1 ? '早呀' : '昨晚睡得怎么样？');
+        playback.add((call.arguments as Uint8List).first);
       }
-      if (call.method == 'finishReplyAudio' && finishes++ == 0) {
-        await firstPlayback.future;
+      if (call.method == 'finishReplyAudio' && playback.length == 1) {
+        await first.future;
       }
       return null;
     });
-    addTearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, null);
-    });
-    final gateway = SegmentedSpeechGateway();
-    controller = ChatController(gateway: gateway);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final controller = ChatController(gateway: CardSpeechGateway());
     await controller.activateSpeech();
-    await controller.setReadAloud(true);
-    final sending = controller.send('你好');
+    final sending = controller.send('推荐一下');
     await tester.pump();
-    expect(gateway.readAloud, isTrue);
-    expect(playback, [1]);
-    expect(controller.messages.map((message) => message.content), ['你好', '早呀']);
     await tester.pump(const Duration(seconds: 4));
-    expect(controller.speechError, isNull);
     expect(playback, [1]);
-    expect(controller.messages, hasLength(2));
-    firstPlayback.complete();
+    expect(controller.messages.map((m) => m.content),
+        ['推荐一下', '听听这首', '[[music:abc]]']);
+    first.complete();
     await tester.pump();
-    await tester.pump(const Duration(seconds: 3));
-    await sending;
+    await tester.pump(const Duration(seconds: 1));
     expect(playback, [1, 2]);
-    expect(controller.messages.last.content, '昨晚睡得怎么样？');
+    expect(controller.messages.skip(3).map((m) => m.content), [
+      '这里适合散步',
+      '[[place:${CardSpeechGateway.id}]]',
+      '[[route:${CardSpeechGateway.id}]]',
+      '[[report:${CardSpeechGateway.id}]]',
+    ]);
+    await sending;
     controller.dispose();
     await tester.pump();
   });
 
+  for (final camera in [false, true]) {
+    testWidgets('read aloud waits for playback and reveals matching text first (camera=$camera)',
+        (tester) async {
+      const channel = MethodChannel('starry/device_tools');
+      final firstPlayback = Completer<void>();
+      final playback = <int>[];
+      var finishes = 0;
+      late ChatController controller;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'playReplyAudio') {
+          final bytes = call.arguments as Uint8List;
+          playback.add(bytes.first);
+          expectSync(controller.messages.last.content,
+              bytes.first == 1 ? '早呀' : '昨晚睡得怎么样？');
+        }
+        if (call.method == 'finishReplyAudio' && finishes++ == 0) {
+          await firstPlayback.future;
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+      final gateway = SegmentedSpeechGateway();
+      controller = ChatController(gateway: gateway);
+      await controller.activateSpeech();
+      await controller.setReadAloud(true);
+      Future<void> photo() async {
+        await waitForChatImageResume();
+        await controller.sendImage(Uint8List.fromList([1]), mimeType: 'image/jpeg');
+      }
+      if (camera) {
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        controller.deactivateSpeech();
+      }
+      final sending = camera ? photo() : controller.send('你好');
+      if (camera) {
+        await tester.pump();
+        expect(controller.messages, isEmpty);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await controller.activateSpeech();
+      }
+      await tester.pump();
+      expect(gateway.readAloud, isTrue);
+      expect(playback, [1]);
+      expect(controller.messages.map((message) => message.content), [camera ? '[图片]' : '你好', '早呀']);
+      await tester.pump(const Duration(seconds: 4));
+      expect(controller.speechError, isNull);
+      expect(playback, [1]);
+      expect(controller.messages, hasLength(2));
+      firstPlayback.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await sending;
+      expect(playback, [1, 2]);
+      expect(controller.messages.last.content, '昨晚睡得怎么样？');
+      controller.dispose();
+      await tester.pump();
+    });
+
+  }
   test('sends images through the normal chat stream', () async {
     final gateway = FakeChatGateway();
     final controller = ChatController(gateway: gateway);
@@ -1142,7 +1226,7 @@ void main() {
     expect(controller.messages.first.content, '问题二');
   });
 
-  testWidgets('shows recommendation label without leading arrows',
+  testWidgets('shows one row of questions without a heading or arrows',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1169,7 +1253,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: ChatPage(
         controller: controller,
-        assistantName: 'Bingo',
+        assistantName: 'Starry',
         assistantRole: '生活助理',
         speechGateway: FakeSpeechGateway(),
         onStartCall: () {},
@@ -1178,7 +1262,7 @@ void main() {
       ),
     ));
 
-    expect(find.text('为您推荐'), findsOneWidget);
+    expect(find.text('为您推荐'), findsNothing);
     expect(find.text('个人助理'), findsNothing);
     expect(find.byIcon(Icons.settings_rounded), findsNothing);
     expect(find.text('聊聊'), findsOneWidget);
@@ -1203,7 +1287,7 @@ void main() {
     expect(find.byIcon(Icons.north_west_rounded), findsNothing);
     expect(
       find.ancestor(
-        of: find.text('为您推荐'),
+        of: find.text('聊聊'),
         matching: find.byType(ListView),
       ),
       findsNothing,
@@ -1245,18 +1329,17 @@ void main() {
     final avatars =
         tester.widgetList<AssistantAvatar>(find.byType(AssistantAvatar));
     expect(avatars.length, 1);
-    expect(find.byKey(const ValueKey('chat-header-avatar')), findsNothing);
     expect(avatars.every((avatar) => avatar.role == '男朋友'), isTrue);
     final welcomeAvatar = find.byKey(const ValueKey('empty-chat-avatar'));
     expect(tester.getSize(welcomeAvatar), const Size(104, 104));
     expect(
         find.descendant(
-            of: welcomeAvatar, matching: find.byType(ClipRSuperellipse)),
+            of: welcomeAvatar, matching: find.byType(ClipOval)),
         findsOneWidget);
     expect(
         find.descendant(of: welcomeAvatar, matching: find.byType(DecoratedBox)),
         findsNothing);
-    expect(find.text('为您推荐'), findsOneWidget);
+    expect(find.text('为您推荐'), findsNothing);
     expect(find.byType(ActionChip), findsNothing);
     final first = tester.getCenter(find.text('今天不太开心，安慰我一下吧'));
     final second = tester.getCenter(find.text('有件事让我纠结，陪我一起想想'));

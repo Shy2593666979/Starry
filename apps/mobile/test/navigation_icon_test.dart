@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
-import 'package:bingo/core/design/approved_art.dart';
-import 'package:bingo/core/design/reference_design.dart';
+import 'package:starry/core/design/approved_art.dart';
+import 'package:starry/core/design/reference_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';

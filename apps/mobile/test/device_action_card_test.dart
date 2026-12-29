@@ -1,6 +1,6 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/presentation/widgets/device_action_card.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/presentation/widgets/device_action_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -62,9 +62,11 @@ void main() {
     expect(find.text('2099-01-01 · 起床 · 工作日'), findsOneWidget);
     expect(find.text('创建闹钟'), findsNothing);
     final reject = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
-    expect(reject.style!.foregroundColor!.resolve({}), const Color(0xFFB5403C));
+    expect(
+        reject.style!.foregroundColor!.resolve({}), TodayColors.light.danger);
     final confirm = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(confirm.style!.backgroundColor!.resolve({}), BingoPalette.blush);
+    expect(confirm.style!.backgroundColor!.resolve({}),
+        TodayColors.light.primaryBg);
     await tester.tap(find.text('拒绝'));
     await tester.tap(find.text('确认创建'));
     expect(rejections, 1);

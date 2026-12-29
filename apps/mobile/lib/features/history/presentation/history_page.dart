@@ -1,10 +1,21 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/core/design/bingo_icon.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/local_chat_store.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/core/design/sketch_controls.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/local_chat_store.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/shared/widgets/chat_record_row.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
+
+typedef HistoryItem = ({
+  String title,
+  String preview,
+  DateTime? time,
+  Widget avatar,
+  VoidCallback open
+});
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({
@@ -12,13 +23,22 @@ class HistoryPage extends StatefulWidget {
     required this.remote,
     required this.userId,
     required this.onOpenConversation,
+    this.onStart,
     super.key,
-  });
+  }) : loadItems = null;
+  const HistoryPage.fromChats(
+      {required this.loadItems, required this.onStart, super.key})
+      : store = null,
+        remote = null,
+        userId = '',
+        onOpenConversation = null;
+  final Future<List<HistoryItem>> Function()? loadItems;
+  final VoidCallback? onStart;
 
-  final LocalChatStore store;
-  final ConversationGateway remote;
+  final LocalChatStore? store;
+  final ConversationGateway? remote;
   final String userId;
-  final ValueChanged<LocalConversation> onOpenConversation;
+  final ValueChanged<LocalConversation>? onOpenConversation;
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -26,6 +46,7 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   String _query = '';
+  bool _searching = false;
   late Future<List<_ConversationEntry>> _conversations;
 
   @override
@@ -35,12 +56,23 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   void _refresh() {
-    _conversations = _loadConversations();
+    _cached.clear();
+    _conversations = Future.microtask(_loadConversations);
     if (mounted) setState(() {});
   }
 
   Future<List<_ConversationEntry>> _loadConversations() async {
-    final local = await widget.store.listConversations(widget.userId);
+    if (widget.loadItems != null) {
+      return [
+        for (final item in await widget.loadItems!())
+          _ConversationEntry(
+              id: '',
+              title: item.title,
+              updatedAt: item.time ?? DateTime(1970),
+              item: item)
+      ];
+    }
+    final local = await widget.store!.listConversations(widget.userId);
     final merged = <String, _ConversationEntry>{
       for (final item in local)
         item.id: _ConversationEntry(
@@ -50,7 +82,7 @@ class _HistoryPageState extends State<HistoryPage> {
         ),
     };
     try {
-      final remote = await widget.remote.listConversations();
+      final remote = await widget.remote!.listConversations();
       for (final item in remote) {
         merged.putIfAbsent(
           item.id,
@@ -72,15 +104,15 @@ class _HistoryPageState extends State<HistoryPage> {
   Future<void> _openConversation(_ConversationEntry summary) async {
     try {
       var conversation =
-          await widget.store.loadConversation(widget.userId, summary.id);
+          await widget.store!.loadConversation(widget.userId, summary.id);
       if (conversation == null) {
-        final messages = await widget.remote.listMessages(summary.id);
+        final messages = await widget.remote!.listMessages(summary.id);
         conversation = LocalConversation(
           id: summary.id,
           title: summary.title,
           messages: messages,
         );
-        await widget.store.saveConversation(
+        await widget.store!.saveConversation(
           userId: widget.userId,
           conversationId: summary.id,
           title: summary.title,
@@ -89,7 +121,7 @@ class _HistoryPageState extends State<HistoryPage> {
           updatedAt: summary.updatedAt,
         );
       }
-      if (mounted) widget.onOpenConversation(conversation);
+      if (mounted) widget.onOpenConversation!(conversation);
     } on Exception {
       if (!mounted) return;
       showCenterToast(context, '无法打开这条会话记录');
@@ -100,25 +132,81 @@ class _HistoryPageState extends State<HistoryPage> {
   Widget build(BuildContext context) {
     return ApricotScaffold(
       appBar: AppBar(
-        title: const Text('会话记录'),
+        toolbarHeight: 66,
+        title: const Text('星语',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
-            onPressed: _refresh,
-            tooltip: '刷新',
-            icon: const Icon(Icons.refresh),
+            onPressed: () => setState(() {
+              _searching = !_searching;
+              _query = '';
+            }),
+            tooltip: '搜索',
+            icon:
+                _searching ? const Icon(Icons.close) : sketchIcon('search', 27),
           ),
           const SizedBox(width: 8),
         ],
       ),
+      bottomNavigationBar: widget.onStart == null
+          ? null
+          : ApricotFooter(
+              bottom: 24,
+              child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                      onPressed: widget.onStart, child: const Text('发起聊天')))),
       body: Column(children: [
-        Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: TextField(
-                onChanged: (value) =>
-                    setState(() => _query = value.trim().toLowerCase()),
-                decoration: const InputDecoration(
-                    hintText: '搜索最近的聊天',
-                    prefixIcon: Icon(Icons.search_rounded)))),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14),
+            child: TodayPageHero(
+              subtitleSize: 18,
+              fontSize: 35,
+              top: 22,
+              title: '聊天记录',
+              subtitle: '与朋友的聊天都在这里。',
+              bottom: 22,
+            ),
+          ),
+        if (_searching)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: TodayGlassCard(
+              radius: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              child: Row(
+                children: [
+                  sketchIcon('search', 24),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      onChanged: (value) =>
+                          setState(() => _query = value.trim().toLowerCase()),
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: TodayColors.of(context).textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: '搜索聊天内容',
+                        hintStyle: TextStyle(
+                          fontSize: 16,
+                          color: TodayColors.of(context).textSecondary,
+                        ),
+                        filled: false,
+                        isDense: true,
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 11),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Expanded(
             child: RefreshIndicator(
           onRefresh: () async {
@@ -134,15 +222,18 @@ class _HistoryPageState extends State<HistoryPage> {
               if (snapshot.hasError) {
                 return _HistoryState(
                   icon: Icons.storage_outlined,
-                  title: '无法读取本地记录',
+                  title: '无法读取聊天记录',
                   subtitle: '请稍后重试',
                   onRetry: _refresh,
                 );
               }
-              final conversations = (snapshot.data ??
-                      const <_ConversationEntry>[])
-                  .where((item) => item.title.toLowerCase().contains(_query))
-                  .toList();
+              final conversations =
+                  (snapshot.data ?? const <_ConversationEntry>[])
+                      .where((item) =>
+                          item.title.toLowerCase().contains(_query) ||
+                          (item.item?.preview.toLowerCase().contains(_query) ??
+                              false))
+                      .toList();
               if (conversations.isEmpty && _query.isNotEmpty) {
                 return const Center(child: Text('没有找到相关会话'));
               }
@@ -153,34 +244,54 @@ class _HistoryPageState extends State<HistoryPage> {
                   subtitle: '开始对话后，记录会保存在手机中',
                 );
               }
-              return ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                itemCount: conversations.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final item = conversations[index];
-                  return ApricotPanel(
-                      child: ListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                    leading: AvatarFrame(
-                      size: 40,
-                      child: Center(
-                          child:
-                              Text(item.title.characters.first.toUpperCase())),
-                    ),
-                    title: Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(_formatDate(item.updatedAt)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _openConversation(item),
-                  ));
-                },
-              );
+              return ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),
+                  itemCount: conversations.length,
+                  itemBuilder: (context, index) {
+                    final entry = conversations[index];
+                    final first = index == 0,
+                        last = index == conversations.length - 1;
+                    final c = TodayColors.of(context);
+                    Widget row(HistoryItem item) => ChatRecordRow(
+                        title: item.title,
+                        avatar: item.avatar,
+                        preview: item.preview,
+                        time: item.time,
+                        divider: !last,
+                        onTap: item.open);
+                    return Container(
+                        padding: EdgeInsets.fromLTRB(
+                            14, first ? 4 : 0, 12, last ? 4 : 0),
+                        decoration: BoxDecoration(
+                            color: c.cardPrimary,
+                            borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(first ? 22 : 0),
+                                bottom: Radius.circular(last ? 22 : 0))),
+                        child: entry.item != null
+                            ? row(entry.item!)
+                            : FutureBuilder<LocalConversation?>(
+                                future: _cached.putIfAbsent(
+                                    entry.id,
+                                    () => widget.store!.loadConversation(
+                                        widget.userId, entry.id)),
+                                builder: (context, snapshot) {
+                                  final messages = snapshot.data?.messages;
+                                  final role = messages?.reversed
+                                      .map((m) => m.assistantRole)
+                                      .whereType<String>()
+                                      .firstOrNull;
+                                  final last = messages?.lastOrNull;
+                                  return row((
+                                    title: entry.title,
+                                    avatar: TodayCircleAvatar(
+                                        role: role ?? entry.title, size: 62),
+                                    preview: last?.content ?? '查看聊天记录',
+                                    time: last?.createdAt ?? entry.updatedAt,
+                                    open: () => _openConversation(entry)
+                                  ));
+                                }));
+                  });
             },
           ),
         ))
@@ -188,10 +299,7 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  String _formatDate(DateTime value) {
-    String two(int number) => number.toString().padLeft(2, '0');
-    return '${value.month}月${value.day}日 ${two(value.hour)}:${two(value.minute)}';
-  }
+  final _cached = <String, Future<LocalConversation?>>{};
 }
 
 class _ConversationEntry {
@@ -199,11 +307,13 @@ class _ConversationEntry {
     required this.id,
     required this.title,
     required this.updatedAt,
+    this.item,
   });
 
   final String id;
   final String title;
   final DateTime updatedAt;
+  final HistoryItem? item;
 }
 
 class _HistoryState extends StatelessWidget {
@@ -225,12 +335,10 @@ class _HistoryState extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         const SizedBox(height: 150),
-        if (icon == Icons.forum_outlined)
-          Center(
-              child: BingoIcon(BingoSymbol.chat,
-                  size: 44, color: Theme.of(context).colorScheme.primary))
-        else
-          Icon(icon, size: 44, color: Theme.of(context).colorScheme.primary),
+        Center(
+            child: inkArt(
+                icon == Icons.forum_outlined ? 'mini-bubble' : 'mini-storage',
+                64)),
         const SizedBox(height: 16),
         Text(
           title,

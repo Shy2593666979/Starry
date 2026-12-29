@@ -1,10 +1,10 @@
-import 'package:bingo/features/chat/presentation/widgets/voice_playback_queue.dart';
+import 'package:starry/features/chat/presentation/widgets/voice_playback_queue.dart';
 import 'dart:async';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/message_presentation_store.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
-import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_input.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/message_presentation_store.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/presentation/widgets/local_message_view.dart';
+import 'package:starry/features/chat/presentation/widgets/message_input.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,8 +78,8 @@ class BufferedVoiceSession implements RealtimeTranscriptionSession {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const device = MethodChannel('bingo/device_tools');
-  const audio = MethodChannel('bingo/audio_stream');
+  const device = MethodChannel('starry/device_tools');
+  const audio = MethodChannel('starry/audio_stream');
   final disk = <String, String>{}, recordings = <String, Uint8List>{};
   final calls = <MethodCall>[];
   var failSave = false;
@@ -236,7 +236,9 @@ void main() {
     )))));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('voice-unheard')), findsOneWidget);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    final arcs = find.byKey(const ValueKey('voice-arcs'));
+    expect(tester.getCenter(arcs).dx,
+        lessThan(tester.getCenter(find.text('4″')).dx));
     expect(loads, 0);
     expect(find.text('我们去散步吧。'), findsNothing);
     expect(find.text('4″'), findsOneWidget);
@@ -251,7 +253,11 @@ void main() {
       await tester.tap(find.text('4″'));
       await tester.pump();
       expect(find.byKey(const ValueKey('voice-unheard')), findsNothing);
-      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+      expect(arcs, findsOneWidget);
+      expect(
+          find.byWidgetPredicate(
+              (w) => w is Semantics && w.properties.value == '正在播放，点击停止'),
+          findsOneWidget);
       expect(loads, 1);
       expect(calls.where((c) => c.method == 'playPreviewAudio').length, i + 1);
       playback!.complete();
@@ -362,6 +368,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('今天想一起散步'), findsNothing);
     expect(find.text('2″'), findsOneWidget);
+    expect(tester.getCenter(find.byKey(const ValueKey('voice-arcs'))).dx,
+        greaterThan(tester.getCenter(find.text('2″')).dx));
     await tester.tap(find.text('2″'));
     await tester.pump(const Duration(milliseconds: 100));
     expect(calls.last.method, 'playPreviewAudio');
@@ -470,7 +478,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
       expect(tester.getSize(bar).height, isNot(before));
       unawaited(tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-          'bingo/audio_stream',
+          'starry/audio_stream',
           const StandardMethodCodec()
               .encodeSuccessEnvelope(Uint8List.fromList(List.filled(32000, 4))),
           (_) {}));
@@ -550,7 +558,7 @@ void main() {
         await tester.startGesture(tester.getCenter(find.text('按住说话')));
     await tester.pump(const Duration(milliseconds: 100));
     unawaited(tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-        'bingo/audio_stream',
+        'starry/audio_stream',
         const StandardMethodCodec().encodeSuccessEnvelope(Uint8List(32000)),
         (_) {}));
     await tester.pump();

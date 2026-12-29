@@ -1,7 +1,7 @@
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/role_avatar_store.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,22 +26,34 @@ void main() {
             .map((frame) => frame.color),
         everyElement(color));
 
-    // Uploaded images keep a visible pastel perimeter at every avatar size.
+    // Uploaded images fill the frame without an added perimeter at every avatar size.
     RoleAvatarStore.set('custom',
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==');
     await tester.pumpAndSettle();
     for (final size in [140.0, 48.0, 36.0]) {
       final avatar = find.byWidgetPredicate(
           (widget) => widget is AssistantAvatar && widget.size == size);
-      final padding = tester.widget<Padding>(
-          find.descendant(of: avatar, matching: find.byType(Padding)));
-      expect(padding.padding, EdgeInsets.all(size * .03));
+      expect(find.descendant(of: avatar, matching: find.byType(Padding)),
+          findsNothing);
+      expect(
+          tester.getSize(
+              find.descendant(of: avatar, matching: find.byType(Image))),
+          Size.square(size));
     }
     expect(tester.takeException(), isNull);
   });
-  testWidgets('new built-in portraits resolve by relation and by server asset',
+  testWidgets('all catalog roles use distinct illustrated avatars',
       (tester) async {
     const additions = {
+      '男朋友': 'boyfriend',
+      '女朋友': 'girlfriend',
+      '老师': 'teacher',
+      '同事': 'colleague',
+      'IG Wei': 'ig_wei',
+      'IG Rookie': 'ig_rookie',
+      'IG Meiko': 'ig_meiko',
+      'IG TheShy': 'ig_shy',
+      'IG JiaQi': 'ig_jiaqi',
       '邻家大叔': 'parent',
       '弟弟': 'child',
       '闺蜜': 'bestie',
@@ -72,17 +84,11 @@ void main() {
         AssistantAvatar(role: relation, size: 48)
     ]))));
     await tester.pumpAndSettle();
-    for (final code in additions.values) {
-      expect(
-          find.byWidgetPredicate((w) =>
-              w is Image &&
-              ((w.image is ResizeImage
-                          ? (w.image as ResizeImage).imageProvider
-                          : w.image) as AssetImage)
-                      .assetName ==
-                  'assets/avatars_square/$code.webp'),
-          findsOneWidget);
-    }
+    expect(
+        tester.widgetList<Image>(find.byType(Image)).map((w) =>
+            ((w.image as ResizeImage).imageProvider as AssetImage).assetName),
+        orderedEquals(additions.values
+            .map((code) => 'assets/avatars_square/$code.webp')));
     expect(tester.takeException(), isNull);
   });
 }

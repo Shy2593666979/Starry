@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:bingo/features/chat/presentation/bubble_pacer.dart';
+import 'package:starry/features/chat/presentation/bubble_pacer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

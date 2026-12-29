@@ -1,5 +1,6 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_menu_icon.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_menu_icon.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
 import 'package:flutter/material.dart';
 
 class CompanionMomentCard extends StatelessWidget {
@@ -10,6 +11,9 @@ class CompanionMomentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppearanceScope.skin(context).id == 'mint'
+        ? TodayColors.of(context)
+        : TodayColors.light;
     final match = _prefix.firstMatch(content)!;
     final title = match.group(1)!;
     final icon = switch (title) {
@@ -28,16 +32,18 @@ class CompanionMomentCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(mainAxisSize: MainAxisSize.min, children: [
-            ChatMenuIcon(symbol: icon, size: 21),
+            ChatMenuIcon(symbol: icon, size: 21, color: c.accent),
             const SizedBox(width: 8),
             Text(title,
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                style: TextStyle(
+                    color: c.bubbleText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 12),
           SelectableText(text,
-              style: const TextStyle(
-                  fontSize: 15, height: 1.55, color: BingoPalette.ink)),
+              style:
+                  TextStyle(fontSize: 15, height: 1.55, color: c.bubbleText)),
         ]);
   }
 }

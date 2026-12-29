@@ -1,9 +1,9 @@
-import 'package:bingo/features/chat/data/message_presentation_store.dart';
+import 'package:starry/features/chat/data/message_presentation_store.dart';
 import 'dart:async';
 import 'dart:math';
 import 'dart:convert';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
 import 'package:flutter/foundation.dart';
 
 class GroupController extends ChangeNotifier {

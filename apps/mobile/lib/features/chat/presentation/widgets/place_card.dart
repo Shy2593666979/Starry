@@ -1,15 +1,12 @@
-import 'package:bingo/features/chat/presentation/widgets/chat_map_cache.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_map_cache.dart';
 import 'package:flutter/foundation.dart';
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/presentation/widgets/route_card.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/presentation/widgets/route_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const _orange = Color(0xffdf582c);
-const _muted = Color(0xff806f62);
-const _ink = Color(0xff34261f);
-const _paper = Color(0xfffffdf9);
 typedef _Place = Map<String, dynamic>;
 
 class PlaceCard extends StatefulWidget {
@@ -60,38 +57,44 @@ class _PlaceCardState extends State<PlaceCard> {
   }
 
   @override
-  Widget build(BuildContext context) => Material(
-      color: _paper,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-          side: const BorderSide(color: Color(0xffebdac9)),
-          borderRadius: BorderRadius.circular(19)),
-      child: SizedBox(
-          width: 324,
-          child: FutureBuilder<_Place>(
-              future: request,
-              builder: (_, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const SizedBox(
-                      height: 143,
-                      child: Center(
-                          child: Icon(Icons.place_outlined, color: _muted)));
-                }
-                if (!snapshot.hasData) {
-                  return SizedBox(
-                      height: 120,
-                      child: Center(
-                          child: TextButton.icon(
-                              onPressed: () => setState(() => request = load()),
-                              icon: const Icon(Icons.refresh),
-                              label: const Text('重新加载地点'))));
-                }
-                return _PlaceView(snapshot.requireData);
-              })));
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return Material(
+        color: c.bubbleAgent,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+            side: BorderSide(color: c.cardBorder),
+            borderRadius: BorderRadius.circular(19)),
+        child: SizedBox(
+            width: 324,
+            child: FutureBuilder<_Place>(
+                future: request,
+                builder: (_, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return SizedBox(
+                        height: 143,
+                        child: Center(
+                            child: Icon(Icons.place_outlined,
+                                color: c.textSecondary)));
+                  }
+                  if (!snapshot.hasData) {
+                    return SizedBox(
+                        height: 120,
+                        child: Center(
+                            child: TextButton.icon(
+                                onPressed: () =>
+                                    setState(() => request = load()),
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('重新加载地点'))));
+                  }
+                  return _PlaceView(snapshot.requireData, c);
+                })));
+  }
 }
 
 class _PlaceView extends StatelessWidget {
-  const _PlaceView(this.p);
+  const _PlaceView(this.p, this.c);
+  final TodayColors c;
   final _Place p;
   String get distance => p['distance'] < 1000
       ? '${p["distance"]} 米'
@@ -104,7 +107,7 @@ class _PlaceView extends StatelessWidget {
       context, {'origin': p['origin'], 'destination': p, 'mode': 'walking'});
   Future<void> dial(BuildContext context) async {
     try {
-      await const MethodChannel('bingo/device_tools')
+      await const MethodChannel('starry/device_tools')
           .invokeMethod<void>('dialPlace', p['tel']);
     } on Exception {
       if (context.mounted) {
@@ -117,10 +120,11 @@ class _PlaceView extends StatelessWidget {
   Widget photo({int i = 0, int width = 320}) {
     final urls = p['photos'] as List;
     if (i >= urls.length) {
-      return const ColoredBox(
-          color: Color(0xffffefe2),
+      return ColoredBox(
+          color: c.soft,
           child: Center(
-              child: Icon(Icons.storefront_rounded, color: _orange, size: 32)));
+              child:
+                  Icon(Icons.storefront_rounded, color: c.accent, size: 32)));
     }
     return Image.network(urls[i],
         fit: BoxFit.cover,
@@ -136,22 +140,21 @@ class _PlaceView extends StatelessWidget {
           children: [
             if (p['rating'] != null)
               Text('★ ${p["rating"]}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xffcf521b))),
+                      color: c.accent)),
             if (p['price'] != null)
               Text('人均 ¥${p["price"]}',
-                  style:
-                      const TextStyle(fontSize: 12, color: Color(0xff705f53))),
+                  style: TextStyle(fontSize: 12, color: c.textSecondary)),
             Text(full ? '距$origin 直线 $distance' : '距$origin $distance',
-                style: const TextStyle(fontSize: 12, color: Color(0xff705f53)))
+                style: TextStyle(fontSize: 12, color: c.textSecondary))
           ]);
   Widget tags({bool full = false}) {
     final values = (p['tags'] as List).cast<String>();
-    return LayoutBuilder(builder: (context, c) {
+    return LayoutBuilder(builder: (context, constraints) {
       final scale = MediaQuery.textScalerOf(context).scale(11);
-      var available = c.maxWidth;
+      var available = constraints.maxWidth;
       final chips = <Widget>[];
       for (final value in values) {
         final width = value.length * scale + 18;
@@ -161,17 +164,13 @@ class _PlaceView extends StatelessWidget {
         chips.add(Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-                color:
-                    first ? const Color(0xffffefdd) : const Color(0xfff6efe7),
+                color: first ? c.accent.withValues(alpha: .12) : c.soft,
                 borderRadius: BorderRadius.circular(6)),
             child: Text(value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontSize: 11,
-                    color: first
-                        ? const Color(0xffa45122)
-                        : const Color(0xff806653)))));
+                    fontSize: 11, color: first ? c.accent : c.textSecondary))));
       }
       return Wrap(spacing: 5, runSpacing: 4, children: chips);
     });
@@ -180,18 +179,18 @@ class _PlaceView extends StatelessWidget {
   Widget detailRow(IconData icon, String value) => Padding(
       padding: const EdgeInsets.only(top: 13),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 19, color: _muted),
+        Icon(icon, size: 19, color: c.textSecondary),
         const SizedBox(width: 9),
         Expanded(
             child: SelectableText(value,
-                style: const TextStyle(fontSize: 14, color: _ink)))
+                style: TextStyle(fontSize: 14, color: c.textPrimary)))
       ]));
   void details(BuildContext context) {
     showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        backgroundColor: _paper,
+        backgroundColor: c.solidSurface,
         clipBehavior: Clip.antiAlias,
         builder: (ctx) => SafeArea(
                 child: SingleChildScrollView(
@@ -209,7 +208,8 @@ class _PlaceView extends StatelessWidget {
                         top: 12,
                         child: IconButton.filled(
                             style: IconButton.styleFrom(
-                                backgroundColor: _paper, foregroundColor: _ink),
+                                backgroundColor: c.solidSurface,
+                                foregroundColor: c.textPrimary),
                             tooltip: '关闭',
                             onPressed: () => Navigator.pop(ctx),
                             icon: const Icon(Icons.close_rounded)))
@@ -220,10 +220,10 @@ class _PlaceView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(p['name'],
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
-                                    color: _ink)),
+                                    color: c.textPrimary)),
                             const SizedBox(height: 7),
                             summary(full: true),
                             const SizedBox(height: 8),
@@ -236,17 +236,17 @@ class _PlaceView extends StatelessWidget {
                             if (p['tel'] != '')
                               detailRow(Icons.phone_outlined, p['tel']),
                             const SizedBox(height: 15),
-                            const Text('高德地图 · 地点信息仅供参考',
-                                style: TextStyle(fontSize: 11, color: _muted)),
+                            Text('高德地图 · 地点信息仅供参考',
+                                style: TextStyle(
+                                    fontSize: 11, color: c.textSecondary)),
                             const SizedBox(height: 12),
                             Row(children: [
                               if (p['tel'] != '') ...[
                                 Expanded(
                                     child: FilledButton.icon(
                                         style: FilledButton.styleFrom(
-                                            backgroundColor:
-                                                const Color(0xffffede0),
-                                            foregroundColor: _orange),
+                                            backgroundColor: c.buttonBg,
+                                            foregroundColor: c.accent),
                                         onPressed: () => dial(ctx),
                                         icon: const Icon(Icons.phone_outlined,
                                             size: 18),
@@ -257,7 +257,8 @@ class _PlaceView extends StatelessWidget {
                                   flex: 2,
                                   child: FilledButton.icon(
                                       style: FilledButton.styleFrom(
-                                          backgroundColor: _orange),
+                                          backgroundColor: c.primaryBg,
+                                          foregroundColor: c.primaryFg),
                                       onPressed: () => navigate(ctx),
                                       icon: const Icon(Icons.near_me_outlined,
                                           size: 17),
@@ -275,8 +276,8 @@ class _PlaceView extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: LayoutBuilder(builder: (context, c) {
-                  final size = (c.maxWidth * .28).clamp(58.0, 82.0);
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final size = (constraints.maxWidth * .28).clamp(58.0, 82.0);
                   return Row(children: [
                     ClipRRect(
                         borderRadius: BorderRadius.circular(12),
@@ -290,11 +291,11 @@ class _PlaceView extends StatelessWidget {
                           Text(p['name'],
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   height: 1.32,
-                                  color: _ink)),
+                                  color: c.textPrimary)),
                           const SizedBox(height: 5),
                           summary(),
                           const SizedBox(height: 6),
@@ -302,25 +303,26 @@ class _PlaceView extends StatelessWidget {
                         ]))
                   ]);
                 })),
-            const Divider(height: 1, thickness: .7, color: Color(0xffeee1d5)),
+            Divider(height: 1, thickness: .7, color: c.divider),
             Row(children: [
-              const Icon(Icons.location_on_outlined, color: _muted, size: 15),
+              Icon(Icons.location_on_outlined,
+                  color: c.textSecondary, size: 15),
               const SizedBox(width: 4),
               Expanded(
                   child: Text(p['address'] == '' ? p['name'] : p['address'],
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _muted, fontSize: 12))),
+                      style: TextStyle(color: c.textSecondary, fontSize: 12))),
               InkWell(
                   onTap: () => navigate(context),
-                  child: const Padding(
-                      padding: EdgeInsets.fromLTRB(9, 11, 0, 11),
+                  child: Padding(
+                      padding: const EdgeInsets.fromLTRB(9, 11, 0, 11),
                       child: Row(children: [
-                        Icon(Icons.near_me_outlined, size: 15, color: _orange),
-                        SizedBox(width: 3),
+                        Icon(Icons.near_me_outlined, size: 15, color: c.accent),
+                        const SizedBox(width: 3),
                         Text('导航',
                             style: TextStyle(
-                                color: _orange,
+                                color: c.accent,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12))
                       ])))

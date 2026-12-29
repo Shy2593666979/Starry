@@ -1,6 +1,6 @@
-# Bingo 移动端
+# Starry 移动端
 
-连接同一局域网 Bingo 服务端的 Flutter Android 客户端。
+连接同一局域网 Starry 服务端的 Flutter Android 客户端。
 
 ## 前置条件
 

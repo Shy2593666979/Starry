@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 class CompanionStore {
-  static const _channel = MethodChannel('bingo/local_chat');
+  static const _channel = MethodChannel('starry/local_chat');
 
   Future<Map<String, dynamic>> list(String userId) async {
     final values = await _channel.invokeMapMethod<String, String>(

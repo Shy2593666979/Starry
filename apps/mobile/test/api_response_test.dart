@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

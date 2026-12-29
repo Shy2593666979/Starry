@@ -1,4 +1,4 @@
-import 'package:bingo/core/widgets/app_entrance.dart';
+import 'package:starry/core/widgets/app_entrance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

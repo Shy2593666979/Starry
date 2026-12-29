@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bingo/core/widgets/startup_brand_scene.dart';
+import 'package:starry/core/widgets/startup_brand_scene.dart';
 
 /// Animated brand while restoring the session; no timed navigation.
 class SplashPage extends StatelessWidget {

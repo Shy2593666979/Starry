@@ -1,5 +1,5 @@
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/models/sleep_session.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/models/sleep_session.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,7 +57,7 @@ void main() {
   });
   TestWidgetsFlutterBinding.ensureInitialized();
   final native = <MethodCall>[];
-  const channel = MethodChannel('bingo/device_tools');
+  const channel = MethodChannel('starry/device_tools');
   setUp(() {
     native.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

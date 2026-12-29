@@ -1,5 +1,6 @@
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/group_chat/presentation/group_call_page.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/group_chat/presentation/group_call_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,7 +40,7 @@ void main() {
                     child: const Text('打开'))))));
     await tester.tap(find.text('打开'));
     await tester.pumpAndSettle();
-    expect(find.byType(CheckboxListTile), findsNWidgets(2));
+    expect(find.byType(ApricotRow), findsNWidgets(2));
     expect(find.text('搭子2'), findsNothing);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNull);

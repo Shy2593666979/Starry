@@ -1,3 +1,4 @@
+import 'package:starry/core/theme/today_theme.dart';
 import 'package:flutter/material.dart';
 
 class MessageTimeDivider extends StatelessWidget {
@@ -6,22 +7,25 @@ class MessageTimeDivider extends StatelessWidget {
   final DateTime value;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 15, 8, 10),
-        child: Center(
-          child: Text(
-            formatMessageTime(value, now: DateTime.now()),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Color(0xFF82756B),
-              fontSize: 11.5,
-              height: 1.45,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0.2,
-            ),
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      child: Center(
+        child: Text(
+          formatMessageTime(value, now: DateTime.now()),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: c.isDark ? c.textSecondary : const Color(0xFF415B78),
+            fontSize: 13,
+            height: 1.25,
+            fontWeight: FontWeight.w400,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 String formatMessageTime(DateTime value, {required DateTime now}) {
@@ -32,16 +36,8 @@ String formatMessageTime(DateTime value, {required DateTime now}) {
   final today = DateTime.utc(current.year, current.month, current.day);
   final date = DateTime.utc(local.year, local.month, local.day);
   final days = today.difference(date).inDays;
-  final period = switch (local.hour) {
-    < 6 => '凌晨',
-    < 9 => '早上',
-    < 12 => '上午',
-    12 => '中午',
-    < 18 => '下午',
-    _ => '晚上',
-  };
-  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
-  final time = '$period$hour:${local.minute.toString().padLeft(2, '0')}';
+  final time =
+      "${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}";
   if (days == 0) return time;
   if (days == 1) return '昨天 $time';
   if (days > 1 && days < 7) return '周${'一二三四五六日'[date.weekday - 1]} $time';

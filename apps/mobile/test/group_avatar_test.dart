@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'dart:ui' as ui;
-import 'package:bingo/shared/widgets/group_avatar.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
+import 'package:starry/shared/widgets/group_avatar.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/role_avatar_store.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,7 +88,7 @@ void main() {
     expect(find.byKey(const ValueKey('group-avatar-tile-9')), findsNothing);
   });
   testWidgets('render the complete member layout comparison', (tester) async {
-    final output = Platform.environment['BINGO_AVATAR_PREVIEW'];
+    final output = Platform.environment['STARRY_AVATAR_PREVIEW'];
     if (output == null) return;
     RoleAvatarStore.assets.clear();
     await tester.binding.setSurfaceSize(const Size(690, 810));

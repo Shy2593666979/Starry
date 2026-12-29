@@ -1,4 +1,4 @@
-import 'package:bingo/features/chat/presentation/widgets/diary_mood_selector.dart';
+import 'package:starry/features/chat/presentation/widgets/diary_mood_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

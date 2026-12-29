@@ -1,7 +1,7 @@
-import 'package:bingo/features/stickers/chat_emoji.dart';
+import 'package:starry/features/stickers/chat_emoji.dart';
 import 'dart:convert';
-import 'package:bingo/features/stickers/sticker.dart';
-import 'package:bingo/features/stickers/sticker_widgets.dart';
+import 'package:starry/features/stickers/sticker.dart';
+import 'package:starry/features/stickers/sticker_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

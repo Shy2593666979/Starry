@@ -1,21 +1,24 @@
-import 'package:bingo/features/stickers/chat_emoji.dart';
-import 'package:bingo/features/chat/presentation/widgets/composer_panel_space.dart';
+import 'package:starry/shared/widgets/icon_feedback.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/features/stickers/chat_emoji.dart';
+import 'package:starry/features/chat/presentation/widgets/composer_panel_space.dart';
 import 'dart:math' as math;
-import 'package:bingo/core/design/chat_scene.dart';
-import 'package:bingo/features/stickers/sticker_widgets.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/core/design/bingo_icon.dart';
+import 'package:starry/features/stickers/sticker_widgets.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/core/design/starry_icon.dart';
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/message_presentation_store.dart';
-import 'package:bingo/features/chat/presentation/companion_moment_page.dart';
-import 'package:bingo/features/chat/presentation/widgets/companion_map.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_menu_icon.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_composer_icon.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/message_presentation_store.dart';
+import 'package:starry/features/chat/presentation/companion_moment_page.dart';
+import 'package:starry/features/chat/presentation/widgets/companion_map.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_menu_icon.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_composer_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -33,6 +36,7 @@ class MessageInput extends StatefulWidget {
     this.onMoment,
     this.textController,
     this.groupMenu = false,
+    this.handDrawn = false,
     this.hintText = '输入消息',
     this.referenceStyle = false,
     this.initialVoiceMode = true,
@@ -53,7 +57,7 @@ class MessageInput extends StatefulWidget {
   final VoidCallback? onLocation;
   final ValueChanged<CompanionMoment>? onMoment;
   final TextEditingController? textController;
-  final bool groupMenu;
+  final bool groupMenu, handDrawn;
   final String hintText;
   final bool referenceStyle,
       initialVoiceMode,
@@ -66,8 +70,8 @@ class MessageInput extends StatefulWidget {
 }
 
 class MessageInputState extends State<MessageInput> {
-  static const _deviceChannel = MethodChannel('bingo/device_tools');
-  static const _audioChannel = EventChannel('bingo/audio_stream');
+  static const _deviceChannel = MethodChannel('starry/device_tools');
+  static const _audioChannel = EventChannel('starry/audio_stream');
   static const _bytesPerSecond = 16000 * 2;
   static const _minimumAudioBytes = _bytesPerSecond * 600 ~/ 1000;
 
@@ -629,327 +633,339 @@ class MessageInputState extends State<MessageInput> {
                 })
             : const SizedBox.shrink();
     final dark = widget.darkSurface;
-    final refInk = dark ? const Color(0xFFF2F0F7) : BingoPalette.ink;
-    final refMuted = dark ? const Color(0xFF9EA5C0) : ChatScene.muted;
-    final refFieldBg =
-        dark ? const Color(0xFF232940) : BingoPalette.chatFieldSurface;
-    final refAccent = dark ? const Color(0xFFA78BFA) : BingoPalette.primary;
-    final barContent = SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(widget.referenceStyle ? 8 : 12, 5,
-            widget.referenceStyle ? 8 : 12, 7),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: EdgeInsets.all(widget.referenceStyle ? 0 : 7),
-              decoration: BoxDecoration(
-                color: widget.referenceStyle
-                    ? Colors.transparent
-                    : BingoPalette.assistantBubble.withValues(alpha: 0.97),
-                borderRadius:
-                    BorderRadius.circular(widget.referenceStyle ? 30 : 24),
-                border: widget.referenceStyle
-                    ? null
-                    : Border.all(color: BingoPalette.line),
-                boxShadow: widget.referenceStyle
-                    ? []
-                    : const [
-                        BoxShadow(
-                          color: Color(0x146B4830),
-                          blurRadius: 18,
-                          offset: Offset(0, 5),
-                        ),
-                      ],
+    final c = TodayColors.of(context);
+    final todayGlass = widget.referenceStyle && !dark;
+    final refInk = dark ? const Color(0xFFF2F0F7) : c.textPrimary;
+    final refMuted = dark ? const Color(0xFF9EA5C0) : c.textSecondary;
+    final refFieldBg = dark ? const Color(0xFF232940) : Colors.transparent;
+    final refAccent = dark ? const Color(0xFFA78BFA) : c.primaryBg;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomMargin = todayGlass
+        ? widget.handDrawn
+            ? math.max(25.0, bottomInset + 6)
+            : math.max(24.0, bottomInset + 26.0)
+        : (bottomInset + 7.0);
+    final Widget composerRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        TapRegion(
+            groupId: _composerTapRegionGroup,
+            child: SizedBox(
+              width: todayGlass ? 32 : 43,
+              height: todayGlass ? 40 : 43,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                onPressed: widget.enabled ? _toggleVoiceMode : null,
+                tooltip: _voiceMode ? '键盘输入' : '语音输入',
+                icon: _voiceMode
+                    ? ChatComposerIcon(ChatComposerSymbol.keyboard,
+                        color: todayGlass
+                            ? c.textPrimary
+                            : widget.referenceStyle
+                                ? refMuted
+                                : skin.accent)
+                    : todayGlass
+                        ? widget.handDrawn
+                            ? Transform.scale(
+                                scale: 1.2,
+                                transformHitTests: false,
+                                child: inkArt('voice-chat', 30))
+                            : TodayIcon(TodaySymbol.mic,
+                                size: 30, color: c.textPrimary)
+                        : ChatComposerIcon(ChatComposerSymbol.voice,
+                            color: refInk),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  TapRegion(
-                      groupId: _composerTapRegionGroup,
-                      child: Container(
-                        width: 43,
-                        height: 43,
-                        decoration: BoxDecoration(
-                          color: widget.referenceStyle
-                              ? Colors.transparent
-                              : skin.id == 'mint'
-                                  ? BingoPalette.softSurface
-                                  : skin.other,
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconButton(
-                          onPressed: widget.enabled ? _toggleVoiceMode : null,
-                          tooltip: _voiceMode ? '键盘输入' : '语音输入',
-                          icon: _voiceMode
-                              ? ChatComposerIcon(ChatComposerSymbol.keyboard,
-                                  color: widget.referenceStyle
-                                      ? refMuted
-                                      : skin.accent)
-                              : const ChatComposerIcon(ChatComposerSymbol.voice,
-                                  color: Color(0xFF191923)),
-                        ),
-                      )),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: _voiceMode
-                        ? Listener(
-                            behavior: HitTestBehavior.opaque,
-                            onPointerDown: _handlePointerDown,
-                            onPointerMove: _handlePointerMove,
-                            onPointerUp: _handlePointerUp,
-                            onPointerCancel: _handlePointerCancel,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 120),
-                              height: 46,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: _recording
-                                    ? switch (_releaseAction) {
-                                        _VoiceReleaseAction.cancel =>
-                                          colors.errorContainer,
-                                        _VoiceReleaseAction.transcribe =>
-                                          BingoPalette.softSurface,
-                                        _VoiceReleaseAction.send => dark
-                                            ? const Color(0xFF3A2D5E)
-                                            : BingoPalette.blush,
-                                      }
-                                    : dark
-                                        ? const Color(0xFF232940)
-                                        : skin.id == 'mint'
-                                            ? BingoPalette.blush
-                                            : skin.user,
-                                border: Border.all(
-                                    color: dark
-                                        ? refAccent.withValues(alpha: .35)
-                                        : skin.id == 'mint'
-                                            ? BingoPalette.blush
-                                            : skin.accent
-                                                .withValues(alpha: .25)),
-                                borderRadius: BorderRadius.circular(23),
-                              ),
-                              child: _transcribing
-                                  ? Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        SizedBox.square(
-                                          dimension: 16,
-                                          child: CircularProgressIndicator(
-                                              strokeWidth: 2, color: refAccent),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(voiceLabel,
-                                            style: TextStyle(color: refInk)),
-                                      ],
-                                    )
-                                  : Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.mic_rounded,
-                                          color: dark ? refAccent : skin.accent,
-                                          size: 22,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          voiceLabel,
-                                          style: TextStyle(
-                                            color: refInk,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                          )
-                        : Container(
-                            decoration: BoxDecoration(
-                                color: widget.referenceStyle
-                                    ? refFieldBg
-                                    : Colors.transparent,
-                                border: widget.referenceStyle && !dark
-                                    ? Border.all(
-                                        color: BingoPalette.accentBorder)
-                                    : null,
-                                borderRadius: BorderRadius.circular(25)),
-                            child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Expanded(
-                                      child: TextField(
-                                    onTap: () {
-                                      if (_showStickers || _showMore) {
-                                        setState(() {
-                                          _showStickers = false;
-                                          _showMore = false;
-                                        });
-                                      }
-                                    },
-                                    controller: _controller,
-                                    focusNode: _focusNode,
-                                    enabled: widget.enabled,
-                                    minLines: 1,
-                                    maxLines: 5,
-                                    textInputAction: widget.partyMode
-                                        ? TextInputAction.send
-                                        : TextInputAction.newline,
-                                    onSubmitted: widget.partyMode
-                                        ? (_) => _submit()
-                                        : null,
-                                    style: widget.referenceStyle
-                                        ? TextStyle(
-                                            fontSize: 14.5,
-                                            height: 1.45,
-                                            color: refInk)
-                                        : null,
-                                    decoration: InputDecoration(
-                                      hintText: widget.hintText,
-                                      hintStyle: widget.referenceStyle
-                                          ? TextStyle(
-                                              fontSize: 14, color: refMuted)
-                                          : null,
-                                      filled: true,
-                                      fillColor: Colors.transparent,
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      disabledBorder: InputBorder.none,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 11,
-                                      ),
-                                    ),
-                                  )),
-                                  if (widget.referenceStyle &&
-                                      !widget.partyMode)
-                                    TapRegion(
-                                        groupId: _composerTapRegionGroup,
-                                        child: IconButton(
-                                            tooltip: '表情',
-                                            onPressed: _emoji,
-                                            icon: const BingoIcon(
-                                                BingoSymbol.smile,
-                                                size: 25,
-                                                color: BingoPalette.muted))),
-                                ])),
-                  ),
-                  const SizedBox(width: 7),
-                  TapRegion(
-                    groupId: _composerTapRegionGroup,
-                    child: Container(
-                      width: 43,
-                      height: 43,
-                      decoration: BoxDecoration(
-                        color: widget.referenceStyle
-                            ? Colors.transparent
-                            : widget.enabled
-                                ? BingoPalette.softSurface
-                                : colors.surfaceContainer,
-                        shape: BoxShape.circle,
-                      ),
-                      child: IconButton(
-                        padding: widget.referenceStyle
-                            ? EdgeInsets.zero
-                            : const EdgeInsets.all(8),
-                        onPressed: widget.partyMode
-                            ? (widget.enabled && showSend ? _submit : null)
-                            : (showSend
-                                ? (widget.enabled ? _submit : null)
-                                : (widget.enabled ? _openMore : null)),
-                        tooltip: widget.partyMode
-                            ? '发送'
-                            : (showSend ? '发送消息' : '更多功能'),
-                        disabledColor:
-                            widget.referenceStyle ? Colors.white70 : null,
-                        color: widget.referenceStyle
-                            ? showSend
-                                ? Colors.white
-                                : refMuted
-                            : skin.accent,
-                        icon: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 160),
-                          transitionBuilder: (child, animation) =>
-                              ScaleTransition(scale: animation, child: child),
-                          child: widget.partyMode
-                              ? Container(
-                                  key: ValueKey('party-send-$showSend'),
-                                  width: 34,
-                                  height: 34,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                      color: widget.enabled && showSend
-                                          ? refAccent
-                                          : refFieldBg,
-                                      shape: BoxShape.circle),
-                                  child: ChatComposerIcon(
-                                      ChatComposerSymbol.send,
-                                      size: 20,
-                                      color: widget.enabled && showSend
-                                          ? Colors.white
-                                          : refMuted))
-                              : showSend
-                                  ? widget.referenceStyle
-                                      ? Container(
-                                          key: const ValueKey('send'),
-                                          width: 34,
-                                          height: 34,
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                              color: refAccent.withValues(
-                                                  alpha:
-                                                      widget.enabled ? 1 : .4),
-                                              shape: BoxShape.circle),
-                                          child: const ChatComposerIcon(
-                                              ChatComposerSymbol.send,
-                                              size: 20,
-                                              color: Colors.white))
-                                      : const Icon(
-                                          Icons.arrow_upward_rounded,
-                                          key: ValueKey('send'),
-                                        )
-                                  : AnimatedRotation(
-                                      key: const ValueKey('more'),
-                                      turns: _showMore ? 0.125 : 0,
-                                      duration:
-                                          const Duration(milliseconds: 180),
-                                      child: ChatComposerIcon(
-                                          widget.referenceStyle
-                                              ? ChatComposerSymbol.addOutlined
-                                              : ChatComposerSymbol.add,
-                                          size: widget.referenceStyle ? 27 : 26,
-                                          color: widget.referenceStyle
-                                              ? refMuted.withValues(
-                                                  alpha:
-                                                      widget.enabled ? 1 : .4)
-                                              : skin.accent),
-                                    ),
-                        ),
-                      ),
+            )),
+        SizedBox(width: todayGlass ? 11 : 7),
+        Expanded(
+          child: _voiceMode
+              ? Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: _handlePointerDown,
+                  onPointerMove: _handlePointerMove,
+                  onPointerUp: _handlePointerUp,
+                  onPointerCancel: _handlePointerCancel,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    height: todayGlass ? 40 : 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _recording
+                          ? switch (_releaseAction) {
+                              _VoiceReleaseAction.cancel =>
+                                colors.errorContainer,
+                              _VoiceReleaseAction.transcribe => c.buttonBg,
+                              _VoiceReleaseAction.send =>
+                                dark ? const Color(0xFF3A2D5E) : c.navSelected,
+                            }
+                          : dark
+                              ? const Color(0xFF232940)
+                              : c.buttonBg,
+                      borderRadius: BorderRadius.circular(23),
                     ),
+                    child: _transcribing
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: refAccent),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(voiceLabel, style: TextStyle(color: refInk)),
+                            ],
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.mic_rounded,
+                                color: refInk,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                voiceLabel,
+                                style: TextStyle(
+                                  color: refInk,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
                   ),
-                ],
+                )
+              : Container(
+                  decoration: BoxDecoration(
+                      color: widget.referenceStyle
+                          ? refFieldBg
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(25)),
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                            child: TextField(
+                          onTap: () {
+                            if (_showStickers || _showMore) {
+                              setState(() {
+                                _showStickers = false;
+                                _showMore = false;
+                              });
+                            }
+                          },
+                          controller: _controller,
+                          focusNode: _focusNode,
+                          enabled: widget.enabled,
+                          minLines: 1,
+                          maxLines: 5,
+                          textInputAction: widget.partyMode
+                              ? TextInputAction.send
+                              : TextInputAction.newline,
+                          onSubmitted:
+                              widget.partyMode ? (_) => _submit() : null,
+                          style: widget.referenceStyle
+                              ? TextStyle(
+                                  fontSize: 16,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w400,
+                                  color: refInk)
+                              : null,
+                          decoration: InputDecoration(
+                            hintText: widget.hintText,
+                            hintStyle: widget.referenceStyle
+                                ? TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w400,
+                                    color: refMuted)
+                                : null,
+                            filled: true,
+                            fillColor: Colors.transparent,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: todayGlass ? 0 : 12,
+                              vertical: 11,
+                            ),
+                          ),
+                        )),
+                        if (widget.referenceStyle && !widget.partyMode)
+                          TapRegion(
+                              groupId: _composerTapRegionGroup,
+                              child: SizedBox(
+                                width: todayGlass ? 32 : 40,
+                                height: 40,
+                                child: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    tooltip: '表情',
+                                    onPressed: _emoji,
+                                    icon: todayGlass
+                                        ? widget.handDrawn
+                                            ? inkArt('smile', 29)
+                                            : TodayIcon(TodaySymbol.smile,
+                                                size: 30, color: c.textPrimary)
+                                        : StarryIcon(StarrySymbol.smile,
+                                            size: 24, color: refMuted)),
+                              )),
+                      ])),
+        ),
+        SizedBox(width: todayGlass ? 8 : 7),
+        TapRegion(
+          groupId: _composerTapRegionGroup,
+          child: SizedBox(
+            width: todayGlass ? 34 : 43,
+            height: todayGlass ? 40 : 43,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              onPressed: widget.partyMode
+                  ? (widget.enabled && showSend ? _submit : null)
+                  : (showSend
+                      ? (widget.enabled ? _submit : null)
+                      : (widget.enabled ? _openMore : null)),
+              tooltip: widget.partyMode ? '发送' : (showSend ? '发送消息' : '更多功能'),
+              disabledColor: widget.referenceStyle ? refMuted : null,
+              color: widget.referenceStyle
+                  ? showSend
+                      ? (todayGlass ? c.primaryFg : Colors.white)
+                      : refInk
+                  : skin.accent,
+              icon: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 160),
+                transitionBuilder: (child, animation) =>
+                    ScaleTransition(scale: animation, child: child),
+                child: widget.partyMode
+                    ? Container(
+                        key: ValueKey('party-send-$showSend'),
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                            color: widget.enabled && showSend
+                                ? refAccent
+                                : c.buttonBg,
+                            shape: BoxShape.circle),
+                        child: ChatComposerIcon(ChatComposerSymbol.send,
+                            size: 20,
+                            color: widget.enabled && showSend
+                                ? (dark ? Colors.white : c.primaryFg)
+                                : refMuted))
+                    : showSend
+                        ? widget.referenceStyle
+                            ? Container(
+                                key: const ValueKey('send'),
+                                width: 32,
+                                height: 32,
+                                alignment: Alignment.center,
+                                decoration: widget.handDrawn
+                                    ? null
+                                    : BoxDecoration(
+                                        color: refAccent.withValues(
+                                            alpha: widget.enabled ? 1 : .4),
+                                        shape: BoxShape.circle),
+                                child: widget.handDrawn
+                                    ? Opacity(
+                                        opacity: widget.enabled ? 1 : .4,
+                                        child: inkArt('send-a', 30))
+                                    : ChatComposerIcon(ChatComposerSymbol.send,
+                                        size: 18,
+                                        color: todayGlass
+                                            ? c.primaryFg
+                                            : Colors.white))
+                            : const Icon(
+                                Icons.arrow_upward_rounded,
+                                key: ValueKey('send'),
+                              )
+                        : AnimatedRotation(
+                            key: const ValueKey('more'),
+                            turns: _showMore ? 0.125 : 0,
+                            duration: const Duration(milliseconds: 180),
+                            child: todayGlass
+                                ? widget.handDrawn
+                                    ? inkArt('plus', 30)
+                                    : ChatComposerIcon(
+                                        ChatComposerSymbol.addOutlined,
+                                        size: 30,
+                                        color: c.textPrimary.withValues(
+                                            alpha: widget.enabled ? 1 : .4))
+                                : ChatComposerIcon(
+                                    widget.referenceStyle
+                                        ? ChatComposerSymbol.addOutlined
+                                        : ChatComposerSymbol.add,
+                                    size: widget.referenceStyle ? 25 : 26,
+                                    color: widget.referenceStyle
+                                        ? refMuted.withValues(
+                                            alpha: widget.enabled ? 1 : .4)
+                                        : skin.accent),
+                          ),
               ),
             ),
-            if (keyboardInset > 0 || MediaQuery.disableAnimationsOf(context))
-              ComposerPanelSpace(
+          ),
+        ),
+      ],
+    );
+
+    final Widget barBox = todayGlass
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 54),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: c.glassSurface,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: c.cardBorder, width: 1),
+                ),
+                child: composerRow,
+              ),
+            ),
+          )
+        : Container(
+            padding: EdgeInsets.all(widget.referenceStyle ? 0 : 7),
+            decoration: BoxDecoration(
+              color: widget.referenceStyle ? Colors.transparent : c.cardPrimary,
+              borderRadius:
+                  BorderRadius.circular(widget.referenceStyle ? 30 : 24),
+              border: widget.referenceStyle
+                  ? null
+                  : Border.all(color: c.cardBorder),
+            ),
+            child: composerRow,
+          );
+
+    final barContent = Padding(
+      padding: EdgeInsets.fromLTRB(
+        todayGlass ? 10 : (widget.referenceStyle ? 8 : 12),
+        5,
+        todayGlass ? 10 : (widget.referenceStyle ? 8 : 12),
+        keyboardInset > 0 || panelOpen ? 8 : bottomMargin,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          barBox,
+          if (keyboardInset > 0 || MediaQuery.disableAnimationsOf(context))
+            ComposerPanelSpace(
+                key: const ValueKey('composer-panel-space'),
+                keyboardInset: keyboardInset,
+                child: panel)
+          else
+            AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.topCenter,
+              curve: Curves.easeOutCubic,
+              child: ComposerPanelSpace(
                   key: const ValueKey('composer-panel-space'),
                   keyboardInset: keyboardInset,
-                  child: panel)
-            else
-              AnimatedSize(
-                duration: const Duration(milliseconds: 180),
-                alignment: Alignment.topCenter,
-                curve: Curves.easeOutCubic,
-                child: ComposerPanelSpace(
-                    key: const ValueKey('composer-panel-space'),
-                    keyboardInset: keyboardInset,
-                    child: panel),
-              ),
-          ],
-        ),
+                  child: panel),
+            ),
+        ],
       ),
     );
     return TapRegion(
@@ -964,7 +980,7 @@ class MessageInputState extends State<MessageInput> {
                     color: Color(0xFF1A1F31),
                     border: Border(top: BorderSide(color: Color(0xFF282E46)))),
                 child: barContent)
-            : ColoredBox(color: BingoPalette.chatCanvas, child: barContent));
+            : barContent);
   }
 }
 
@@ -987,18 +1003,10 @@ class _MoreActionsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
+    return TodayGlassCard(
+      radius: 23,
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      decoration: BoxDecoration(
-        color: BingoPalette.surface.withValues(alpha: 0.98),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: BingoPalette.line),
-        boxShadow: const [
-          BoxShadow(color: Color(0x146B4830), blurRadius: 18),
-        ],
-      ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1055,9 +1063,10 @@ class _MoreAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return IconFeedback(
+      size: const Size.square(58),
+      radius: 18,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
       child: SizedBox(
         width: 64,
         child: Column(
@@ -1067,8 +1076,8 @@ class _MoreAction extends StatelessWidget {
               width: 58,
               height: 58,
               decoration: BoxDecoration(
-                color: BingoPalette.chatMenuSurface,
-                border: Border.all(color: BingoPalette.chatMenuBorder),
+                color: StarryPalette.chatMenuSurface,
+                border: Border.all(color: StarryPalette.chatMenuBorder),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Center(
@@ -1085,7 +1094,7 @@ class _MoreAction extends StatelessWidget {
 
 enum _VoiceReleaseAction { send, cancel, transcribe }
 
-const _voiceAccent = BingoPalette.primary;
+const _voiceAccent = StarryPalette.primary;
 
 class _VoiceRecordingOverlay extends StatelessWidget {
   const _VoiceRecordingOverlay({
@@ -1107,10 +1116,26 @@ class _VoiceRecordingOverlay extends StatelessWidget {
           children: [
             Align(
               alignment: const Alignment(0, -0.16),
-              child: _VoiceStatusBubble(
-                transcribing: transcribing,
-                audioLevels: audioLevels,
-              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _VoiceStatusBubble(
+                    transcribing: transcribing, audioLevels: audioLevels),
+                if (!transcribing) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                      switch (action) {
+                        _VoiceReleaseAction.send => '松开发送，上滑可取消或转文字',
+                        _VoiceReleaseAction.cancel => '松开将取消录音',
+                        _VoiceReleaseAction.transcribe => '松开将转为文字',
+                      },
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: action == _VoiceReleaseAction.cancel
+                              ? const Color(0xffffb8af)
+                              : Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500)),
+                ]
+              ]),
             ),
             Positioned(
               left: 24,
@@ -1129,7 +1154,7 @@ class _VoiceRecordingOverlay extends StatelessWidget {
                 icon: Icons.text_fields_rounded,
                 label: '转文字',
                 active: action == _VoiceReleaseAction.transcribe,
-                activeColor: BingoPalette.blush,
+                activeColor: StarryPalette.blush,
               ),
             ),
             Positioned(
@@ -1149,9 +1174,15 @@ class _VoiceRecordingOverlay extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  transcribing ? '正在转文字…' : '松开 发送',
+                  transcribing
+                      ? '正在转文字…'
+                      : switch (action) {
+                          _VoiceReleaseAction.send => '松开 发送',
+                          _VoiceReleaseAction.cancel => '取消录音',
+                          _VoiceReleaseAction.transcribe => '转为文字'
+                        },
                   style: const TextStyle(
-                    color: BingoPalette.ink,
+                    color: StarryPalette.ink,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1198,14 +1229,14 @@ class _VoiceStatusBubble extends StatelessWidget {
                       dimension: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: BingoPalette.ink,
+                        color: StarryPalette.ink,
                       ),
                     ),
                     SizedBox(width: 10),
                     Text(
                       '正在转文字',
                       style: TextStyle(
-                        color: BingoPalette.ink,
+                        color: StarryPalette.ink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1293,7 +1324,7 @@ class _VoiceActionTarget extends StatelessWidget {
           child: Icon(
             icon,
             size: 30,
-            color: active ? BingoPalette.ink : Colors.white,
+            color: active ? StarryPalette.ink : Colors.white,
           ),
         ),
         const SizedBox(height: 8),
@@ -1346,7 +1377,7 @@ class _VoiceTranscriptReview extends StatelessWidget {
                       child: SelectableText(
                         text,
                         style: const TextStyle(
-                          color: BingoPalette.ink,
+                          color: StarryPalette.ink,
                           fontSize: 22,
                           height: 1.45,
                           fontWeight: FontWeight.w600,
@@ -1376,7 +1407,7 @@ class _VoiceTranscriptReview extends StatelessWidget {
                         onPressed: onSend,
                         style: FilledButton.styleFrom(
                           backgroundColor: Colors.white,
-                          foregroundColor: BingoPalette.ink,
+                          foregroundColor: StarryPalette.ink,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(24),
                           ),
@@ -1414,9 +1445,9 @@ class _ReviewActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return IconFeedback(
+      size: const Size.square(68),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(36),
       child: SizedBox(
         width: 90,
         child: Column(

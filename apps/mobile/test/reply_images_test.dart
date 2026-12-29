@@ -1,12 +1,12 @@
-import 'package:bingo/features/chat/presentation/widgets/reply_images.dart';
+import 'package:starry/features/chat/presentation/widgets/reply_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:ui' as ui;
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_bubble.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/presentation/widgets/message_bubble.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
 
 class _PhotoCompleter extends ImageStreamCompleter {
   void fail() =>
@@ -152,7 +152,7 @@ void main() {
   });
 
   testWidgets(
-      'B mixed reply gives each text/photo an avatar and fourteen pixel gaps',
+      'B mixed reply gives each text/photo an avatar and 12 logical pixel gaps',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
@@ -167,14 +167,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AssistantAvatar), findsNWidgets(3));
     final frame = find.byKey(const ValueKey('chat-photo-frame'));
-    expect(
-        tester.getTopLeft(frame).dy -
-            tester.getBottomLeft(find.byType(BubbleSurface).first).dy,
-        closeTo(14, .1));
+    // A one-line bubble can be shorter than its avatar.
+    final avatarBottom = tester.getBottomLeft(find.byType(AssistantAvatar).first).dy;
+    final textBottom = tester.getBottomLeft(find.byType(BubbleSurface).first).dy;
+    final rowBottom = avatarBottom > textBottom ? avatarBottom : textBottom;
+    expect(tester.getTopLeft(frame).dy - rowBottom, closeTo(12, .1));
     expect(
         tester.getTopLeft(find.byType(BubbleSurface).last).dy -
             tester.getBottomLeft(frame).dy,
-        closeTo(14, .1));
+        closeTo(12, .1));
     expect(tester.takeException(), isNull);
   });
   testWidgets('private image keeps authorization and the B retry UI',

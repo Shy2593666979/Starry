@@ -1,18 +1,22 @@
-import 'package:bingo/features/chat/presentation/widgets/report_card.dart';
+import 'package:starry/features/chat/presentation/widgets/music_card.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/chat/presentation/widgets/report_card.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-import 'package:bingo/features/chat/presentation/widgets/route_card.dart';
-import 'package:bingo/features/chat/presentation/widgets/place_card.dart';
+import 'package:starry/features/chat/presentation/widgets/route_card.dart';
+import 'package:starry/features/chat/presentation/widgets/place_card.dart';
 
-final routeMarkerPattern = RegExp(
-    r'\[\[(?:route|place|report):([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\]\]');
+import 'package:starry/features/chat/models/assistant_segments.dart';
+export 'package:starry/features/chat/models/assistant_segments.dart' show routeMarkerPattern;
 
 class ReplyPart {
+  bool get isMusic => (value.startsWith("[[music:") ||
+      value.trimLeft().startsWith('[音乐]')) && routeMarkerPattern.hasMatch(value);
   bool get isReport => value.startsWith("[[report:") && routeId != null;
   bool get isPlace => value.startsWith("[[place:") && routeId != null;
   String? get routeId => routeMarkerPattern.firstMatch(value)?.group(1);
-  bool get isMedia => isImage || routeId != null;
+  bool get isMedia => isMusic || isImage || routeId != null;
   const ReplyPart(this.value, {this.isImage = false});
   final String value;
   final bool isImage;
@@ -109,7 +113,9 @@ class ReplyImages extends StatelessWidget {
           for (var i = 0; i < parts.length; i++)
             if (voice == null || parts[i].isMedia) ...[
               if (i > 0) const SizedBox(height: 14),
-              if (parts[i].isReport)
+              if (parts[i].isMusic)
+                MusicCard(parts[i].value)
+              else if (parts[i].isReport)
                 ReportCard(
                     key: ValueKey(parts[i].routeId),
                     id: parts[i].routeId!,
@@ -272,6 +278,7 @@ class _ChatPhotoState extends State<ChatPhoto>
   @override
   Widget build(BuildContext context) =>
       LayoutBuilder(builder: (context, constraints) {
+        final c = TodayColors.of(context);
         final natural = _naturalSize ?? const Size(4, 3);
         final ratio = natural.width / natural.height;
         final maxWidth = math.min(246.0, constraints.maxWidth);
@@ -294,7 +301,7 @@ class _ChatPhotoState extends State<ChatPhoto>
                       errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     )),
                 if (!_loaded) ...[
-                  const CustomPaint(painter: _PhotoPlaceholderPainter()),
+                  CustomPaint(painter: _PhotoPlaceholderPainter(c)),
                   Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Tooltip(
@@ -303,15 +310,9 @@ class _ChatPhotoState extends State<ChatPhoto>
                           button: _failed,
                           label: _failed ? '重新加载图片' : '图片加载中',
                           child: DecoratedBox(
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Color(0xF2FFFCF5),
-                                boxShadow: [
-                                  BoxShadow(
-                                      color: Color(0x107C5B33),
-                                      blurRadius: 9,
-                                      offset: Offset(0, 2))
-                                ],
+                                color: c.solidSurface,
                               ),
                               child: Material(
                                   type: MaterialType.transparency,
@@ -327,6 +328,7 @@ class _ChatPhotoState extends State<ChatPhoto>
                                         child: CustomPaint(
                                             size: const Size(24, 24),
                                             painter: _RefreshPainter(
+                                                color: c.accent,
                                                 loading: !_failed)),
                                       )),
                                     ),
@@ -339,9 +341,9 @@ class _ChatPhotoState extends State<ChatPhoto>
                             : _attempt > 0
                                 ? '正在重新加载…'
                                 : '图片加载中…',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 10,
-                            color: Color(0xFFA18C75),
+                            color: c.textSecondary,
                             height: 1.4,
                             letterSpacing: .4)),
                   ])),
@@ -352,13 +354,14 @@ class _ChatPhotoState extends State<ChatPhoto>
 }
 
 class _RefreshPainter extends CustomPainter {
-  const _RefreshPainter({required this.loading});
+  const _RefreshPainter({required this.loading, required this.color});
+  final Color color;
   final bool loading;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24, size.height / 24);
     final paint = Paint()
-      ..color = Color(loading ? 0xFFB18B65 : 0xFF9E6F4A)
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round
@@ -385,24 +388,25 @@ class _RefreshPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RefreshPainter oldDelegate) =>
-      loading != oldDelegate.loading;
+      loading != oldDelegate.loading || color != oldDelegate.color;
 }
 
 class _PhotoPlaceholderPainter extends CustomPainter {
-  const _PhotoPlaceholderPainter();
+  const _PhotoPlaceholderPainter(this.colors);
+  final TodayColors colors;
   @override
   void paint(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
     canvas.drawRect(
         bounds,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFF3EBDF), Color(0xFFE7DDCF)],
+            colors: [colors.dawnMiddle, colors.solidSurface],
           ).createShader(bounds));
     final line = Paint()
-      ..color = const Color(0x47C6B5A0)
+      ..color = colors.divider
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.1;
     canvas.drawCircle(Offset(size.width * .73, size.height * .24),
@@ -429,5 +433,6 @@ class _PhotoPlaceholderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PhotoPlaceholderPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PhotoPlaceholderPainter oldDelegate) =>
+      colors != oldDelegate.colors;
 }

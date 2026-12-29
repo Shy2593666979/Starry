@@ -1,4 +1,4 @@
-import 'package:bingo/features/chat/presentation/chat_starters.dart';
+import 'package:starry/features/chat/presentation/chat_starters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

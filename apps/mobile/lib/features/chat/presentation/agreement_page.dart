@@ -1,127 +1,55 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/starry_confirm_dialog.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
 import 'package:flutter/material.dart';
 
 typedef AgreementRequest = Future<Object?> Function(
     String action, Map<String, dynamic> data);
 typedef _Row = Map<String, dynamic>;
 
-const _ink = Color(0xFF1E1512);
-const _bodyColor = Color(0xFF5A4943);
-const _valueColor = Color(0xFF362823);
-const _orange = Color(0xFFE55529);
-const _dangerRed = Color(0xFFD63329);
-const _dividerColor = Color(0xFFF0E5DE);
-const _cardFill = Color(0xFFFDF9F6);
-
-const _heading = TextStyle(
-    fontSize: 23, height: 1.18, fontWeight: FontWeight.w700, color: _ink);
-const _body = TextStyle(fontSize: 17, height: 1.32, color: _bodyColor);
-const _fieldLabel = TextStyle(
-    fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, color: _ink);
-const _fieldValue =
-    TextStyle(fontSize: 18.5, height: 1.2, color: _valueColor);
+TextStyle _heading(BuildContext context) => TextStyle(
+    fontSize: 18,
+    height: 1.3,
+    fontWeight: FontWeight.w600,
+    color: TodayColors.of(context).mainInk);
+TextStyle _body(BuildContext context) => TextStyle(
+    fontSize: 16, height: 1.45, color: TodayColors.of(context).subInk);
 
 String _date(DateTime d) => d.toIso8601String().substring(0, 10);
 String _two(int n) => n.toString().padLeft(2, '0');
 
 Widget _panel(
   Widget child, {
-  EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(22, 18, 18, 18),
-  double bottomMargin = 20,
+  EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(18, 16, 18, 16),
+  double bottomMargin = 14,
 }) =>
-    Container(
-        width: double.infinity,
+    TodayGlassCard(
+        padding: padding,
         margin: EdgeInsets.only(bottom: bottomMargin),
-        decoration: BoxDecoration(
-            color: _cardFill,
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x119E5A38),
-                  blurRadius: 12,
-                  offset: Offset(0, 4))
-            ],
-            borderRadius: BorderRadius.circular(22)),
-        child: Material(
-            type: MaterialType.transparency,
-            borderRadius: BorderRadius.circular(22),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(padding: padding, child: child)));
+        child: child);
 
 Widget _button(String title, VoidCallback? tap, {bool showAddIcon = false}) =>
-    Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: Container(
-            height: 61,
-            decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(31),
-                boxShadow: const [
-                  BoxShadow(
-                      color: Color(0x28E76439),
-                      blurRadius: 14,
-                      offset: Offset(0, 5))
-                ],
-                gradient: const LinearGradient(
-                    colors: [Color(0xFFFD994F), Color(0xFFE76439)])),
-            child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                    borderRadius: BorderRadius.circular(31),
-                    onTap: tap,
-                    child: Center(
-                        child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                          if (showAddIcon) ...[
-                            const Icon(Icons.add,
-                                size: 24, color: Colors.white),
-                            const SizedBox(width: 8),
-                          ],
-                          Text(title,
-                              style: const TextStyle(
-                                  fontSize: 20,
-                                  height: 1.15,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600))
-                        ]))))));
+    ApricotFooter(
+        child: SizedBox(
+            width: double.infinity,
+            child: TodayPillButton(
+                primary: true,
+                height: 54,
+                fontSize: 18,
+                label: title,
+                onPressed: tap,
+                leading:
+                    showAddIcon ? Icon(Icons.add_rounded, size: 22) : null)));
 
-Widget _screen(
-  BuildContext context,
-  String title,
-  Widget child, {
-  Widget? action,
-  Widget? bottom,
-}) =>
+Widget _screen(BuildContext context, String title, Widget child,
+        {Widget? action, Widget? bottom}) =>
     ApricotScaffold(
-        backgroundGradient: const RadialGradient(
-          center: Alignment(0.85, -0.95),
-          radius: 1.0,
-          colors: [Color(0xFFFDECE2), Color(0xFFFCF2EB)],
-        ),
         appBar: AppBar(
-            toolbarHeight: 66,
-            leadingWidth: 50,
-            leading: IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: () => Navigator.maybePop(context),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    size: 20, color: _ink)),
-            title: Text(title,
-                style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                    color: _ink)),
             centerTitle: true,
-            backgroundColor: Colors.transparent,
+            title: Text(title),
             actions: [if (action != null) action]),
-        body: SafeArea(
-            top: false,
-            minimum: bottom != null
-                ? const EdgeInsets.only(bottom: 36)
-                : EdgeInsets.zero,
-            child: Column(children: [
-              Expanded(child: child),
-              if (bottom != null) bottom
-            ])));
+        body: SafeArea(top: false, bottom: bottom == null, child: child),
+        bottomNavigationBar: bottom);
 
 class AgreementPage extends StatefulWidget {
   const AgreementPage(
@@ -169,7 +97,7 @@ class _AgreementState extends State<AgreementPage> {
                       onPressed: () => setState(() {
                             data = _load();
                           }),
-                      child: const Text('加载失败，点击重试')));
+                      child: Text('加载失败，点击重试')));
             }
             if (!state.hasData) {
               return const Center(child: CircularProgressIndicator());
@@ -183,33 +111,33 @@ class _AgreementState extends State<AgreementPage> {
                           horizontal: 24, vertical: 16),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Text(widget.records ? '暂无执行记录' : '还没有约定',
-                            style: const TextStyle(
-                                fontSize: 28,
+                            style: TextStyle(
+                                fontSize: 23,
                                 height: 1.2,
                                 fontWeight: FontWeight.w700,
-                                color: _ink)),
+                                color: TodayColors.of(context).mainInk)),
                         if (!widget.records) ...[
                           const SizedBox(height: 28),
                           Text('试着对${widget.partner}说',
-                              style: const TextStyle(
-                                  fontSize: 19,
+                              style: TextStyle(
+                                  fontSize: 16,
                                   height: 1.35,
-                                  color: _valueColor)),
+                                  color: TodayColors.of(context).subInk)),
                           const SizedBox(height: 12),
-                          const Text('“每天早上九点给我发份早报”',
+                          Text('“每天早上九点给我发份早报”',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                  fontSize: 19,
+                                  fontSize: 16,
                                   height: 1.35,
-                                  color: _valueColor))
+                                  color: TodayColors.of(context).subInk))
                         ]
                       ])));
             }
             final now = DateTime.now();
             String day(int i) => rows[i]['sent'].toString().substring(0, 10);
             return ListView.builder(
-                padding: EdgeInsets.fromLTRB(
-                    16, widget.records ? 30 : 31, 16, 16),
+                padding:
+                    EdgeInsets.fromLTRB(16, widget.records ? 30 : 31, 16, 16),
                 itemCount: rows.length,
                 itemBuilder: (_, i) {
                   final r = rows[i];
@@ -230,10 +158,10 @@ class _AgreementState extends State<AgreementPage> {
                                                     const Duration(days: 1)))
                                             ? '昨天'
                                             : d,
-                                    style: _heading)),
+                                    style: _heading(context))),
                           _panel(
-                              padding: const EdgeInsets.fromLTRB(
-                                  22, 15, 20, 15),
+                              padding:
+                                  const EdgeInsets.fromLTRB(22, 15, 20, 15),
                               bottomMargin: 24,
                               Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,24 +173,27 @@ class _AgreementState extends State<AgreementPage> {
                                         children: [
                                           Expanded(
                                               child: Text(r['title'],
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                       fontSize: 22.5,
                                                       height: 1.18,
                                                       fontWeight:
                                                           FontWeight.w700,
-                                                      color: _ink))),
+                                                      color: TodayColors.of(
+                                                              context)
+                                                          .mainInk))),
                                           Text(
                                               r['sent']
                                                   .toString()
                                                   .substring(11),
-                                              style: const TextStyle(
-                                                  color: _orange,
-                                                  fontSize: 19.5,
+                                              style: TextStyle(
+                                                  color: TodayColors.of(context)
+                                                      .tagFg,
+                                                  fontSize: 16,
                                                   height: 1.18,
                                                   fontWeight: FontWeight.w500))
                                         ]),
                                     const SizedBox(height: 12),
-                                    Text(r['content'], style: _body)
+                                    Text(r['content'], style: _body(context))
                                   ]))
                         ]);
                   }
@@ -284,34 +215,38 @@ class _AgreementState extends State<AgreementPage> {
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
-                                            Text(r['title'], style: _heading),
+                                            Text(r['title'],
+                                                style: _heading(context)),
                                             const SizedBox(height: 12),
                                             Text(r['content'],
-                                                style: _body,
+                                                style: _body(context),
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis)
                                           ])),
                                       const SizedBox(width: 8),
-                                      const Padding(
+                                      Padding(
                                           padding: EdgeInsets.only(bottom: 10),
                                           child: Icon(
                                               Icons.chevron_right_rounded,
                                               size: 24,
-                                              color: _ink))
+                                              color: TodayColors.of(context)
+                                                  .mainInk))
                                     ]),
                                 const SizedBox(height: 17),
                                 Row(children: [
-                                  const Icon(Icons.schedule,
-                                      size: 20, color: _orange),
+                                  Icon(Icons.schedule,
+                                      size: 20,
+                                      color: TodayColors.of(context).tagFg),
                                   const SizedBox(width: 7),
                                   Expanded(
                                       child: Text(
                                           "${r['repeat'] == '一次' ? r['start'] : r['repeat']} ${r['clock']}",
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 17,
                                               height: 1.2,
                                               fontWeight: FontWeight.w500,
-                                              color: _orange)))
+                                              color: TodayColors.of(context)
+                                                  .tagFg)))
                                 ])
                               ])));
                 });
@@ -328,9 +263,9 @@ class _AgreementState extends State<AgreementPage> {
                               partner: widget.partner,
                               request: widget.request,
                               records: true))),
-                  child: const Text('记录',
+                  child: Text('记录',
                       style: TextStyle(
-                          color: _orange,
+                          color: TodayColors.of(context).tagFg,
                           fontSize: 18,
                           fontWeight: FontWeight.w600)))),
       bottom: widget.records
@@ -362,19 +297,11 @@ class _EditorState extends State<_Editor> {
   Future<void> save({bool delete = false}) async {
     if (busy) return;
     if (delete) {
-      final ok = await showDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
-                  title: const Text('删除这个约定？'),
-                  content: const Text('删除后将不再发送，已有聊天消息会保留。'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(c),
-                        child: const Text('取消')),
-                    TextButton(
-                        onPressed: () => Navigator.pop(c, true),
-                        child: const Text('删除'))
-                  ]));
+      final ok = await showStarryConfirmDialog(context,
+          title: '删除这个约定？',
+          message: '删除后将不再发送提醒。\n已有聊天消息会保留。',
+          confirmLabel: '删除约定',
+          destructive: true);
       if (!mounted || ok != true) return;
     }
     setState(() => busy = true);
@@ -415,7 +342,7 @@ class _EditorState extends State<_Editor> {
   }
 
   Widget field(String name, String value, VoidCallback tap,
-          {double height = 66}) =>
+          {double height = 58}) =>
       InkWell(
           onTap: tap,
           child: SizedBox(
@@ -423,36 +350,39 @@ class _EditorState extends State<_Editor> {
               child: Padding(
                   padding: const EdgeInsets.fromLTRB(22, 0, 15, 0),
                   child: Row(children: [
-                    Text(name, style: _fieldLabel),
+                    Text(name, style: _heading(context)),
                     const Spacer(),
                     if (value.isNotEmpty) ...[
-                      Text(value, style: _fieldValue),
+                      Text(value, style: _body(context)),
                       const SizedBox(width: 14),
                     ],
-                    const Icon(Icons.chevron_right_rounded,
-                        size: 24, color: _ink)
+                    Icon(Icons.chevron_right_rounded,
+                        size: 24, color: TodayColors.of(context).mainInk)
                   ]))));
 
   @override
   Widget build(BuildContext context) => _screen(
       context,
       old == null ? '新建约定' : '编辑约定',
-      ListView(padding: const EdgeInsets.fromLTRB(16, 31, 16, 16), children: [
+      ListView(padding: const EdgeInsets.fromLTRB(14, 16, 16, 16), children: [
         _panel(
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
-            bottomMargin: 22,
+            bottomMargin: 14,
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('约定内容', style: _heading),
+              Text('约定内容', style: _heading(context)),
               TextField(
                   controller: text,
-                  style: const TextStyle(
-                      fontSize: 19.5, height: 1.35, color: _ink),
+                  style: TextStyle(
+                      fontSize: 16,
+                      height: 1.35,
+                      color: TodayColors.of(context).mainInk),
                   minLines: 2,
                   maxLines: 6,
                   maxLength: 500,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                       hintText: '希望我为你做点什么？',
-                      hintStyle: TextStyle(fontSize: 19, color: _bodyColor),
+                      hintStyle: TextStyle(
+                          fontSize: 16, color: TodayColors.of(context).subInk),
                       counterText: '',
                       border: InputBorder.none,
                       contentPadding: EdgeInsets.only(top: 15, bottom: 0),
@@ -474,14 +404,16 @@ class _EditorState extends State<_Editor> {
                   setState(() => clock = '${_two(t.hour)}:${_two(t.minute)}');
                 }
               }),
-              const Divider(
+              Divider(
                   height: 1,
                   thickness: 1,
                   indent: 22,
                   endIndent: 22,
-                  color: _dividerColor),
+                  color: TodayColors.of(context).divider),
               field('重复', repeat, () async {
                 final v = await showModalBottomSheet<String>(
+                    backgroundColor: TodayColors.of(context).solidSurface,
+                    showDragHandle: true,
                     context: context,
                     builder: (c) => SafeArea(
                             child: Column(
@@ -489,24 +421,28 @@ class _EditorState extends State<_Editor> {
                                 children: [
                               for (final x in ['一次', '每天', '工作日'])
                                 ListTile(
+                                    selected: x == repeat,
+                                    selectedColor:
+                                        TodayColors.of(context).tagFg,
+                                    selectedTileColor:
+                                        TodayColors.of(context).tagBg,
                                     title: Text(x),
-                                    subtitle: x == '工作日'
-                                        ? const Text('周一至周五')
-                                        : null,
+                                    subtitle: x == '工作日' ? Text('周一至周五') : null,
                                     trailing: x == repeat
-                                        ? const Icon(Icons.check,
-                                            color: _orange)
+                                        ? Icon(Icons.check,
+                                            color:
+                                                TodayColors.of(context).tagFg)
                                         : null,
                                     onTap: () => Navigator.pop(c, x))
                             ])));
                 if (mounted && v != null) setState(() => repeat = v);
               }),
-              const Divider(
+              Divider(
                   height: 1,
                   thickness: 1,
                   indent: 22,
                   endIndent: 22,
-                  color: _dividerColor),
+                  color: TodayColors.of(context).divider),
               field('开始日期', start == _date(DateTime.now()) ? '今天' : start,
                   () async {
                 final now = DateTime.now();
@@ -539,10 +475,10 @@ class _EditorState extends State<_Editor> {
           Center(
               child: TextButton(
                   onPressed: busy ? null : () => save(delete: true),
-                  child: const Text('删除约定',
+                  child: Text('删除约定',
                       style: TextStyle(
-                          color: _dangerRed,
-                          fontSize: 20,
+                          color: TodayColors.of(context).danger,
+                          fontSize: 17,
                           fontWeight: FontWeight.w500))))
         ]
       ]),

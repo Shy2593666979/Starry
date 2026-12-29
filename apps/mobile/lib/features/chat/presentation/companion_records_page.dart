@@ -1,10 +1,13 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/data/companion_reminders.dart';
-import 'package:bingo/features/chat/data/companion_store.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_menu_icon.dart';
-import 'package:bingo/features/chat/presentation/widgets/diary_mood_selector.dart';
+import 'package:starry/shared/widgets/icon_feedback.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/data/companion_reminders.dart';
+import 'package:starry/features/chat/data/companion_store.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_menu_icon.dart';
+import 'package:starry/features/chat/presentation/widgets/diary_mood_selector.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
 import 'package:flutter/material.dart';
 
 enum CompanionRecordKind {
@@ -22,10 +25,12 @@ class CompanionRecordsPage extends StatefulWidget {
   const CompanionRecordsPage(
       {required this.userId,
       this.conversationId,
+      this.partnerName,
+      this.partnerRole,
       this.initialKind = CompanionRecordKind.diary,
       super.key});
   final String userId;
-  final String? conversationId;
+  final String? conversationId, partnerName, partnerRole;
   final CompanionRecordKind initialKind;
 
   @override
@@ -37,7 +42,7 @@ class _CompanionRecordsPageState extends State<CompanionRecordsPage> {
   Map<String, dynamic> _data = {};
   late CompanionRecordKind _kind = widget.initialKind;
   String _status = 'waiting';
-  bool _loading = true;
+  bool _loading = true, _loadingFirst = true;
   bool _failed = false;
 
   @override
@@ -60,7 +65,20 @@ class _CompanionRecordsPageState extends State<CompanionRecordsPage> {
                     await _store.read(widget.userId,
                         'moments:${widget.conversationId}:${kind.name}')
             };
-      if (mounted) setState(() => _data = data);
+      if (mounted) {
+        setState(() {
+          _data = data;
+          if (_loadingFirst) {
+            _loadingFirst = false;
+            final today = DateUtils.dateOnly(DateTime.now());
+            if (_records.any((r) => DateUtils.isSameDay(
+                DateTime.tryParse(r.entry['time']?.toString() ?? '')?.toLocal(),
+                today))) {
+              _selectedDay = today;
+            }
+          }
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     } finally {
@@ -83,7 +101,12 @@ class _CompanionRecordsPageState extends State<CompanionRecordsPage> {
         }
         records.add((
           key: data.key,
-          entry: entry,
+          entry: {
+            ...entry,
+            'assistant_role': entry['assistant_role'] ??
+                value['assistant_role'] ??
+                widget.partnerRole
+          },
           partner: value['partner_name'] as String? ?? '搭子'
         ));
       }
@@ -93,10 +116,34 @@ class _CompanionRecordsPageState extends State<CompanionRecordsPage> {
     return records;
   }
 
-  String _date(dynamic value) {
-    final time = DateTime.tryParse(value?.toString() ?? '');
-    if (time == null) return '';
-    return '${time.year}/${time.month}/${time.day} ${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  Future<void> _add() async {
+    final now = DateTime.now();
+    final date = _selectedDay ?? now;
+    final time =
+        DateTime(date.year, date.month, date.day, now.hour, now.minute);
+    final key = 'moments:${widget.conversationId ?? "personal"}:diary';
+    final partner = (_data[key] as Map?)?['partner_name'] as String? ??
+        widget.partnerName ??
+        (widget.conversationId == null ? '自己' : '搭子');
+    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
+        builder: (_) => _RecordDetailPage(
+                userId: widget.userId,
+                dataKey: key,
+                partner: partner,
+                creating: true,
+                kind: CompanionRecordKind.diary,
+                entry: {
+                  'time': time.toIso8601String(),
+                  if (widget.partnerRole != null)
+                    'assistant_role': widget.partnerRole,
+                  'id': 'diary-${now.microsecondsSinceEpoch}'
+                })));
+    if (saved == true && mounted) {
+      _selectedDay = DateUtils.dateOnly(time);
+      _month = _selectedDay!;
+      _kind = CompanionRecordKind.diary;
+      await _load();
+    }
   }
 
   Future<void> _open(
@@ -111,12 +158,141 @@ class _CompanionRecordsPageState extends State<CompanionRecordsPage> {
     if (changed == true && mounted) await _load();
   }
 
+  DateTime _month = DateUtils.dateOnly(DateTime.now());
+  DateTime? _selectedDay;
+  bool? _showDays;
+
+  Widget _calendar(Set<DateTime> dates) {
+    final c = TodayColors.of(context);
+    final expanded = _showDays ?? MediaQuery.sizeOf(context).height >= 700;
+    final first = DateTime(_month.year, _month.month);
+    final count = DateUtils.getDaysInMonth(first.year, first.month);
+    final offset = first.weekday - 1;
+    void shift(int by) => setState(() {
+          _month = DateTime(first.year, first.month + by);
+          _selectedDay = null;
+          _showDays = true;
+        });
+    return TodayGlassCard(
+        radius: 22,
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+        child: Column(children: [
+          Row(children: [
+            IconButton(
+                tooltip: '上个月',
+                icon: const Icon(Icons.chevron_left),
+                onPressed: () => shift(-1)),
+            Expanded(
+                child: TextButton(
+                    onPressed: () => setState(() => _showDays = !expanded),
+                    child: Text('${first.year} 年 ${first.month} 月',
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: c.textPrimary)))),
+            IconButton(
+                tooltip: '下个月',
+                icon: const Icon(Icons.chevron_right),
+                onPressed: () => shift(1)),
+          ]),
+          if (expanded) ...[
+            Row(children: [
+              for (final label in '一二三四五六日'.split(''))
+                Expanded(
+                    child: Center(
+                        child: Text(label,
+                            style: TextStyle(color: c.textSecondary))))
+            ]),
+            const SizedBox(height: 5),
+            for (int start = 1 - offset; start <= count; start += 7)
+              Row(children: [
+                for (int day = start; day < start + 7; day++)
+                  Expanded(
+                      child: day < 1 || day > count
+                          ? const SizedBox.shrink()
+                          : _day(
+                              DateTime(first.year, first.month, day), dates)),
+              ]),
+          ],
+          if (_selectedDay != null &&
+              !DateUtils.isSameDay(_selectedDay, DateTime.now()))
+            TextButton(
+                onPressed: () => setState(() => _selectedDay = null),
+                child: Text(
+                    '${_selectedDay!.month} 月 ${_selectedDay!.day} 日 · 查看全部日期')),
+        ]));
+  }
+
+  Widget _day(DateTime day, Set<DateTime> dates) {
+    final c = TodayColors.of(context);
+    final active = day == _selectedDay;
+    final marked = dates.contains(day);
+    return Semantics(
+        button: true,
+        selected: active,
+        label: marked ? '有记录' : null,
+        child: IconFeedback(
+                   size: const Size(36, 30), radius: 18, centered: true,
+            onTap: () => setState(() => _selectedDay = active ? null : day),
+            child: Center(
+                child: Container(
+              alignment: Alignment.center,
+              width: 36,
+              height: 30,
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  color: active ? c.primaryBg : null),
+              child: Text('${day.day}',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: marked ? FontWeight.w600 : FontWeight.w500,
+                      color: active
+                          ? (c.isDark ? Colors.black : Colors.white)
+                          : c.textPrimary)),
+            ))));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final records = _records;
-    final heroPartner = records.isNotEmpty ? records.first.partner : '陪伴记录';
+    final all = _records;
+    DateTime? dayOf(Map<String, dynamic> entry) {
+      final date = DateTime.tryParse(entry['time']?.toString() ?? '');
+      return date == null ? null : DateUtils.dateOnly(date.toLocal());
+    }
+
+    final dates = all.map((e) => dayOf(e.entry)).whereType<DateTime>().toSet();
+    final records = all
+        .where((e) => _selectedDay == null || dayOf(e.entry) == _selectedDay)
+        .toList();
     return ApricotScaffold(
-        appBar: AppBar(title: const Text('陪伴记录'), centerTitle: true),
+        appBar: AppBar(
+            leading: const BackButton(),
+            title: const Text('陪伴记录'),
+            centerTitle: true,
+            actions: [
+              PopupMenuButton<CompanionRecordKind>(
+                  tooltip: '记录类型',
+                  icon: const Icon(Icons.more_horiz),
+                  onSelected: (k) => setState(() {
+                        _kind = k;
+                        _selectedDay = null;
+                      }),
+                  itemBuilder: (_) => [
+                        for (final k in CompanionRecordKind.values)
+                          CheckedPopupMenuItem(
+                              value: k,
+                              checked: k == _kind,
+                              child: Text(k.title))
+                      ])
+            ]),
+        bottomNavigationBar: _loading || _failed
+            ? null
+            : ApricotFooter(
+                bottom: 24,
+                child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                        onPressed: _add, child: const Text('新建记录')))),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : _failed
@@ -127,41 +303,23 @@ class _CompanionRecordsPageState extends State<CompanionRecordsPage> {
                     onRefresh: _load,
                     child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
                         children: [
-                          ApricotPanel(
-                              featured: true,
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 21, horizontal: 14),
-                              child: Column(children: [
-                                ClipOval(
-                                    child: Image.asset(
-                                        'assets/avatars_square/girlfriend.webp',
-                                        width: 82,
-                                        height: 82,
-                                        fit: BoxFit.cover)),
-                                const SizedBox(height: 10),
-                                Text(heroPartner,
-                                    style: ApricotScaffold.h1Style),
-                                const SizedBox(height: 4),
-                                const Text('一起度过的日子',
-                                    style: ApricotScaffold.smallStyle),
-                              ])),
+                          const TodayPageHero(
+                            subtitleSize: 18,
+                            fontSize: 32,
+                            top: 4,
+                            title: '记录我们的陪伴',
+                            subtitle: '一起经历的日常、约定与心情。',
+                            bottom: 12,
+                          ),
+                          _calendar(dates),
                           const SizedBox(height: 14),
-                          ApricotTabs(
-                              padding: EdgeInsets.zero,
-                              tabs: [
-                                for (var i = 0;
-                                    i < CompanionRecordKind.values.length;
-                                    i++)
-                                  (
-                                    value: i,
-                                    label: CompanionRecordKind.values[i].title
-                                  ),
-                              ],
-                              selected: _kind.index,
-                              onSelected: (index) => setState(() =>
-                                  _kind = CompanionRecordKind.values[index])),
+                          Text(_selectedDay == null ? '全部记录' : '当日时间轴',
+                              style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                  color: TodayColors.of(context).textPrimary)),
                           if (_kind == CompanionRecordKind.promise) ...[
                             const SizedBox(height: 12),
                             Wrap(spacing: 9, runSpacing: 9, children: [
@@ -195,41 +353,97 @@ class _CompanionRecordsPageState extends State<CompanionRecordsPage> {
                                           style: ApricotScaffold.smallStyle),
                                     ]))
                           else
-                            for (final record in records)
-                              Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: ApricotPanel(
-                                      padding: const EdgeInsets.all(18),
-                                      onTap: () => _open(record.key,
-                                          record.entry, record.partner),
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                                record.entry['text']
+                            ApricotPanel(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
+                                child: Column(children: [
+                                  for (final (index, record)
+                                      in records.reversed.indexed)
+                                    Builder(builder: (context) {
+                                      final c = TodayColors.of(context);
+                                      final time = DateTime.tryParse(record
+                                                  .entry['time']
+                                                  ?.toString() ??
+                                              '')
+                                          ?.toLocal();
+                                      final label = time == null
+                                          ? '—'
+                                          : _selectedDay == null
+                                              ? '${time.month}/${time.day}'
+                                              : '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+                                      return InkWell(
+                                          onTap: () => _open(record.key,
+                                              record.entry, record.partner),
+                                          child: Row(children: [
+                                            SizedBox(
+                                                width: 19,
+                                                height: 66,
+                                                child: Stack(
+                                                    alignment: Alignment.center,
+                                                    children: [
+                                                      Positioned(
+                                                          top: index == 0
+                                                              ? 33
+                                                              : 0,
+                                                          bottom: index ==
+                                                                  records.length -
+                                                                      1
+                                                              ? 33
+                                                              : 0,
+                                                          child: Container(
+                                                              width: 1,
+                                                              color:
+                                                                  c.divider)),
+                                                      Container(
+                                                          height: 9,
+                                                          width: 9,
+                                                          decoration: BoxDecoration(
+                                                              shape: BoxShape
+                                                                  .circle,
+                                                              color: c
+                                                                  .solidSurface,
+                                                              border: Border.all(
+                                                                  color: c
+                                                                      .primaryBg,
+                                                                  width: 2)))
+                                                    ])),
+                                            const SizedBox(width: 6),
+                                            SizedBox(
+                                                width: 57,
+                                                child: Text(label,
+                                                    style: TextStyle(
+                                                        color: c.textSecondary,
+                                                        fontSize: 15.5,
+                                                        fontWeight:
+                                                            FontWeight.w500))),
+                                            TodayCircleAvatar(
+                                                role: record.entry[
+                                                            'assistant_role']
                                                         as String? ??
-                                                    '',
-                                                maxLines: 3,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                    fontSize: 15,
-                                                    height: 1.8,
-                                                    color:
-                                                        ApricotScaffold.ink)),
-                                            const SizedBox(height: 8),
-                                            Row(children: [
-                                              Expanded(
-                                                  child: Text(
-                                                      '${record.partner} · ${_date(record.entry['time'])}${_kind == CompanionRecordKind.diary && (record.entry['mood'] as String? ?? '').isNotEmpty ? ' · ${record.entry['mood']}' : ''}',
-                                                      style: ApricotScaffold
-                                                          .smallStyle)),
-                                              const Icon(
-                                                  Icons.chevron_right_rounded,
-                                                  size: 16,
-                                                  color: ApricotScaffold.muted),
-                                            ]),
-                                          ]))),
+                                                    record.partner,
+                                                size: 49),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                                child: ApricotRow(
+                                                    title: record.entry['text']
+                                                            as String? ??
+                                                        '',
+                                                    subtitle: [
+                                                      record.partner,
+                                                      if ((record.entry['mood']
+                                                                  as String? ??
+                                                              '')
+                                                          .isNotEmpty)
+                                                        record.entry['mood']
+                                                    ].join(' · '),
+                                                    subtitleLines: 1,
+                                                    verticalPadding: 6,
+                                                    minHeight: 66,
+                                                    showDivider: index <
+                                                        records.length - 1))
+                                          ]));
+                                    })
+                                ]))
                         ])));
   }
 }
@@ -240,7 +454,9 @@ class _RecordDetailPage extends StatefulWidget {
       required this.dataKey,
       required this.kind,
       required this.entry,
-      required this.partner});
+      required this.partner,
+      this.creating = false});
+  final bool creating;
   final String userId;
   final String dataKey;
   final CompanionRecordKind kind;
@@ -321,12 +537,17 @@ class _RecordDetailPageState extends State<_RecordDetailPage> {
     Map<String, dynamic>? original;
     try {
       final raw = await store.read(widget.userId, widget.dataKey);
-      if (raw is! Map) throw StateError('记录不存在');
-      final data = Map<String, dynamic>.from(raw);
+      if (raw is! Map && !(widget.creating && raw == null)) {
+        throw StateError('记录不存在');
+      }
+      final data = raw == null
+          ? <String, dynamic>{'partner_name': widget.partner, 'entries': []}
+          : Map<String, dynamic>.from(raw as Map);
       original = Map<String, dynamic>.from(data);
       final entries = (data['entries'] as List)
           .map((value) => Map<String, dynamic>.from(value as Map))
           .toList();
+      if (widget.creating) entries.insert(0, widget.entry);
       final index =
           entries.indexWhere((value) => value['id'] == widget.entry['id']);
       if (index < 0) throw StateError('记录不存在');
@@ -370,7 +591,9 @@ class _RecordDetailPageState extends State<_RecordDetailPage> {
         canPop: !_busy,
         child: ApricotScaffold(
             appBar: AppBar(
-                title: Text('${widget.kind.title}详情'), centerTitle: true),
+                title:
+                    Text(widget.creating ? '新建记录' : '${widget.kind.title}详情'),
+                centerTitle: true),
             body: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                 children: [
@@ -412,7 +635,7 @@ class _RecordDetailPageState extends State<_RecordDetailPage> {
                                 ? 2000
                                 : 200,
                             style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: 16,
                                 height: 1.6,
                                 color: ApricotScaffold.ink),
                             decoration: const InputDecoration(
@@ -428,7 +651,7 @@ class _RecordDetailPageState extends State<_RecordDetailPage> {
                         padding: const EdgeInsets.all(18),
                         child: Text(_text.text,
                             style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: 16,
                                 height: 1.8,
                                 color: ApricotScaffold.ink))),
                   if (widget.kind == CompanionRecordKind.promise) ...[
@@ -445,7 +668,8 @@ class _RecordDetailPageState extends State<_RecordDetailPage> {
                     const Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
                         child: LinearProgressIndicator()),
-                  if (_editable && widget.kind == CompanionRecordKind.promise) ...[
+                  if (_editable &&
+                      widget.kind == CompanionRecordKind.promise) ...[
                     const SizedBox(height: 12),
                     ApricotPanel(
                         child: Column(children: [
@@ -477,11 +701,12 @@ class _RecordDetailPageState extends State<_RecordDetailPage> {
                 ]),
             bottomNavigationBar: _editable
                 ? ApricotFooter(
+                    bottom: 24,
                     child: SizedBox(
                         width: double.infinity,
                         child: FilledButton(
                             onPressed: _busy ? null : () => _save(),
-                            child: const Text('保存修改'))))
+                            child: Text(widget.creating ? '保存记录' : '保存修改'))))
                 : null));
   }
 }

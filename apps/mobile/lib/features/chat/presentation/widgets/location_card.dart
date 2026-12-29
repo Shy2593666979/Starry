@@ -1,8 +1,9 @@
-import 'package:bingo/features/chat/presentation/widgets/chat_map_cache.dart';
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/models/chat_location.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_map_cache.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -36,6 +37,7 @@ class _LocationMapState extends State<LocationMap> {
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     if (widget.location.hasCoordinates && _mapUrl != null) {
       ChatMapCache.retain(_mapUrl!, widget.accessToken);
     }
@@ -51,15 +53,15 @@ class _LocationMapState extends State<LocationMap> {
                 fit: BoxFit.contain,
                 loadingBuilder: (_, child, progress) => progress == null
                     ? child
-                    : const ColoredBox(
-                        color: BingoPalette.mintTint,
+                    : ColoredBox(
+                        color: c.soft,
                         child: Center(
                             child: SizedBox.square(
                                 dimension: 20,
                                 child: CircularProgressIndicator(
                                     strokeWidth: 2)))),
                 errorBuilder: (_, error, trace) => Material(
-                    color: BingoPalette.mintTint,
+                    color: c.soft,
                     child: InkWell(
                         onTap: () {
                           PaintingBinding.instance.imageCache.evict(
@@ -73,27 +75,23 @@ class _LocationMapState extends State<LocationMap> {
                             child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                              const Icon(Icons.map_outlined,
-                                  color: BingoPalette.mintPrimary),
+                              Icon(Icons.map_outlined, color: c.accent),
                               if (!widget.compact) ...[
                                 const SizedBox(height: 8),
-                                const Text('地图未加载，点击重试',
+                                Text('地图未加载，点击重试',
                                     style: TextStyle(
-                                        fontSize: 12,
-                                        color: BingoPalette.mintPrimary)),
+                                        fontSize: 12, color: c.accent)),
                               ],
                             ])))))
             : ColoredBox(
-                color: BingoPalette.mintTint,
+                color: c.soft,
                 child: Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.location_on_outlined,
-                      color: BingoPalette.mintPrimary),
+                  Icon(Icons.location_on_outlined, color: c.accent),
                   if (!widget.compact) ...[
                     const SizedBox(height: 8),
-                    const Text('仅分享区县，不包含精确位置',
-                        style: TextStyle(
-                            fontSize: 12, color: BingoPalette.mintPrimary)),
+                    Text('仅分享区县，不包含精确位置',
+                        style: TextStyle(fontSize: 12, color: c.accent)),
                   ],
                 ]))));
   }
@@ -111,89 +109,85 @@ class LocationCard extends StatelessWidget {
   final String? accessToken;
   final bool isUser;
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 274),
-      child: Material(
-          color: isUser ? BingoPalette.userBubble : Colors.white,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(17),
-                  topRight: const Radius.circular(17),
-                  bottomLeft: const Radius.circular(17),
-                  bottomRight: Radius.circular(isUser ? 4 : 17)),
-              side: BorderSide(
-                  color: isUser
-                      ? const Color(0xFFD7E6C8)
-                      : const Color(0xFFE9E7EB))),
-          child: InkWell(
-              onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
-                  builder: (_) => LocationDetailPage(
-                      location: location,
-                      mapUrl: mapUrl,
-                      accessToken: accessToken))),
-              child: Padding(
-                  padding: const EdgeInsets.fromLTRB(13, 8, 8, 8),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(children: [
-                          Expanded(
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                Text(location.name,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w500)),
-                                const SizedBox(height: 4),
-                                Text(location.address,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 274),
+        child: Material(
+            color: isUser ? c.bubbleUser : c.bubbleAgent,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.only(
+                    topLeft: const Radius.circular(17),
+                    topRight: const Radius.circular(17),
+                    bottomLeft: const Radius.circular(17),
+                    bottomRight: Radius.circular(isUser ? 4 : 17)),
+                side: BorderSide(color: c.cardBorder)),
+            child: InkWell(
+                onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
+                    builder: (_) => LocationDetailPage(
+                        location: location,
+                        mapUrl: mapUrl,
+                        accessToken: accessToken))),
+                child: Padding(
+                    padding: const EdgeInsets.fromLTRB(13, 8, 8, 8),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(children: [
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(location.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          color: c.textPrimary,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w500)),
+                                  const SizedBox(height: 4),
+                                  Text(location.address,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          height: 1.5,
+                                          color: c.textSecondary)),
+                                ])),
+                            const SizedBox(width: 10),
+                            Container(
+                                width: 76,
+                                height: 76,
+                                clipBehavior: Clip.antiAlias,
+                                decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                        color: c.cardBorder, width: 2)),
+                                child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: LocationMap(
+                                        location: location,
+                                        url: mapUrl,
+                                        accessToken: accessToken,
+                                        compact: true))),
+                          ]),
+                          const SizedBox(height: 7),
+                          Divider(height: 1, color: c.divider),
+                          Padding(
+                              padding: const EdgeInsets.only(top: 8, bottom: 2),
+                              child: Row(children: [
+                                Icon(Icons.location_on_outlined,
+                                    size: 12, color: c.textSecondary),
+                                const SizedBox(width: 5),
+                                Text(isUser ? '我分享的位置' : '位置',
                                     style: TextStyle(
-                                        fontSize: 11,
-                                        height: 1.5,
-                                        color: isUser
-                                            ? const Color(0xFF738368)
-                                            : BingoPalette.muted)),
+                                        fontSize: 10, color: c.textSecondary)),
                               ])),
-                          const SizedBox(width: 10),
-                          Container(
-                              width: 76,
-                              height: 76,
-                              clipBehavior: Clip.antiAlias,
-                              decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                      color: Colors.white, width: 2)),
-                              child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: LocationMap(
-                                      location: location,
-                                      url: mapUrl,
-                                      accessToken: accessToken,
-                                      compact: true))),
-                        ]),
-                        const SizedBox(height: 7),
-                        Divider(
-                            height: 1,
-                            color: isUser
-                                ? const Color(0xFFD2E5BE)
-                                : BingoPalette.line),
-                        Padding(
-                            padding: const EdgeInsets.only(top: 8, bottom: 2),
-                            child: Row(children: [
-                              const Icon(Icons.location_on_outlined,
-                                  size: 12, color: BingoPalette.muted),
-                              const SizedBox(width: 5),
-                              Text(isUser ? '我分享的位置' : '位置',
-                                  style: const TextStyle(
-                                      fontSize: 10, color: BingoPalette.muted)),
-                            ])),
-                      ])))));
+                        ])))));
+  }
 }
 
 class LocationDetailPage extends StatelessWidget {
@@ -204,7 +198,7 @@ class LocationDetailPage extends StatelessWidget {
   final String? accessToken;
   Future<void> _openMap(BuildContext context) async {
     try {
-      await const MethodChannel('bingo/device_tools')
+      await const MethodChannel('starry/device_tools')
           .invokeMethod<void>('openLocationMap', {
         'longitude': location.longitude,
         'latitude': location.latitude,
@@ -216,63 +210,68 @@ class LocationDetailPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-      data: buildMintTheme(context),
-      child: ApricotScaffold(
-          appBar: AppBar(title: const Text('位置详情'), centerTitle: true),
-          body: ListView(padding: const EdgeInsets.all(22), children: [
-            ClipRRect(
-                borderRadius: BorderRadius.circular(21),
-                child: LocationMap(
-                    location: location, url: mapUrl, accessToken: accessToken)),
-            const SizedBox(height: 20),
-            Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24)),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(location.name,
-                          style: const TextStyle(
-                              fontSize: 23, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 12),
-                      Text(location.address,
-                          style: const TextStyle(
-                              color: BingoPalette.muted, height: 1.8)),
-                      const SizedBox(height: 8),
-                      Text(
-                          location.source == 'current'
-                              ? '用户发送的当时位置，不是实时位置'
-                              : '用户选择的地点，不代表当前所在位置',
-                          style: const TextStyle(
-                              fontSize: 12, color: BingoPalette.muted)),
-                      if (location.precision == 'approximate')
-                        const Padding(
-                            padding: EdgeInsets.only(top: 8),
-                            child: Text('此位置为大致定位，仅供参考',
-                                style: TextStyle(
-                                    fontSize: 12, color: BingoPalette.muted))),
-                      const SizedBox(height: 20),
-                      Wrap(spacing: 10, runSpacing: 10, children: [
-                        if (location.hasCoordinates)
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return Theme(
+        data: buildMintTheme(context),
+        child: ApricotScaffold(
+            appBar: AppBar(title: const Text('位置详情'), centerTitle: true),
+            body: ListView(padding: const EdgeInsets.all(22), children: [
+              ClipRRect(
+                  borderRadius: BorderRadius.circular(21),
+                  child: LocationMap(
+                      location: location,
+                      url: mapUrl,
+                      accessToken: accessToken)),
+              const SizedBox(height: 20),
+              Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                      color: c.cardPrimary,
+                      borderRadius: BorderRadius.circular(24)),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(location.name,
+                            style: TextStyle(
+                                fontSize: 23, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 12),
+                        Text(location.address,
+                            style:
+                                TextStyle(color: c.textSecondary, height: 1.8)),
+                        const SizedBox(height: 8),
+                        Text(
+                            location.source == 'current'
+                                ? '用户发送的当时位置，不是实时位置'
+                                : '用户选择的地点，不代表当前所在位置',
+                            style: TextStyle(
+                                fontSize: 12, color: c.textSecondary)),
+                        if (location.precision == 'approximate')
+                          Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text('此位置为大致定位，仅供参考',
+                                  style: TextStyle(
+                                      fontSize: 12, color: c.textSecondary))),
+                        const SizedBox(height: 20),
+                        Wrap(spacing: 10, runSpacing: 10, children: [
+                          if (location.hasCoordinates)
+                            OutlinedButton.icon(
+                                onPressed: () => _openMap(context),
+                                icon: const Icon(Icons.map_outlined),
+                                label: const Text('打开地图')),
                           OutlinedButton.icon(
-                              onPressed: () => _openMap(context),
-                              icon: const Icon(Icons.map_outlined),
-                              label: const Text('打开地图')),
-                        OutlinedButton.icon(
-                            onPressed: () async {
-                              await Clipboard.setData(ClipboardData(
-                                  text:
-                                      '${location.name}\n${location.address}'));
-                              if (context.mounted) {
-                                showCenterToast(context, '地址已复制');
-                              }
-                            },
-                            icon: const Icon(Icons.copy_outlined),
-                            label: const Text('复制地址')),
-                      ]),
-                    ])),
-          ])));
+                              onPressed: () async {
+                                await Clipboard.setData(ClipboardData(
+                                    text:
+                                        '${location.name}\n${location.address}'));
+                                if (context.mounted) {
+                                  showCenterToast(context, '地址已复制');
+                                }
+                              },
+                              icon: const Icon(Icons.copy_outlined),
+                              label: const Text('复制地址')),
+                        ]),
+                      ])),
+            ])));
+  }
 }

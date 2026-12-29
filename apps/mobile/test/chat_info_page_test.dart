@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:bingo/core/appearance/appearance_page.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
-import 'package:bingo/features/chat/presentation/chat_info_page.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/roles/data/local_role_order_store.dart';
+import 'package:starry/core/appearance/appearance_page.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/presentation/chat_info_page.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/roles/data/local_role_order_store.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,8 +95,11 @@ void main() {
                   return pending.future;
                 }))));
     await tester.pumpAndSettle();
-    expect(find.text('IG TheShy'), findsNothing);
+    expect(find.text('IG TheShy'), findsOneWidget);
     expect(find.text('语音通话'), findsNothing);
+    await tester.scrollUntilVisible(find.text('编辑搭子'), 160,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('编辑搭子'));
     await tester.pump();
     await tester.tap(find.text('编辑搭子'));
@@ -112,15 +115,16 @@ void main() {
       (tester) async {
     final (gateway, controller) = await open(tester);
     gateway.failSave = true;
-    await tester.tap(find.byType(CupertinoSwitch).first);
+    final muteRow = find.text('消息免打扰');
+    await tester.tap(muteRow);
     await tester.pumpAndSettle();
     expect(
         tester
-            .widget<CupertinoSwitch>(find.byType(CupertinoSwitch).first)
+            .widget<CupertinoSwitch>(find.byKey(const ValueKey('消息免打扰')))
             .value,
         false);
     gateway.failSave = false;
-    await tester.tap(find.byType(CupertinoSwitch).first);
+    await tester.tap(muteRow);
     await tester.pumpAndSettle();
     expect(gateway.settings.muted, true);
     await tester.ensureVisible(find.text('清空聊天记录'));
@@ -132,7 +136,7 @@ void main() {
     expect(controller.messages, isNotEmpty);
     await tester.tap(find.text('清空聊天记录'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('清空', skipOffstage: false));
+    await tester.tap(find.text('清空记录', skipOffstage: false));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 3));
     expect(gateway.cleared, true);
@@ -157,6 +161,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('新词结果'), findsOneWidget);
     expect(find.text('旧词结果'), findsNothing);
+    final summary = tester.widget<Text>(find.text('新词结果'));
+    final span = summary.textSpan! as TextSpan;
+    expect(
+        span.children!.whereType<TextSpan>().any(
+            (part) => part.text == '新词' && part.style?.backgroundColor != null),
+        isTrue);
+    await tester.tap(find.byTooltip('清空关键词'));
+    await tester.pumpAndSettle();
+    expect(find.text('新词结果'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty);
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('聊天外观'));

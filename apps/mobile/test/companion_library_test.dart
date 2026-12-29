@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/roles/presentation/companion_library_page.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/roles/presentation/companion_library_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +43,7 @@ void main() {
   setUp(() {
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('bingo/device_tools'),
+        .setMockMethodCallHandler(const MethodChannel('starry/device_tools'),
             (call) async {
       calls.add(call.method);
       return null;
@@ -52,11 +52,11 @@ void main() {
   tearDown(() => TestDefaultBinaryMessengerBinding
       .instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
-          const MethodChannel('bingo/device_tools'), null));
+          const MethodChannel('starry/device_tools'), null));
   Future<void> mount(WidgetTester tester, _Roles gateway,
       {Future<void> Function(String)? onRole}) async {
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: CompanionLibraryPage(
             gateway: gateway,
             onRole: onRole ?? (_) async {},
@@ -69,6 +69,8 @@ void main() {
       (tester) async {
     final opened = <String>[];
     await mount(tester, _Roles(), onRole: (id) async => opened.add(id));
+    await tester.tap(find.byTooltip('搜索搭子'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('我创建的'));
     await tester.pumpAndSettle();
     expect(find.text('官方声音'), findsNothing);

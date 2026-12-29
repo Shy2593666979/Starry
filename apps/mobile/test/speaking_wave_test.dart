@@ -1,4 +1,4 @@
-import 'package:bingo/shared/widgets/speaking_wave.dart';
+import 'package:starry/shared/widgets/speaking_wave.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

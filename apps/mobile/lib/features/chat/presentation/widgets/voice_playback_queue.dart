@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:bingo/features/chat/data/message_presentation_store.dart';
+import 'package:starry/features/chat/data/message_presentation_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -11,7 +11,7 @@ class VoicePlaybackQueue extends ValueNotifier<String?>
     WidgetsBinding.instance.addObserver(this);
   }
   final Iterable<String?> Function()? timeline;
-  static const _device = MethodChannel('bingo/device_tools');
+  static const _device = MethodChannel('starry/device_tools');
   static VoicePlaybackQueue? _active;
   int _generation = 0;
   String? _pending;

@@ -1,23 +1,24 @@
-import 'package:bingo/features/voices/data/voice_gateway.dart';
-import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/voices/models/voice_option.dart';
-import 'package:bingo/features/stickers/sticker.dart';
+import 'package:flutter/services.dart' show MethodChannel, MissingPluginException, PlatformException;
+import 'package:starry/features/voices/data/voice_gateway.dart';
+import 'package:starry/features/entertainment/data/party_game_gateway.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/voices/models/voice_option.dart';
+import 'package:starry/features/stickers/sticker.dart';
 import 'dart:async';
-import 'package:bingo/features/community/data/community_gateway.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/community/data/community_gateway.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/core/device/nearby_location.dart';
-import 'package:bingo/core/device/region_location_service.dart';
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/models/assistant_segments.dart';
-import 'package:bingo/features/chat/models/chat_location.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/core/device/nearby_location.dart';
+import 'package:starry/core/device/region_location_service.dart';
+import 'package:starry/core/role_avatar_store.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/models/assistant_segments.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode, this.fields = const []});
@@ -180,7 +181,7 @@ class IncomingCallInvitation {
       IncomingCallInvitation(
         id: (json['id'] ?? json['call_id']) as String,
         conversationId: json['conversation_id'] as String,
-        callerName: json['caller_name'] as String? ?? 'Bingo',
+        callerName: json['caller_name'] as String? ?? '星语',
         callerRole: json['caller_role'] as String?,
         reason: json['reason'] as String? ?? '想和你说说话',
         status: json['status'] as String? ?? 'ringing',
@@ -525,12 +526,26 @@ abstract interface class AgreementGateway {
       String conversationId, String action, Map<String, dynamic> data);
 }
 
+abstract interface class VerificationGateway {
+  Future<bool> previewCodesEnabled();
+  Future<String> requestCode(String phone, String purpose);
+  Future<AuthResult> registerVerified(
+    String phone,
+    String password,
+    String code,
+  );
+  Future<AuthResult> loginVerified(String phone, String code);
+  Future<String> verifyReset(String phone, String code);
+  Future<void> resetVerified(String phone, String ticket, String password);
+}
+
 class HttpApiGateway
-    implements
+    implements VerificationGateway,
         AgreementGateway,
         PartyGameGateway,
         CardDecisionGateway,
         DoudizhuSpeechGateway,
+        GomokuCommentGateway,
         PartySpeechGateway,
         AuthGateway,
         CompanionSelectionGateway,
@@ -568,6 +583,22 @@ class HttpApiGateway
         MomentGateway,
         StickerGateway {
   HttpApiGateway({required this.config});
+
+  Future<Uri> guestLink(String id) async {
+    final data = await _request('POST', config.endpoint('/roles/$id/guest-link')) as Map;
+    return config.endpoint('/visit/').replace(fragment: data['token'] as String);
+  }
+
+  Future<void> revokeGuestLink(String id) async {
+    await _request('DELETE', config.endpoint('/roles/$id/guest-link'));
+  }
+
+  @override
+  Future<String?> gomokuComment(Map<String, dynamic> position) async {
+    final result = await _request('POST', config.endpoint('/games/gomoku/comment'),
+        body: position);
+    return (result as Map)['line'] as String?;
+  }
 
   @override
   Future<int?> decideCards(Map<String, dynamic> state) async {
@@ -776,10 +807,13 @@ class HttpApiGateway
         if (line.trim().isEmpty) continue;
         final item = jsonDecode(line) as Map<String, dynamic>;
         if (item['type'] == 'audio') yield base64Decode(item['data'] as String);
-        if (item['type'] == 'audio_error') {
+        if (item['type'] == 'audio_error' || item['type'] == 'error') {
           throw ApiException(item['message'] as String? ?? '语音暂时不可用');
         }
         if (item['type'] == 'audio_done') return;
+      }
+      if (path.startsWith('/reports/')) {
+        throw const HttpException('Report stream ended before audio_done');
       }
     } finally {
       client.close(force: true);
@@ -843,10 +877,12 @@ class HttpApiGateway
     return _groupsRequest = task;
   }
 
-  Future<List<ChatGroup>> _fetchGroups() async => (await _request(
-          'GET', config.endpoint('/groups')) as List)
-      .map((row) => ChatGroup.fromJson(Map<String, dynamic>.from(row as Map)))
-      .toList();
+  Future<List<ChatGroup>> _fetchGroups() async {
+    return (await _request('GET', config.endpoint('/groups')) as List)
+        .map((row) => ChatGroup.fromJson(Map<String, dynamic>.from(row as Map)))
+        .toList();
+  }
+
   @override
   Future<ChatGroup> getGroup(String id) async =>
       ChatGroup.fromJson(await _request('GET', config.endpoint('/groups/$id'))
@@ -1356,6 +1392,7 @@ class HttpApiGateway
     final request =
         await _client.postUrl(uri).timeout(const Duration(seconds: 15));
     _prepareRequest(request);
+    await _setMusicProvider(request);
     request.write(jsonEncode({
       'conversation_id': conversationId,
       ...nearby,
@@ -1652,6 +1689,74 @@ class HttpApiGateway
   @override
   Listenable get welcomeRefresh => _welcomeRefresh;
 
+  Future<Map<String, dynamic>> _codePost(
+    String path,
+    Map<String, dynamic> body,
+  ) async => await _request(
+    'POST',
+    config.endpoint('/auth/$path'),
+    body: body,
+    authenticated: false,
+  ) as Map<String, dynamic>;
+  @override
+  Future<bool> previewCodesEnabled() async =>
+      (await _request(
+        'GET',
+        config.endpoint('/auth/code-mode'),
+        authenticated: false,
+        attemptTimeout: const Duration(seconds: 5),
+      ) as Map)['preview'] ==
+      true;
+  @override
+  Future<String> requestCode(String phone, String purpose) async =>
+      (await _codePost('code', {
+            'phone': phone,
+            'purpose': purpose,
+          }))['preview_code']
+          as String;
+  @override
+  Future<AuthResult> registerVerified(
+    String phone,
+    String password,
+    String code,
+  ) async => AuthResult.fromJson(
+    await _codePost('register', {
+      'phone': phone,
+      'password': password,
+      'code': code,
+      'companion_selection': true,
+    }),
+  );
+  @override
+  Future<AuthResult> loginVerified(String phone, String code) async =>
+      AuthResult.fromJson(
+        await _codePost('verify-code', {
+          'phone': phone,
+          'purpose': 'login',
+          'code': code,
+        }),
+      );
+  @override
+  Future<String> verifyReset(String phone, String code) async =>
+      (await _codePost('verify-code', {
+            'phone': phone,
+            'purpose': 'reset',
+            'code': code,
+          }))['ticket']
+          as String;
+  @override
+  Future<void> resetVerified(
+    String phone,
+    String ticket,
+    String password,
+  ) async {
+    await _codePost('code-reset', {
+      'phone': phone,
+      'ticket': ticket,
+      'new_password': password,
+    });
+  }
+
   @override
   Future<AuthResult> register(String phone, String password) async {
     final json = await _request(
@@ -1670,6 +1775,7 @@ class HttpApiGateway
       config.endpoint('/auth/login'),
       body: {'phone': phone, 'password': password},
       authenticated: false,
+      attemptTimeout: const Duration(seconds: 12),
     ) as Map<String, dynamic>;
     return AuthResult.fromJson(json);
   }
@@ -1682,8 +1788,8 @@ class HttpApiGateway
 
   @override
   Future<UserProfile> getProfile() async {
-    final json =
-        await _request('GET', config.endpoint('/me')) as Map<String, dynamic>;
+    final json = await _request('GET', config.endpoint('/me'),
+        attemptTimeout: const Duration(seconds: 6)) as Map<String, dynamic>;
     return UserProfile.fromJson(json);
   }
 
@@ -2063,12 +2169,27 @@ class HttpApiGateway
   Future<Object?> _request(String method, Uri uri,
       {Map<String, dynamic>? body,
       bool authenticated = true,
+      Duration? attemptTimeout,
       Duration responseTimeout = const Duration(seconds: 60)}) async {
     final token = accessToken;
-    Future<Object?> send() => _requestOnce(method, uri,
-        body: body,
-        authenticated: authenticated,
-        responseTimeout: responseTimeout);
+    Future<Object?> send() async {
+      if (_closed) throw const HttpException('Client is closed');
+      // Isolate sign-in from stale pooled sockets. Expiring a deadline must
+      // also cancel the underlying connection, without closing chat streams.
+      final isolated = attemptTimeout == null ? null : HttpClient();
+      try {
+        final pending = _requestOnce(isolated ?? _client, method, uri,
+            body: body,
+            authenticated: authenticated,
+            responseTimeout: responseTimeout);
+        return attemptTimeout == null
+            ? await pending
+            : await pending.timeout(attemptTimeout);
+      } finally {
+        isolated?.close(force: true);
+      }
+    }
+
     try {
       return await send();
     } catch (error) {
@@ -2084,13 +2205,29 @@ class HttpApiGateway
     }
   }
 
-  Future<Object?> _requestOnce(String method, Uri uri,
+  Future<void> _setMusicProvider(HttpClientRequest request) async {
+    try {
+      final provider = await const MethodChannel('starry/device_tools')
+          .invokeMethod<String>('musicProvider')
+          .timeout(const Duration(milliseconds: 300), onTimeout: () => null);
+      if (provider == 'qq') request.headers.set('X-Music-Provider', 'qq');
+    } on MissingPluginException {
+      // Other platforms use the server default.
+    } on PlatformException {
+      // Package visibility is optional for sending messages.
+    }
+  }
+
+  Future<Object?> _requestOnce(HttpClient client, String method, Uri uri,
       {Map<String, dynamic>? body,
       required bool authenticated,
       required Duration responseTimeout}) async {
     final request =
-        await _client.openUrl(method, uri).timeout(const Duration(seconds: 15));
+        await client.openUrl(method, uri).timeout(const Duration(seconds: 15));
     _prepareRequest(request, authenticated: authenticated);
+    if (method == 'POST' && uri.path.endsWith('/chat')) {
+      await _setMusicProvider(request);
+    }
     if (body != null) request.write(jsonEncode(body));
 
     final response = await request.close().timeout(responseTimeout);

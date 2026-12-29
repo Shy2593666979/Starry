@@ -1,21 +1,23 @@
+import 'package:starry/shared/widgets/today_avatars.dart';
+import 'package:starry/core/design/ink_style.dart';
 import 'dart:async';
-import 'package:bingo/core/design/chat_scene.dart';
-import 'package:bingo/features/chat/data/message_presentation_store.dart';
+import 'package:starry/core/design/chat_scene.dart';
+import 'package:starry/features/chat/data/message_presentation_store.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_bubble.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/group_chat/presentation/group_controller.dart';
-import 'package:bingo/features/group_chat/presentation/group_chat_page.dart';
-import 'package:bingo/features/group_chat/presentation/group_info_page.dart';
-import 'package:bingo/features/group_chat/presentation/create_group_page.dart';
-import 'package:bingo/features/group_chat/presentation/widgets/chat_quote_card.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/presentation/widgets/message_bubble.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/group_chat/presentation/group_controller.dart';
+import 'package:starry/features/group_chat/presentation/group_chat_page.dart';
+import 'package:starry/features/group_chat/presentation/group_info_page.dart';
+import 'package:starry/features/group_chat/presentation/create_group_page.dart';
+import 'package:starry/features/group_chat/presentation/widgets/chat_quote_card.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/cupertino.dart';
@@ -414,7 +416,7 @@ void main() {
         return true;
       });
       expect(mentions, hasLength(1));
-      expect(mentions.single.style!.color, BingoPalette.primaryText);
+      expect(mentions.single.style!.color, StarryPalette.primaryText);
       expect(find.text('@我'), findsNothing);
       expect(gateway.rows[0].content, entry.key);
       expect(tester.takeException(), isNull);
@@ -424,11 +426,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
-          const MethodChannel('bingo/device_tools'), (_) => null));
+          const MethodChannel('starry/device_tools'), (_) => null));
   tearDown(() => TestDefaultBinaryMessengerBinding
       .instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
-          const MethodChannel('bingo/device_tools'), null));
+          const MethodChannel('starry/device_tools'), null));
   testWidgets(
       'AI avatar taps use role ID and long presses insert selected mentions',
       (tester) async {
@@ -448,6 +450,11 @@ void main() {
     await tester.tap(second);
     expect(opened, ['ai-one', 'ai-two']);
     await tester.enterText(find.byType(TextField), '先聊聊 ');
+    await tester.pumpAndSettle();
+    expect(
+        find.image(const AssetImage('assets/ink/send-a.png')), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('send'))),
+        const Size.square(32));
     await tester.longPress(first);
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
@@ -528,7 +535,7 @@ void main() {
       });
       final mention = tokens.single;
       expect(mention.style!.fontWeight, FontWeight.w600);
-      expect(mention.style!.color, BingoPalette.primaryText);
+      expect(mention.style!.color, StarryPalette.primaryText);
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
@@ -543,7 +550,9 @@ void main() {
         find.ancestor(of: find.text('开启声音'), matching: find.byType(ListTile));
     final toggle =
         find.descendant(of: row, matching: find.byType(CupertinoSwitch));
-    await tester.ensureVisible(toggle);
+    await tester.scrollUntilVisible(toggle, 160,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(gateway.updated, {'read_aloud': true});
@@ -625,7 +634,7 @@ void main() {
               index.isEven ? '甜甜' : '暖暖',
               index.isEven ? 'ai-one' : 'ai-two'))));
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: RepaintBoundary(
             key: previewKey,
             child: GroupChatPage(
@@ -721,7 +730,7 @@ void main() {
       (tester) async {
     await screen(tester);
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Scaffold(
             body: Column(children: [
           MessageBubble(
@@ -749,8 +758,37 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('empty group uses chat layout and same portrait as info',
+      (tester) async {
+    await screen(tester);
+    final gateway = _Gateway()..rows.clear();
+    await tester.pumpWidget(MaterialApp(
+        theme: buildStarryTheme(),
+        home: GroupChatPage(
+            groupId: 'group-one',
+            gateway: gateway,
+            roles: gateway,
+            speech: gateway)));
+    await tester.pumpAndSettle();
+    expect(find.text('今天想聊点什么？'), findsOneWidget);
+    expect(find.text('2 位搭子'), findsNothing);
+    expect(find.byType(InkTitle), findsOneWidget);
+    List<String> roles() => tester
+        .widget<TodayGroupAvatar>(find.byType(TodayGroupAvatar))
+        .members
+        .map((m) => m.roleName)
+        .toList();
+    expect(roles(), ['女朋友', '男朋友']);
+    await tester.tap(find.byKey(const ValueKey('empty-chat-avatar')));
+    await tester.pumpAndSettle();
+    expect(find.byType(GroupInfoPage), findsOneWidget);
+    expect(roles(), ['女朋友', '男朋友']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
-      'group names stay beside avatars and upper tails point to both senders',
+      'group names stay beside avatars with the same round bubbles as direct chat',
       (tester) async {
     await screen(tester);
     final gateway = _Gateway();
@@ -764,7 +802,7 @@ void main() {
     });
 
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: GroupChatPage(
             groupId: 'group-one',
             gateway: gateway,
@@ -772,8 +810,20 @@ void main() {
             speech: gateway)));
     await tester.pumpAndSettle();
     expect(find.text('快乐小窝'), findsOneWidget);
+    for (final icon in ['voice-chat', 'smile', 'plus']) {
+      expect(find.image(AssetImage('assets/ink/$icon.png')), findsOneWidget);
+    }
+    final firstAvatar = find.byKey(const ValueKey('group-message-avatar-one'));
+    expect(tester.getSize(firstAvatar), const Size.square(46));
+    expect(tester.getTopLeft(firstAvatar).dx, 12);
+    expect(
+        tester
+            .widget<TodayCircleAvatar>(find.descendant(
+                of: firstAvatar, matching: find.byType(TodayCircleAvatar)))
+            .role,
+        '女朋友');
     expect(find.text('2 位搭子'), findsNothing);
-    expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
+    expect(find.byTooltip('群聊信息'), findsOneWidget);
     expect(find.text('甜甜'), findsOneWidget);
     expect(find.text('暖暖'), findsOneWidget);
     expect(find.text('18:00'), findsNothing);
@@ -781,8 +831,6 @@ void main() {
         find.byKey(const ValueKey('group-message-sender-two')), findsNothing);
     expect(find.text('我'), findsNothing);
     for (final id in ['one', 'two', 'three']) {
-      final avatar =
-          tester.getRect(find.byKey(ValueKey('group-message-avatar-$id')));
       final bubble =
           tester.getRect(find.byKey(ValueKey('group-message-surface-$id')));
       final surface = find.byKey(ValueKey('group-message-surface-$id'));
@@ -791,21 +839,21 @@ void main() {
               .widget<SageBubble>(find.descendant(
                   of: surface, matching: find.byType(SageBubble)))
               .tailAtTop,
-          true);
+          false);
       if (id == 'two') {
-        expect(avatar.top, closeTo(bubble.top, .1));
-        expect(avatar.left, greaterThan(bubble.right));
+        expect(find.byKey(ValueKey('group-message-avatar-$id')), findsNothing);
       } else {
+        final avatar =
+            tester.getRect(find.byKey(ValueKey('group-message-avatar-$id')));
         expect(avatar.right, lessThan(bubble.left));
         final sender =
             tester.getRect(find.byKey(ValueKey('group-message-sender-$id')));
         expect(sender.top, closeTo(avatar.top, .1));
         expect(sender.bottom, closeTo(bubble.top, .1));
-        expect(bubble.top + 18, lessThanOrEqualTo(avatar.bottom));
         expect(sender.left, closeTo(bubble.left, .1));
       }
     }
-    expect(find.byType(UserAvatar), findsOneWidget);
+    expect(find.byType(UserAvatar), findsNothing);
     expect(find.byTooltip('@ 搭子'), findsNothing);
     expect(find.text('选择要 @ 的搭子'), findsNothing);
     await tester.enterText(find.byType(TextField), '@');
@@ -832,7 +880,7 @@ void main() {
         GroupChatMessage.fromJson(
             _message('follow-up', 2, 'assistant', '甜甜', 'ai-one')));
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: GroupChatPage(
             groupId: 'group-one',
             gateway: gateway,
@@ -842,14 +890,14 @@ void main() {
     expect(find.text('甜甜'), findsNWidgets(2));
     for (final id in ['one', 'follow-up']) {
       final avatar = find.byKey(ValueKey('group-message-avatar-$id'));
+      final sender = find.byKey(ValueKey('group-message-sender-$id'));
+      final bubble = find.byKey(ValueKey('group-message-surface-$id'));
       expect(avatar, findsOneWidget);
-      expect(
-          tester.getTopLeft(avatar).dy + 16,
-          closeTo(
-              tester
-                  .getTopLeft(find.byKey(ValueKey('group-message-surface-$id')))
-                  .dy,
-              .1));
+      expect(sender, findsOneWidget);
+      final name = find.descendant(of: sender, matching: find.text('甜甜'));
+      expect(tester.widget<Text>(name).style?.fontSize, 13);
+      expect(tester.getBottomLeft(sender).dy,
+          closeTo(tester.getTopLeft(bubble).dy, .1));
     }
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -861,7 +909,7 @@ void main() {
     await screen(tester);
     final gateway = _Gateway();
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: GroupChatPage(
             groupId: 'group-one',
             gateway: gateway,
@@ -900,7 +948,7 @@ void main() {
     await screen(tester);
     final gateway = _Gateway();
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: Builder(
             builder: (context) => Scaffold(
                 body: TextButton(
@@ -922,9 +970,9 @@ void main() {
       await tester.tap(find.text('搭子$i'));
       await tester.pumpAndSettle();
     }
-    await tester.scrollUntilVisible(find.text('选择搭子 8/8'), -300,
+    await tester.scrollUntilVisible(find.text('选择成员 8/8'), -300,
         scrollable: find.byType(Scrollable).first);
-    expect(find.text('选择搭子 8/8'), findsOneWidget);
+    expect(find.text('选择成员 8/8'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     await tester.tap(find.text('创建群聊').last);
     await tester.pumpAndSettle();

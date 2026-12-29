@@ -1,11 +1,10 @@
-import 'package:bingo/features/chat/presentation/widgets/chat_map_cache.dart';
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_map_cache.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const _orange = Color(0xffec592c);
-const _ink = Color(0xff35251e);
 const _modes = {
   'driving': ('驾车', 'car'),
   'transit': ('公交', 'bus'),
@@ -23,10 +22,10 @@ Future<void> openMapRoute(
     'to': place(route['destination']),
     'mode': _modes[route['mode']]!.$2,
     'coordinate': 'gaode',
-    'src': 'Bingo',
+    'src': 'Starry',
   });
   try {
-    await const MethodChannel('bingo/device_tools')
+    await const MethodChannel('starry/device_tools')
         .invokeMethod<void>('openRoute', url.toString());
   } on Exception {
     if (context.mounted) {
@@ -116,13 +115,14 @@ class _RouteCardState extends State<RouteCard> {
   }
 
   void details(_Data route) {
+    final c = TodayColors.of(context);
     final steps = route['steps'] as List;
     showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
         showDragHandle: true,
-        backgroundColor: const Color(0xfffffcf9),
+        backgroundColor: c.solidSurface,
         builder: (ctx) => SafeArea(
             child: SizedBox(
                 height: MediaQuery.sizeOf(ctx).height * .7,
@@ -145,31 +145,26 @@ class _RouteCardState extends State<RouteCard> {
                           itemBuilder: (_, i) => ListTile(
                               leading: CircleAvatar(
                                   radius: 14,
-                                  backgroundColor: const Color(0xffffeee2),
+                                  backgroundColor: c.soft,
                                   child: Text('${i + 1}',
-                                      style: const TextStyle(
-                                          color: _orange, fontSize: 12))),
+                                      style: TextStyle(
+                                          color: c.accent, fontSize: 12))),
                               title: Text(steps[i],
-                                  style: const TextStyle(fontSize: 15))))),
+                                  style: TextStyle(fontSize: 15))))),
                 ]))));
   }
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final route = data;
     return Container(
         width: 314,
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-            color: const Color(0xfffffcf9),
+            color: c.bubbleAgent,
             borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: const Color(0xffefddcc)),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x093c240d),
-                  blurRadius: 16,
-                  offset: Offset(0, 5))
-            ]),
+            border: Border.all(color: c.cardBorder)),
         child: route == null
             ? SizedBox(
                 height: 112,
@@ -205,6 +200,7 @@ class RouteBody extends StatelessWidget {
   final VoidCallback onDetails, onNavigate;
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final mins = ((route['duration'] as num) / 60).ceil().clamp(1, 999999);
     final time = [
       if (mins >= 60) '${mins ~/ 60}小时',
@@ -219,11 +215,13 @@ class RouteBody extends StatelessWidget {
         child: Text(route[key]['name'],
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-                fontWeight: FontWeight.w700, fontSize: 16, color: _ink)));
+            style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: c.textPrimary)));
     Widget action(String text, VoidCallback tap, bool main) => Expanded(
         child: Material(
-            color: main ? _orange : const Color(0xffffefe3),
+            color: main ? c.primaryBg : c.buttonBg,
             borderRadius: BorderRadius.circular(13),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -232,24 +230,19 @@ class RouteBody extends StatelessWidget {
                     alignment: Alignment.center,
                     height: 42,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
-                    decoration: main
-                        ? const BoxDecoration(
-                            gradient: LinearGradient(
-                                colors: [Color(0xfffa813d), _orange]))
-                        : null,
                     child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Row(children: [
                           if (main)
-                            const Padding(
-                                padding: EdgeInsets.only(right: 5),
+                            Padding(
+                                padding: const EdgeInsets.only(right: 5),
                                 child: Icon(Icons.near_me_outlined,
-                                    color: Colors.white, size: 16)),
+                                    color: c.primaryFg, size: 16)),
                           Text(text,
                               style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: main ? Colors.white : _orange))
+                                  color: main ? c.primaryFg : c.buttonFg))
                         ]))))));
     return Column(
         mainAxisSize: MainAxisSize.min,
@@ -259,10 +252,10 @@ class RouteBody extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 3, 4, 10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 name('origin'),
-                const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
+                Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Icon(Icons.arrow_forward_rounded,
-                        size: 18, color: _orange)),
+                        size: 18, color: c.accent)),
                 name('destination')
               ])),
           ClipRRect(
@@ -275,8 +268,8 @@ class RouteBody extends StatelessWidget {
                     child: IconButton.filled(
                         tooltip: '放大地图',
                         style: IconButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: _ink,
+                            backgroundColor: c.solidSurface,
+                            foregroundColor: c.textPrimary,
                             minimumSize: const Size.square(32),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                         icon: const Icon(Icons.fullscreen_rounded, size: 18),
@@ -301,7 +294,7 @@ class RouteBody extends StatelessWidget {
                     Container(
                         padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
-                            color: const Color(0xfff7f0e9),
+                            color: c.soft,
                             borderRadius: BorderRadius.circular(11)),
                         child: Row(children: [
                           for (final mode in _modes.keys)
@@ -321,7 +314,7 @@ class RouteBody extends StatelessWidget {
                                                 borderRadius:
                                                     BorderRadius.circular(9),
                                                 color: route['mode'] == mode
-                                                    ? Colors.white
+                                                    ? c.solidSurface
                                                     : null),
                                             child: FittedBox(
                                                 fit: BoxFit.scaleDown,
@@ -333,19 +326,19 @@ class RouteBody extends StatelessWidget {
                                                             ? FontWeight.w600
                                                             : FontWeight.w400,
                                                         color: route['mode'] == mode
-                                                            ? _orange
-                                                            : const Color(0xff806f63))))))))
+                                                            ? c.accent
+                                                            : c.textSecondary)))))))
                         ])),
                     const SizedBox(height: 5),
                     SizedBox(
                         height: 2,
                         child: busy
-                            ? const LinearProgressIndicator(color: _orange)
+                            ? LinearProgressIndicator(color: c.accent)
                             : null),
                     const SizedBox(height: 4),
                     Text('预计 $time',
-                        style: const TextStyle(
-                            color: _ink,
+                        style: TextStyle(
+                            color: c.textPrimary,
                             fontSize: 20,
                             fontWeight: FontWeight.w700)),
                     const SizedBox(height: 3),
@@ -357,8 +350,7 @@ class RouteBody extends StatelessWidget {
                           if (fee != null)
                             fee == 0 ? '无过路费' : '过路费约 ${number(fee)} 元'
                         ].join(' · '),
-                        style: const TextStyle(
-                            fontSize: 13, color: Color(0xff846f60))),
+                        style: TextStyle(fontSize: 13, color: c.textSecondary)),
                     const SizedBox(height: 13),
                     Row(children: [
                       action('路线详情', onDetails, false),
@@ -395,7 +387,7 @@ class _RouteMapState extends State<_RouteMap> {
     return AspectRatio(
         aspectRatio: 480 / 282,
         child: ColoredBox(
-            color: const Color(0xfff6f0e8),
+            color: TodayColors.of(context).soft,
             child: Image.network(uri.toString(),
                 key: ValueKey('$uri-$retry'),
                 headers: {

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:bingo/features/chat/presentation/widgets/chat_viewport_resize.dart';
-import 'package:bingo/features/chat/presentation/widgets/reply_images.dart';
-import 'package:bingo/features/chat/presentation/widgets/route_card.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_viewport_resize.dart';
+import 'package:starry/features/chat/presentation/widgets/reply_images.dart';
+import 'package:starry/features/chat/presentation/widgets/route_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +19,7 @@ void main() {
       'narrow route card changes mode, opens details and passes coordinates to Android',
       (t) async {
     MethodCall? launch;
-    const channel = MethodChannel('bingo/device_tools');
+    const channel = MethodChannel('starry/device_tools');
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
         (call) async {
       launch = call;

@@ -1,8 +1,8 @@
-import 'package:bingo/features/stickers/chat_emoji.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/features/stickers/chat_emoji.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:bingo/features/stickers/sticker.dart';
+import 'package:starry/features/stickers/sticker.dart';
 
 class StickerScope extends InheritedWidget {
   const StickerScope({required this.gateway, required super.child, super.key});
@@ -24,7 +24,7 @@ class StickerArt extends StatelessWidget {
     return SizedBox.square(
         dimension: size,
         child: gateway == null
-            ? const Icon(Icons.image_outlined, color: BingoPalette.muted)
+            ? const Icon(Icons.image_outlined, color: StarryPalette.muted)
             : Image.network(gateway.stickerImageUrl(sticker.id),
                 headers: {
                   if (gateway.stickerToken != null)
@@ -33,7 +33,7 @@ class StickerArt extends StatelessWidget {
                 fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => const Icon(
                     Icons.broken_image_outlined,
-                    color: BingoPalette.muted)));
+                    color: StarryPalette.muted)));
   }
 }
 
@@ -124,8 +124,8 @@ class _StickerPanelState extends State<StickerPanel> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = dark ? const Color(0xFFFF997D) : BingoPalette.primary;
-    final muted = dark ? Colors.white70 : BingoPalette.muted;
+    final accent = dark ? const Color(0xFFFF997D) : StarryPalette.primary;
+    final muted = dark ? Colors.white70 : StarryPalette.muted;
     return SizedBox(
         height: math.min(300, MediaQuery.sizeOf(context).height * .39),
         child: Material(
@@ -192,6 +192,7 @@ class _StickerPanelState extends State<StickerPanel> {
   }
 
   Widget _grid(List<ChatEmoji> items, Color muted) {
+    final count = items.length;
     const columns = 6;
     return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -207,10 +208,10 @@ class _StickerPanelState extends State<StickerPanel> {
                   controller: _scroll,
                   // A full final row needs room to scroll above the pinned key.
                   padding: EdgeInsets.only(
-                      bottom: items.length % columns == 0 ? cell.height : 0),
+                      bottom: count % columns == 0 ? cell.height : 0),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns, mainAxisExtent: cell.height),
-                  itemCount: items.length,
+                  itemCount: count,
                   itemBuilder: (context, i) {
                     final item = _cell(items[i]);
                     if ((i + 1) % columns != 0) return item;

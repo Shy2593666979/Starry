@@ -1,5 +1,5 @@
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/core/role_avatar_assets.dart';
+import 'package:starry/core/role_avatar_store.dart';
+import 'package:starry/core/role_avatar_assets.dart';
 import 'dart:typed_data';
 import 'dart:io';
 
@@ -25,7 +25,7 @@ class GroupPerson {
         name = json['name'] as String,
         roleName = json['role_name'] as String,
         active = json['active'] == true,
-        avatarAsset = json['avatar_asset'] as String? ?? 'bingo_logo.png',
+        avatarAsset = json['avatar_asset'] as String? ?? 'starry_logo.png',
         avatarData = json['avatar_data'] as String? {
     RoleAvatarStore.set(roleName, avatarData,
         roleId: id,

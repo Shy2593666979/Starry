@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
+import 'package:starry/features/chat/data/reply_audio_player.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,7 +9,7 @@ void main() {
   test('PCM starts on first chunk, drains, and can still be interrupted',
       () async {
     final calls = <String>[];
-    const channel = MethodChannel('bingo/device_tools');
+    const channel = MethodChannel('starry/device_tools');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
@@ -37,7 +37,7 @@ void main() {
       () async {
     final calls = <String>[];
     final draining = Completer<void>();
-    const channel = MethodChannel('bingo/device_tools');
+    const channel = MethodChannel('starry/device_tools');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);

@@ -1,9 +1,9 @@
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/roles/presentation/companion_space_page.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/roles/presentation/companion_space_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,11 +29,11 @@ class _Gateway extends HttpApiGateway {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('bingo/local_chat'),
+      .setMockMethodCallHandler(const MethodChannel('starry/local_chat'),
           (call) async => call.method == 'loadRoleOrder' ? <String>[] : null));
   tearDown(() => TestDefaultBinaryMessengerBinding
       .instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(const MethodChannel('bingo/local_chat'), null));
+      .setMockMethodCallHandler(const MethodChannel('starry/local_chat'), null));
   for (final width in [320.0, 360.0]) {
     testWidgets(
         'home preview opens the full directory for every companion at $width',
@@ -45,14 +45,15 @@ void main() {
       final gateway = _Gateway();
       final opened = <String>[];
       var communityVisits = 0;
-      await tester.pumpWidget(MaterialApp(
-          theme: buildBingoTheme(),
+      Future<void> showHome(bool active) => tester.pumpWidget(MaterialApp(
+          theme: buildStarryTheme(),
           builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(textScaler: const TextScaler.linear(1.3)),
               child: child!),
           home: Scaffold(
               body: CompanionSpacePage(
+                  active: active,
                   gateway: gateway,
                   groups: gateway,
                   userId: 'strip-test',
@@ -67,35 +68,48 @@ void main() {
                   onAllGroups: () {},
                   onCommunity: () => communityVisits++,
                   onMessages: () {}))));
+      await showHome(true);
       await tester.pumpAndSettle();
-      expect(find.text('今天，想和谁一起？'), findsOneWidget);
-      expect(find.byKey(const ValueKey('companion-card-1')), findsWidgets);
-      expect(find.byKey(const ValueKey('companion-card-2')), findsWidgets);
-      expect(find.text('和我聊聊').hitTestable(), findsWidgets);
-      final greeting = find.byKey(const ValueKey('carousel-greeting-1'));
-      expect(greeting, findsOneWidget);
+      expect(find.text('我的搭子'), findsOneWidget);
+      expect(find.textContaining('一个需要在窄屏上换行'), findsOneWidget);
+      expect(find.text('今天想和谁聊聊？'), findsOneWidget);
+      expect(find.text('共 10 个'), findsOneWidget);
+      int currentId() =>
+          Iterable<int>.generate(10, (i) => i + 1).singleWhere((id) =>
+              find.byKey(ValueKey('companion-card-$id')).evaluate().isNotEmpty);
+      final initial = currentId();
+      await showHome(false);
+      await showHome(true);
+      final selected = currentId();
+      expect(selected, isNot(initial));
+      await tester
+          .state<CompanionSpacePageState>(find.byType(CompanionSpacePage))
+          .refresh();
+      await tester.pumpAndSettle();
+      expect(currentId(), selected);
+      expect(find.text('和她聊聊').hitTestable(), findsOneWidget);
+      final intro =
+          tester.getRect(find.byKey(ValueKey('carousel-greeting-$selected')));
+      final portrait =
+          tester.getRect(find.byKey(ValueKey('companion-portrait-$selected')));
+      final chat = tester.getRect(find.text('和她聊聊'));
+      expect(intro.right, lessThanOrEqualTo(portrait.left - 10));
+      expect(intro.bottom, lessThan(chat.top));
+      expect(chat.right, lessThan(portrait.left));
       expect(find.textContaining('测试用的自定义开场白'), findsNothing);
-      final firstGreeting = tester.widget<Text>(greeting).data;
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.widget<Text>(greeting).data, firstGreeting);
-      await tester.pump(const Duration(seconds: 3));
+      final other = selected == 2 ? 3 : 2;
+      await tester.tap(find.text('搭子$other').first);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('carousel-greeting-2')), findsOneWidget);
-      expect(find.textContaining('测试用的自定义开场白'), findsNothing);
-      expect(find.byTooltip('上一位搭子'), findsNothing);
-      expect(find.byTooltip('下一位搭子'), findsNothing);
-      await tester.drag(find.byType(PageView), const Offset(270, 0));
+      expect(currentId(), other);
+      await tester.tap(find.text('搭子1').first);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('carousel-greeting-1')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('companion-card-1')).first);
       await tester.pumpAndSettle();
       expect(opened, ['1']);
-      await tester.ensureVisible(find.text('社区灵感'));
-      await tester.tap(find.text('社区灵感'));
-      expect(communityVisits, 1);
-      expect(find.text('搭子小聚'), findsOneWidget);
+      expect(find.text('最近聊天'), findsOneWidget);
       expect(find.text('发现搭子', skipOffstage: false), findsNothing);
       expect(find.text('搭子1'), findsWidgets);
+      expect(communityVisits, 0);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       gateway.close();

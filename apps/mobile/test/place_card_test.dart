@@ -1,5 +1,5 @@
-import 'package:bingo/features/chat/presentation/widgets/place_card.dart';
-import 'package:bingo/features/chat/presentation/widgets/reply_images.dart';
+import 'package:starry/features/chat/presentation/widgets/place_card.dart';
+import 'package:starry/features/chat/presentation/widgets/reply_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +17,7 @@ void main() {
       'narrow place with long name, no image, large text and navigation',
       (tester) async {
     MethodCall? launch;
-    const channel = MethodChannel('bingo/device_tools');
+    const channel = MethodChannel('starry/device_tools');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
         (call) async {
       launch = call;
@@ -72,7 +72,7 @@ void main() {
   testWidgets(
       'device card uses distance from you and opens a destination-only route',
       (tester) async {
-    const channel = MethodChannel('bingo/device_tools');
+    const channel = MethodChannel('starry/device_tools');
     MethodCall? launch;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
         (call) async {

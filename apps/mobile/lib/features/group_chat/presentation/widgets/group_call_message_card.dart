@@ -1,7 +1,7 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 
 /// A persisted call receipt, distinct from conversational system notices.
@@ -19,6 +19,7 @@ class GroupCallMessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final seconds = (record['duration_seconds'] as num? ?? 0).toInt();
     final connected = record['status'] == 'completed';
     final duration =
@@ -31,15 +32,11 @@ class GroupCallMessageCard extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 280),
       child: Material(
-        color: BingoPalette.userBubble,
+        color: c.bubbleUser,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-            borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(17),
-                topRight: Radius.circular(17),
-                bottomLeft: Radius.circular(17),
-                bottomRight: Radius.circular(4)),
-            side: const BorderSide(color: Color(0xFFD7E6C8))),
+            borderRadius: BorderRadius.circular(19),
+            side: BorderSide(color: c.cardBorder)),
         child: InkWell(
           onTap: () => showDialog<void>(
               context: context,
@@ -62,34 +59,34 @@ class GroupCallMessageCard extends StatelessWidget {
                   Container(
                       width: 32,
                       height: 32,
-                      decoration: const BoxDecoration(
-                          color: Color(0x80FFFFFF), shape: BoxShape.circle),
+                      decoration:
+                          BoxDecoration(color: c.soft, shape: BoxShape.circle),
                       child: Icon(
                           connected
                               ? Icons.call_outlined
                               : Icons.call_end_outlined,
                           size: 18,
-                          color: const Color(0xFF526746))),
+                          color: c.accent)),
                   const SizedBox(width: 9),
                   Expanded(
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                        const Text('群聊语音通话',
+                        Text('群聊语音通话',
                             style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
-                                color: BingoPalette.ink)),
+                                color: c.textPrimary)),
                         const SizedBox(height: 4),
                         Text('你发起 · $status',
-                            style: const TextStyle(
-                                fontSize: 11, color: Color(0xFF7E8C72))),
+                            style: TextStyle(
+                                fontSize: 11, color: c.textSecondary)),
                       ])),
-                  const Icon(Icons.chevron_right_rounded,
-                      size: 16, color: Color(0xFF879B77)),
+                  Icon(Icons.chevron_right_rounded,
+                      size: 16, color: c.textSecondary),
                 ])),
             Container(
-                color: const Color(0x55FFFFFF),
+                color: c.soft,
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
                 child: Row(children: [
                   Expanded(
@@ -102,29 +99,31 @@ class GroupCallMessageCard extends StatelessWidget {
                           final member = members
                               .where((m) => m.id == person['id'])
                               .firstOrNull;
-                          return ClipRRect(
+                          return TodayCircleAvatar(
                               key: ValueKey(
                                   'group-call-participant-${person['id']}'),
-                              borderRadius: BorderRadius.circular(7),
-                              child: AssistantAvatar(
-                                  role: member?.roleName, size: 24));
+                              role: member?.roleName,
+                              size: 24);
                         }),
                         if (connected && people.isNotEmpty)
-                          UserAvatar(
-                              key:
-                                  const ValueKey('group-call-participant-user'),
-                              avatarData: userAvatarData,
-                              username: username,
-                              size: 24),
+                          ClipOval(
+                              child: UserAvatar(
+                                  backgroundColor: c.solidSurface,
+                                  foregroundColor: c.textPrimary,
+                                  key: const ValueKey(
+                                      'group-call-participant-user'),
+                                  avatarData: userAvatarData,
+                                  username: username,
+                                  size: 24)),
                         Text(connected ? '$count 人参与' : '邀请 $invited 位搭子',
-                            style: const TextStyle(
-                                fontSize: 10, color: Color(0xFF7E8C72))),
+                            style: TextStyle(
+                                fontSize: 10, color: c.textSecondary)),
                       ])),
                   Text(connected ? duration : '未产生通话',
                       style: TextStyle(
                           fontSize: connected ? 23 : 12,
                           fontWeight: FontWeight.w500,
-                          color: const Color(0xFF43523A))),
+                          color: c.textPrimary)),
                 ])),
           ]),
         ),

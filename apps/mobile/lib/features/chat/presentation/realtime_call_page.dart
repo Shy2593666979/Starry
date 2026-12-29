@@ -1,11 +1,12 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:starry/shared/widgets/call_control.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -32,8 +33,8 @@ class RealtimeCallPage extends StatefulWidget {
 }
 
 class _RealtimeCallPageState extends State<RealtimeCallPage> {
-  static const _deviceChannel = MethodChannel('bingo/device_tools');
-  static const _audioChannel = EventChannel('bingo/audio_stream');
+  static const _deviceChannel = MethodChannel('starry/device_tools');
+  static const _audioChannel = EventChannel('starry/audio_stream');
 
   WebSocket? _socket;
   StreamSubscription<dynamic>? _socketSubscription;
@@ -208,171 +209,132 @@ class _RealtimeCallPageState extends State<RealtimeCallPage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final minutes = _duration.inMinutes.toString().padLeft(2, '0');
     final seconds = (_duration.inSeconds % 60).toString().padLeft(2, '0');
+    final captionText = _assistantTranscript.isNotEmpty
+        ? _assistantTranscript
+        : _userTranscript;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_finish());
       },
       child: ApricotScaffold(
-        body: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 50, 24, 32),
-              child: Column(
-                children: [
-                  AssistantAvatar(
-                    role: widget.assistantRole,
-                    size: MediaQuery.sizeOf(context).height < 710 ? 108 : 168,
-                    cornerRadius: 84,
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    widget.assistantName,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
+        appBar: AppBar(
+          title: const Text('语音通话中'),
+          centerTitle: true,
+          automaticallyImplyLeading: false,
+        ),
+        body: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 26, 18, 36),
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 10),
+                        AssistantAvatar(
+                            role: widget.assistantRole,
+                            size: MediaQuery.sizeOf(context).height < 740
+                                ? 132
+                                : 220,
+                            cornerRadius: 120,
+                            backgroundColor: c.avatarBg),
+                        const SizedBox(height: 14),
+                        Text(
+                          widget.assistantName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 31,
+                            fontWeight: FontWeight.w800,
+                            color: c.textPrimary,
+                          ),
                         ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(_status,
-                      style: const TextStyle(color: BingoPalette.muted)),
-                  const SizedBox(height: 5),
-                  Text('$minutes:$seconds',
-                      style: const TextStyle(fontSize: 16)),
-                  const SizedBox(height: 32),
-                  Expanded(
-                    child: widget.showCaptions
-                        ? SingleChildScrollView(
-                            child: Column(
-                              children: [
-                                if (_userTranscript.isNotEmpty)
-                                  _TranscriptCard(
-                                    label: '我',
-                                    text: _userTranscript,
-                                  ),
-                                if (_assistantTranscript.isNotEmpty)
-                                  _TranscriptCard(
-                                    label: widget.assistantName,
-                                    text: _assistantTranscript,
-                                    assistant: true,
-                                  ),
-                              ],
+                        const SizedBox(height: 6),
+                        Text(
+                          '$minutes:$seconds',
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w600,
+                            color: c.isDark
+                                ? c.textSecondary
+                                : const Color(0xFF263E5E),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        if (widget.showCaptions && captionText.isNotEmpty)
+                          Text(
+                            captionText,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              height: 1.5,
+                              color: c.textPrimary,
                             ),
-                          )
-                        : const SizedBox.shrink(),
+                          ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.showCaptions ? '通话字幕已开启 · $_status' : _status,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _CallAction(
-                        icon:
-                            _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                        label: _muted ? '取消静音' : '静音',
-                        active: _muted,
-                        onTap: () => setState(() => _muted = !_muted),
-                      ),
-                      _CallAction(
-                        icon: Icons.call_end_rounded,
-                        label: '挂断',
-                        destructive: true,
-                        onTap: () => unawaited(_finish()),
-                      ),
-                      _CallAction(
-                        icon: _speaker
-                            ? Icons.volume_up_rounded
-                            : Icons.hearing_rounded,
-                        label: '免提',
-                        active: _speaker,
-                        onTap: () => unawaited(_toggleSpeaker()),
-                      ),
-                    ],
+                ),
+                Padding(
+                    padding: EdgeInsets.symmetric(
+                        horizontal:
+                            MediaQuery.sizeOf(context).width > 360 ? 23 : 0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        CallControl(
+                            _muted
+                                ? Icons.mic_off_outlined
+                                : Icons.mic_none_rounded,
+                            _muted ? '取消静音' : '静音',
+                            () => setState(() => _muted = !_muted),
+                            active: _muted),
+                        CallControl(Icons.volume_up_outlined, '扬声器',
+                            () => unawaited(_toggleSpeaker()),
+                            active: _speaker),
+                      ],
+                    )),
+                SizedBox(
+                    height: MediaQuery.sizeOf(context).height < 710 ? 28 : 68),
+                SizedBox(
+                  width: double.infinity,
+                  height: 58,
+                  child: FilledButton.icon(
+                    onPressed: () => unawaited(_finish()),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: c.primaryBg,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
+                      textStyle:
+                          Theme.of(context).textTheme.labelLarge?.copyWith(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w700,
+                              ),
+                    ),
+                    icon: const Icon(Icons.call_end_rounded, size: 32),
+                    label: const Text('挂断'),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _TranscriptCard extends StatelessWidget {
-  const _TranscriptCard({
-    required this.label,
-    required this.text,
-    this.assistant = false,
-  });
-
-  final String label;
-  final String text;
-  final bool assistant;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: assistant ? BingoPalette.softSurface : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label,
-              style: const TextStyle(fontSize: 12, color: BingoPalette.muted)),
-          const SizedBox(height: 5),
-          Text(text, style: const TextStyle(fontSize: 16, height: 1.45)),
-        ],
-      ),
-    );
-  }
-}
-
-class _CallAction extends StatelessWidget {
-  const _CallAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.active = false,
-    this.destructive = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool active;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = destructive
-        ? const Color(0xFFE94D4D)
-        : active
-            ? BingoPalette.blue
-            : Colors.white;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(40),
-      child: Column(
-        children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: Icon(
-              icon,
-              color: destructive || active ? Colors.white : BingoPalette.ink,
-              size: 30,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(label),
-        ],
       ),
     );
   }

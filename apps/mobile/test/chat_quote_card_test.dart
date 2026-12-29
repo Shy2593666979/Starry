@@ -1,4 +1,4 @@
-import 'package:bingo/features/group_chat/presentation/widgets/chat_quote_card.dart';
+import 'package:starry/features/group_chat/presentation/widgets/chat_quote_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

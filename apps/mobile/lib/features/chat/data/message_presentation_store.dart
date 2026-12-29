@@ -26,7 +26,7 @@ class RecordedVoice {
 /// Display-only metadata. Never sent to the model or used to erase history.
 class MessagePresentationStore extends ChangeNotifier {
   MessagePresentationStore._(this.account);
-  static const channel = MethodChannel('bingo/message_presentation');
+  static const channel = MethodChannel('starry/message_presentation');
   @visibleForTesting
   static bool platformAvailable = Platform.isAndroid;
   static final _accounts = <String, MessagePresentationStore>{};

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:bingo/features/stickers/emoji_catalog.dart';
-export 'package:bingo/features/stickers/emoji_catalog.dart';
+import 'package:starry/features/stickers/emoji_catalog.dart';
+export 'package:starry/features/stickers/emoji_catalog.dart';
 
 // One editor code unit per WidgetSpan keeps cursor and mention offsets aligned.
 // Only readable tags are sent or saved, independent of panel order.
@@ -66,8 +66,9 @@ class EmojiText {
 
   static Widget message(String text, {required TextStyle style}) =>
       text.contains('[表情：')
-          ? Text.rich(span(text), style: style)
-          : Text(text, style: style);
+          ? Text.rich(span(text),
+              style: style, textWidthBasis: TextWidthBasis.longestLine)
+          : Text(text, style: style, textWidthBasis: TextWidthBasis.longestLine);
 }
 
 class EmojiEditingController extends TextEditingController {

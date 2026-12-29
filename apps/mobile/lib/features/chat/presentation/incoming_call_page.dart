@@ -1,10 +1,10 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
 import 'dart:async';
 
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -23,7 +23,7 @@ class IncomingCallPage extends StatefulWidget {
 }
 
 class _IncomingCallPageState extends State<IncomingCallPage> {
-  static const _deviceChannel = MethodChannel('bingo/device_tools');
+  static const _deviceChannel = MethodChannel('starry/device_tools');
 
   Timer? _timer;
   int _secondsLeft = 30;
@@ -120,68 +120,91 @@ class _IncomingCallPageState extends State<IncomingCallPage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_reject());
       },
       child: ApricotScaffold(
-        body: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(28, 70, 28, 44),
-              child: Column(
-                children: [
-                  const Spacer(flex: 2),
-                  AssistantAvatar(
-                    role: widget.invitation.callerRole,
-                    size: MediaQuery.sizeOf(context).height < 710 ? 108 : 168,
-                    cornerRadius: 84,
+        appBar: AppBar(
+          title: const Text('语音邀请'),
+          centerTitle: true,
+          automaticallyImplyLeading: false,
+          leading: BackButton(onPressed: _busy ? null : _reject),
+        ),
+        body: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+                0,
+                MediaQuery.sizeOf(context).height < 710 ? 12 : 50,
+                0,
+                MediaQuery.sizeOf(context).height < 710 ? 20 : 64),
+            child: Column(
+              children: [
+                AssistantAvatar(
+                  role: widget.invitation.callerRole,
+                  size: MediaQuery.sizeOf(context).height < 710 ? 136 : 228,
+                  cornerRadius: 114,
+                  backgroundColor: c.avatarBg,
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  widget.invitation.callerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    color: c.textPrimary,
                   ),
-                  const SizedBox(height: 24),
-                  Text(
-                    widget.invitation.callerName,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: BingoPalette.ink,
-                        ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '邀请你进行语音通话',
+                  style: TextStyle(
+                    color: c.isDark ? c.textSecondary : const Color(0xFF263E5E),
+                    fontSize: 21,
+                    fontWeight: FontWeight.w500,
                   ),
-                  if (widget.invitation.callerRole case final role?) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      role,
-                      style: const TextStyle(
-                        color: BingoPalette.muted,
-                        fontSize: 15,
-                      ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: c.timePillBg,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    '$_secondsLeft 秒',
+                    style: TextStyle(
+                      color:
+                          c.isDark ? c.textSecondary : const Color(0xFF263E5E),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _IncomingCallAction(
+                      label: '拒绝',
+                      reject: true,
+                      color: c.callRed,
+                      onPressed: _busy ? null : _reject,
+                    ),
+                    _IncomingCallAction(
+                      label: _busy ? '连接中' : '接听',
+                      color: c.callGreen,
+                      onPressed: _busy ? null : _accept,
                     ),
                   ],
-                  const SizedBox(height: 20),
-                  Text(
-                    '邀请你进行语音通话 · $_secondsLeft 秒',
-                    style: const TextStyle(color: BingoPalette.muted),
-                  ),
-                  const Spacer(flex: 3),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _IncomingCallAction(
-                        icon: Icons.call_end_rounded,
-                        label: '拒绝',
-                        color: const Color(0xFFE85D5D),
-                        onPressed: _busy ? null : _reject,
-                      ),
-                      _IncomingCallAction(
-                        icon: Icons.call_rounded,
-                        label: _busy ? '连接中' : '接听',
-                        color: BingoPalette.primary,
-                        onPressed: _busy ? null : _accept,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -192,40 +215,45 @@ class _IncomingCallPageState extends State<IncomingCallPage> {
 
 class _IncomingCallAction extends StatelessWidget {
   const _IncomingCallAction({
-    required this.icon,
     required this.label,
+    this.reject = false,
     required this.color,
     required this.onPressed,
   });
 
-  final IconData icon;
   final String label;
+  final bool reject;
   final Color color;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     return Column(
       children: [
         SizedBox.square(
-          dimension: 72,
+          dimension: 82,
           child: Material(
             color: onPressed == null ? color.withValues(alpha: 0.55) : color,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onPressed,
-              child: Icon(icon, color: Colors.white, size: 34),
+              child: Center(
+                  child: Icon(
+                      reject ? Icons.call_end_rounded : Icons.call_rounded,
+                      size: 46,
+                      color: Colors.white)),
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Text(
           label,
-          style: const TextStyle(
-            color: BingoPalette.ink,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+          style: TextStyle(
+            color: c.textPrimary,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],

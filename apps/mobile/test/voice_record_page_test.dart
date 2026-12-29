@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:bingo/features/auth/presentation/voice_record_page.dart';
+import 'package:starry/features/auth/presentation/voice_record_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,8 +14,8 @@ void main() {
     expect(recordingHasSignal(Uint8List.fromList([20, 0, 236, 255])), isTrue);
   });
   TestWidgetsFlutterBinding.ensureInitialized();
-  const device = MethodChannel('bingo/device_tools');
-  const audio = MethodChannel('bingo/audio_stream');
+  const device = MethodChannel('starry/device_tools');
+  const audio = MethodChannel('starry/audio_stream');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -33,7 +33,7 @@ void main() {
       {bool silent = false}) async {
     final pcm = Uint8List(32000 * seconds);
     if (!silent) ByteData.sublistView(pcm).setInt16(0, 1000, Endian.little);
-    await messenger.handlePlatformMessage('bingo/audio_stream',
+    await messenger.handlePlatformMessage('starry/audio_stream',
         const StandardMethodCodec().encodeSuccessEnvelope(pcm), (_) {});
     await tester.pump();
   }
@@ -43,10 +43,12 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(430, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MaterialApp(home: VoiceRecordPage()));
-    await tester.tap(find.text('开始录音'));
+    expect(find.textContaining('让沟通更温暖'), findsOneWidget);
+    await tester.tap(find.text('点击开始录制'));
     await tester.pumpAndSettle();
+    expect(find.text(voiceReadingText), findsOneWidget);
     await emitRecording(tester, 14);
-    expect(find.text('14 秒'), findsOneWidget);
+    expect(find.text('再录 1 秒即可完成'), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.text('结束录音'));
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -66,7 +68,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(430, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MaterialApp(home: VoiceRecordPage()));
-    await tester.tap(find.text('开始录音'));
+    await tester.tap(find.text('点击开始录制'));
     await tester.pumpAndSettle();
     await emitRecording(tester, 20, silent: true);
     await tester.runAsync(() async {
@@ -100,10 +102,10 @@ void main() {
                 ))));
     await tester.tap(find.text('录音'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('开始录音'));
+    await tester.tap(find.text('点击开始录制'));
     await tester.pumpAndSettle();
     await emitRecording(tester, 20);
-    expect(find.text('20 秒'), findsOneWidget);
+    expect(find.text('已达到 15 秒，可以结束录音'), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.text('结束录音'));
       await Future<void>.delayed(const Duration(milliseconds: 20));

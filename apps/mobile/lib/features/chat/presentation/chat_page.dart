@@ -1,30 +1,58 @@
-import 'package:bingo/features/chat/presentation/agreement_page.dart';
-import 'package:bingo/features/chat/presentation/widgets/voice_playback_queue.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_page_layout.dart';
+export 'package:starry/features/chat/presentation/widgets/chat_page_layout.dart'
+    show ChatPageHeader;
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/features/chat/presentation/agreement_page.dart';
+import 'package:starry/features/chat/presentation/widgets/voice_playback_queue.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:bingo/features/chat/presentation/widgets/chat_viewport_resize.dart';
-import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/features/chat/presentation/chat_info_page.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_viewport_resize.dart';
+import 'package:starry/features/chat/presentation/widgets/local_message_view.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/features/chat/presentation/chat_info_page.dart';
 import 'dart:async';
-import 'package:bingo/features/chat/presentation/widgets/message_time_divider.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/features/chat/presentation/widgets/message_time_divider.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
 
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/models/moment_completion.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
-import 'package:bingo/features/chat/presentation/chat_starters.dart';
-import 'package:bingo/features/chat/presentation/companion_moment_page.dart';
-import 'package:bingo/features/chat/presentation/widgets/device_action_card.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_bubble.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_input.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_typing_hint.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/models/moment_completion.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/presentation/chat_starters.dart';
+import 'package:starry/features/chat/presentation/companion_moment_page.dart';
+import 'package:starry/features/chat/presentation/widgets/device_action_card.dart';
+import 'package:starry/features/chat/presentation/widgets/message_bubble.dart';
+import 'package:starry/features/chat/presentation/widgets/message_input.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_typing_hint.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/features/chat/models/chat_location.dart';
-import 'package:bingo/features/chat/presentation/widgets/location_card.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
+import 'package:starry/features/chat/presentation/widgets/location_card.dart';
+
+// Android may deliver the camera result before the chat resumes. Allow all
+// lifecycle observers (including the speech controller) to run before sending.
+Future<void> waitForChatImageResume() async {
+  final binding = WidgetsBinding.instance;
+  if (binding.lifecycleState == null ||
+      binding.lifecycleState == AppLifecycleState.resumed) {
+    return;
+  }
+  final ready = Completer<void>();
+  final listener = AppLifecycleListener(onStateChange: (state) {
+    if ((state == AppLifecycleState.resumed ||
+            state == AppLifecycleState.detached) &&
+        !ready.isCompleted) {
+      ready.complete();
+    }
+  });
+  try {
+    await ready.future;
+  } finally {
+    listener.dispose();
+  }
+}
 
 class ChatPage extends StatefulWidget {
   const ChatPage({
@@ -156,6 +184,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   ChatInfoPage _infoFor(RoleOption? role) => ChatInfoPage(
+      userAvatarData: widget.userAvatarData,
       controller: widget.controller,
       partnerName: role?.displayName ?? widget.assistantName,
       partnerRole: role?.name ?? widget.assistantRole,
@@ -266,263 +295,264 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final appearance =
         widget.appearanceStore?.effective(widget.appearanceRoleId) ??
             const ChatAppearance();
-    final skin = ChatSkin.find(appearance.bubble);
-    final baseTheme = buildMintTheme(context);
-    return AppearanceScope(
-        value: appearance,
-        child: Theme(
-          data: baseTheme.copyWith(
-              colorScheme: baseTheme.colorScheme
-                  .copyWith(primary: skin.accent, primaryContainer: skin.user)),
-          child: Scaffold(
-            resizeToAvoidBottomInset: false,
-            backgroundColor: BingoPalette.chatCanvas,
-            body: ChatWallpaper(
-              value: appearance,
-              child: SafeArea(
-                bottom: false,
-                child: Column(
-                  children: [
-                    _ChatHeader(
-                      onAvatarTap: widget.onOpenRoleDetails,
-                      onAvatarLongPress: _insertPartnerName,
-                      assistantName: widget.assistantName,
-                      onBack: widget.onBack,
-                      status: controller.errorMessage != null ? '连接异常' : '在线',
-                      onInfo: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(builder: (_) => _chatInfo())),
-                    ),
-                    if (controller.speechError case final message?)
-                      Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: Text(message,
-                              style: const TextStyle(
-                                  fontSize: 12, color: BingoPalette.muted))),
-                    if (controller.errorMessage case final message?)
-                      Container(
-                        margin: const EdgeInsets.fromLTRB(18, 4, 18, 8),
-                        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.errorContainer,
-                          borderRadius: BorderRadius.circular(18),
+    final colors = TodayColors.of(context).forChat();
+    final ink = !colors.isDark &&
+        appearance.background == 'mint' &&
+        appearance.bubble == 'mint';
+    return TodayChatScope(
+        child: AppearanceScope(
+            value: appearance,
+            child: Theme(
+              data: chatPageTheme(context, appearance, ink),
+              child: Scaffold(
+                resizeToAvoidBottomInset: false,
+                backgroundColor: Colors.transparent,
+                body: Builder(builder: (_) {
+                  final content = SafeArea(
+                    bottom: false,
+                    child: Column(
+                      children: [
+                        ChatPageHeader(
+                          handDrawn: ink,
+                          onNameTap: widget.onOpenRoleDetails,
+                          onNameLongPress: _insertPartnerName,
+                          assistantName: widget.assistantName,
+                          onBack: widget.onBack,
+                          hasError: controller.errorMessage != null,
+                          onInfo: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute(builder: (_) => _chatInfo())),
                         ),
-                        child: Row(children: [
-                          const Icon(Icons.error_outline_rounded),
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(message)),
-                          IconButton(
-                            onPressed: controller.dismissError,
-                            icon: const Icon(Icons.close_rounded),
+                        if (controller.speechError case final message?)
+                          Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 20),
+                              child: Text(message,
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      color: StarryPalette.muted))),
+                        if (controller.errorMessage case final message?)
+                          Container(
+                            margin: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+                            padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                            decoration: BoxDecoration(
+                              color:
+                                  Theme.of(context).colorScheme.errorContainer,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Row(children: [
+                              const Icon(Icons.error_outline_rounded),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(message)),
+                              IconButton(
+                                onPressed: controller.dismissError,
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                            ]),
                           ),
-                        ]),
-                      ),
-                    Expanded(
-                      child: ChatViewportResize(
-                          key: const ValueKey('chat-message-viewport'),
-                          controller: _scrollController,
-                          child: Stack(children: [
-                            Positioned.fill(
-                                child: controller.timelineItems.isEmpty &&
-                                        !controller.isWaitingForReply
-                                    ? _EmptyChat(
-                                        onAvatarTap: widget.onOpenRoleDetails,
-                                        onAvatarLongPress: _insertPartnerName,
-                                        assistantRole: widget.assistantRole)
-                                    : ListView.builder(
-                                        controller: _scrollController,
-                                        padding: const EdgeInsets.fromLTRB(
-                                            12, 8, 12, 14),
-                                        itemCount:
-                                            controller.timelineItems.length +
-                                                (controller.isWaitingForReply
-                                                    ? 1
-                                                    : 0),
-                                        itemBuilder: (context, index) {
-                                          if (index ==
-                                              controller.timelineItems.length) {
-                                            return ChatTypingHint(
+                        Expanded(
+                          child: ChatViewportResize(
+                              key: const ValueKey('chat-message-viewport'),
+                              controller: _scrollController,
+                              child: Stack(children: [
+                                Positioned.fill(
+                                    child:
+                                        controller.timelineItems.isEmpty &&
+                                                !controller.isWaitingForReply
+                                            ? EmptyChat(
                                                 onAvatarTap:
                                                     widget.onOpenRoleDetails,
                                                 onAvatarLongPress:
                                                     _insertPartnerName,
-                                                name: widget.assistantName,
-                                                role: widget.assistantRole);
-                                          }
-                                          final item =
-                                              controller.timelineItems[index];
-                                          if (item
-                                              case final ChatMessage message) {
-                                            final showTime = _shouldShowTime(
-                                              controller.timelineItems,
-                                              index,
-                                            );
-                                            return LocalMessageView(
-                                                queue: _voiceQueue,
-                                                key: ValueKey(
-                                                    'local-view-${message.id}'),
-                                                account: controller.userId ??
-                                                    'local',
-                                                messageKey: message.voiceClip ==
-                                                        null
-                                                    ? 'message:${message.id}'
-                                                    : 'clip:${message.voiceClip!['id']}',
-                                                voiceClip: message.voiceClip,
-                                                loadVoiceClip:
-                                                    controller.loadVoiceClip,
-                                                text: message.content,
-                                                isUser: message.role ==
-                                                    ChatRole.user,
-                                                beforePlayback:
-                                                    controller.stopSpeech,
-                                                builder: (voice) => Column(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        if (showTime)
-                                                          MessageTimeDivider(
-                                                            value: message
-                                                                .createdAt!,
-                                                          ),
-                                                        if (message.type ==
-                                                            ChatMessageType
-                                                                .call)
-                                                          CallRecordTile(
-                                                            onAvatarTap: widget
-                                                                .onOpenRoleDetails,
-                                                            onAvatarLongPress:
-                                                                _insertPartnerName,
-                                                            message: message,
-                                                            assistantRole: widget
-                                                                .assistantRole,
-                                                          )
-                                                        else if (message
-                                                                .location !=
-                                                            null)
-                                                          Padding(
-                                                              padding:
-                                                                  const EdgeInsets
-                                                                      .symmetric(
-                                                                      vertical:
-                                                                          8),
-                                                              child: Row(
-                                                                  mainAxisAlignment: message
-                                                                              .role ==
-                                                                          ChatRole
-                                                                              .user
-                                                                      ? MainAxisAlignment
-                                                                          .end
-                                                                      : MainAxisAlignment
-                                                                          .start,
-                                                                  crossAxisAlignment:
-                                                                      CrossAxisAlignment
-                                                                          .start,
+                                                avatar: TodayCircleAvatar(
+                                                    role: widget.assistantRole,
+                                                    size: 88))
+                                            : ListView.builder(
+                                                controller: _scrollController,
+                                                padding:
+                                                    const EdgeInsets.fromLTRB(
+                                                        12, 4, 12, 14),
+                                                itemCount: controller
+                                                        .timelineItems.length +
+                                                    (controller
+                                                            .isWaitingForReply
+                                                        ? 1
+                                                        : 0),
+                                                itemBuilder: (context, index) {
+                                                  if (index ==
+                                                      controller.timelineItems
+                                                          .length) {
+                                                    return ChatTypingHint(
+                                                        onAvatarTap: widget
+                                                            .onOpenRoleDetails,
+                                                        onAvatarLongPress:
+                                                            _insertPartnerName,
+                                                        name: widget
+                                                            .assistantName,
+                                                        role: widget
+                                                            .assistantRole);
+                                                  }
+                                                  final item = controller
+                                                      .timelineItems[index];
+                                                  if (item
+                                                      case final ChatMessage
+                                                          message) {
+                                                    final showTime =
+                                                        _shouldShowTime(
+                                                      controller.timelineItems,
+                                                      index,
+                                                    );
+                                                    return LocalMessageView(
+                                                        queue: _voiceQueue,
+                                                        key: ValueKey(
+                                                            'local-view-${message.id}'),
+                                                        account:
+                                                            controller.userId ??
+                                                                'local',
+                                                        messageKey: message
+                                                                    .voiceClip ==
+                                                                null
+                                                            ? 'message:${message.id}'
+                                                            : 'clip:${message.voiceClip!['id']}',
+                                                        voiceClip:
+                                                            message.voiceClip,
+                                                        loadVoiceClip:
+                                                            controller
+                                                                .loadVoiceClip,
+                                                        text: message.content,
+                                                        isUser: message.role ==
+                                                            ChatRole.user,
+                                                        beforePlayback:
+                                                            controller
+                                                                .stopSpeech,
+                                                        builder:
+                                                            (voice) => Column(
+                                                                  mainAxisSize:
+                                                                      MainAxisSize
+                                                                          .min,
                                                                   children: [
+                                                                    if (showTime)
+                                                                      MessageTimeDivider(
+                                                                        value: message
+                                                                            .createdAt!,
+                                                                      ),
                                                                     if (message
-                                                                            .role !=
-                                                                        ChatRole
-                                                                            .user) ...[
-                                                                      ChatPortrait(
-                                                                          key: ValueKey(
-                                                                              'chat-message-avatar-${message.id}'),
-                                                                          size:
-                                                                              34,
-                                                                          onTap: widget
-                                                                              .onOpenRoleDetails,
-                                                                          onLongPress:
-                                                                              _insertPartnerName,
-                                                                          child: AssistantAvatar(
-                                                                              role: widget.assistantRole,
-                                                                              size: 34)),
-                                                                      const SizedBox(
-                                                                          width:
-                                                                              9),
-                                                                    ],
-                                                                    Flexible(
-                                                                        child: LocationCard(
-                                                                            isUser:
-                                                                                message.role == ChatRole.user,
-                                                                            location: message.location!,
-                                                                            mapUrl: message.location!.hasCoordinates ? widget.locationMapUrlBuilder?.call(message.location!) : null,
-                                                                            accessToken: widget.imageAccessToken)),
-                                                                  ]))
-                                                        else
-                                                          MessageBubble(
-                                                            contentOverride:
-                                                                voice,
-                                                            onAvatarTap: widget
-                                                                .onOpenRoleDetails,
-                                                            onAvatarLongPress:
-                                                                _insertPartnerName,
-                                                            message: message,
-                                                            showAvatar:
-                                                                !_continuesAssistant(
-                                                                    controller
-                                                                        .timelineItems,
-                                                                    index),
-                                                            assistantRole: widget
-                                                                .assistantRole,
-                                                            imageUrlBuilder: widget
-                                                                .imageUrlBuilder,
-                                                            imageAccessToken: widget
-                                                                .imageAccessToken,
-                                                          ),
-                                                      ],
-                                                    ));
-                                          }
-                                          if (item
-                                              case final DeviceAction action) {
-                                            return DeviceActionCard(
-                                              onAvatarTap:
-                                                  widget.onOpenRoleDetails,
-                                              onAvatarLongPress:
-                                                  _insertPartnerName,
-                                              key: ValueKey(
-                                                  'device-action-${action.id}'),
-                                              action: action,
-                                              assistantRole:
-                                                  widget.assistantRole,
-                                              onApprove: () => controller
-                                                  .approveDeviceAction(action),
-                                              onReject: () => controller
-                                                  .rejectDeviceAction(action),
-                                            );
-                                          }
-                                          return const SizedBox.shrink();
-                                        },
-                                      )),
-                          ])),
+                                                                            .type ==
+                                                                        ChatMessageType
+                                                                            .call)
+                                                                      CallRecordTile(
+                                                                        onAvatarTap:
+                                                                            widget.onOpenRoleDetails,
+                                                                        onAvatarLongPress:
+                                                                            _insertPartnerName,
+                                                                        message:
+                                                                            message,
+                                                                        assistantRole:
+                                                                            widget.assistantRole,
+                                                                      )
+                                                                    else if (message
+                                                                            .location !=
+                                                                        null)
+                                                                      Padding(
+                                                                          padding: const EdgeInsets
+                                                                              .symmetric(
+                                                                              vertical:
+                                                                                  8),
+                                                                          child: Row(
+                                                                              mainAxisAlignment: message.role == ChatRole.user ? MainAxisAlignment.end : MainAxisAlignment.start,
+                                                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                                                              children: [
+                                                                                if (message.role != ChatRole.user) ...[
+                                                                                  ChatPortrait(key: ValueKey('chat-message-avatar-${message.id}'), size: AppearanceScope.messageAvatarSize(context), onTap: widget.onOpenRoleDetails, onLongPress: _insertPartnerName, child: TodayCircleAvatar(role: message.assistantRole ?? widget.assistantRole, size: AppearanceScope.messageAvatarSize(context))),
+                                                                                  const SizedBox(width: 9),
+                                                                                ],
+                                                                                Flexible(child: LocationCard(isUser: message.role == ChatRole.user, location: message.location!, mapUrl: message.location!.hasCoordinates ? widget.locationMapUrlBuilder?.call(message.location!) : null, accessToken: widget.imageAccessToken)),
+                                                                              ]))
+                                                                    else
+                                                                      MessageBubble(
+                                                                        contentOverride:
+                                                                            voice,
+                                                                        onAvatarTap:
+                                                                            widget.onOpenRoleDetails,
+                                                                        onAvatarLongPress:
+                                                                            _insertPartnerName,
+                                                                        message:
+                                                                            message,
+                                                                        showAvatar: !_continuesAssistant(
+                                                                            controller.timelineItems,
+                                                                            index),
+                                                                        assistantRole:
+                                                                            widget.assistantRole,
+                                                                        imageUrlBuilder:
+                                                                            widget.imageUrlBuilder,
+                                                                        imageAccessToken:
+                                                                            widget.imageAccessToken,
+                                                                      ),
+                                                                  ],
+                                                                ));
+                                                  }
+                                                  if (item
+                                                      case final DeviceAction
+                                                          action) {
+                                                    return DeviceActionCard(
+                                                      onAvatarTap: widget
+                                                          .onOpenRoleDetails,
+                                                      onAvatarLongPress:
+                                                          _insertPartnerName,
+                                                      key: ValueKey(
+                                                          'device-action-${action.id}'),
+                                                      action: action,
+                                                      assistantRole:
+                                                          widget.assistantRole,
+                                                      onApprove: () => controller
+                                                          .approveDeviceAction(
+                                                              action),
+                                                      onReject: () => controller
+                                                          .rejectDeviceAction(
+                                                              action),
+                                                    );
+                                                  }
+                                                  return const SizedBox
+                                                      .shrink();
+                                                },
+                                              )),
+                              ])),
+                        ),
+                        if (recommendationItems.isNotEmpty)
+                          Padding(
+                              key: const ValueKey('chat-recommendations-dock'),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                              child: _RecommendationRows(
+                                  items: recommendationItems,
+                                  onSelected: showRecommendations
+                                      ? controller.sendRecommendation
+                                      : controller.send)),
+                        MessageInput(
+                          handDrawn: true,
+                          key: _inputKey,
+                          reserveKeyboardSpace: true,
+                          initialVoiceMode: false,
+                          referenceStyle: true,
+                          hintText: '和${widget.assistantName}说点什么…',
+                          enabled: true,
+                          onSend: controller.send,
+                          onVoiceSend: controller.sendVoice,
+                          speechGateway: widget.speechGateway,
+                          onCall: _startCall,
+                          onMoment: _openMoment,
+                          onGallery: widget.onPickGallery,
+                          onCamera: widget.onTakePhoto,
+                          onLocation: widget.onLocation,
+                        ),
+                      ],
                     ),
-                    if (recommendationItems.isNotEmpty)
-                      Padding(
-                          key: const ValueKey('chat-recommendations-dock'),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: _RecommendationRows(
-                              items: recommendationItems,
-                              onSelected: showRecommendations
-                                  ? controller.sendRecommendation
-                                  : controller.send)),
-                    MessageInput(
-                      key: _inputKey,
-                      reserveKeyboardSpace: true,
-                      initialVoiceMode: false,
-                      referenceStyle: true,
-                      hintText: '和${widget.assistantName}说点什么…',
-                      enabled: true,
-                      onSend: controller.send,
-                      onVoiceSend: controller.sendVoice,
-                      speechGateway: widget.speechGateway,
-                      onCall: _startCall,
-                      onMoment: _openMoment,
-                      onGallery: widget.onPickGallery,
-                      onCamera: widget.onTakePhoto,
-                      onLocation: widget.onLocation,
-                    ),
-                  ],
-                ),
+                  );
+                  return ink
+                      ? PaperBackdrop(child: content)
+                      : ChatWallpaper(value: appearance, child: content);
+                }),
               ),
-            ),
-          ),
-        ));
+            )));
   }
 
   bool _continuesAssistant(List<Object> items, int index) {
@@ -560,88 +590,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 }
 
-class _ChatHeader extends StatelessWidget {
-  const _ChatHeader(
-      {required this.assistantName,
-      required this.status,
-      this.onBack,
-      this.onAvatarTap,
-      this.onAvatarLongPress,
-      required this.onInfo});
-  final String assistantName, status;
-  final VoidCallback? onBack;
-  final VoidCallback onInfo;
-  final VoidCallback? onAvatarTap, onAvatarLongPress;
-
-  @override
-  Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final height = (scaler.scale(16) * 1.2 + scaler.scale(12) * 1.2 + 12)
-        .clamp(56.0, double.infinity);
-    return DecoratedBox(
-        decoration: const BoxDecoration(
-          color: BingoPalette.chatCanvas,
-        ),
-        child: SizedBox(
-            height: height,
-            child: Stack(alignment: Alignment.center, children: [
-              Positioned(
-                  left: 4,
-                  top: 0,
-                  bottom: 0,
-                  child: IconButton(
-                      onPressed: onBack ?? () => Navigator.maybePop(context),
-                      tooltip: '返回角色',
-                      icon: const Icon(Icons.arrow_back,
-                          size: 21, color: BingoPalette.ink))),
-              Positioned(
-                  left: 64,
-                  right: 64,
-                  child: Semantics(
-                      label: 'AI搭子详情',
-                      button: true,
-                      child: GestureDetector(
-                          key: const ValueKey('chat-header-title'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: onAvatarTap,
-                          onLongPress: onAvatarLongPress,
-                          child:
-                              Column(mainAxisSize: MainAxisSize.min, children: [
-                            Text(assistantName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 16,
-                                    height: 1.2,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0,
-                                    color: BingoPalette.ink)),
-                            const SizedBox(height: 3),
-                            Text(status,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    height: 1.2,
-                                    fontWeight: FontWeight.w400,
-                                    letterSpacing: 0,
-                                    color: status == '连接异常'
-                                        ? BingoPalette.muted
-                                        : BingoPalette.online)),
-                          ])))),
-              Positioned(
-                  right: 4,
-                  top: 0,
-                  bottom: 0,
-                  child: IconButton(
-                      onPressed: onInfo,
-                      tooltip: '聊天信息',
-                      icon: const Icon(Icons.more_horiz_rounded,
-                          size: 26, color: BingoPalette.ink))),
-            ])));
-  }
-}
-
 class _RecommendationRows extends StatelessWidget {
   const _RecommendationRows({
     required this.items,
@@ -653,34 +601,21 @@ class _RecommendationRows extends StatelessWidget {
   static const _questionRadius = BorderRadius.all(Radius.circular(10));
 
   @override
-  Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          decoration: BoxDecoration(
-            color: BingoPalette.assistantBubble,
-            border: Border.all(color: BingoPalette.accentBorder),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: const Text('为您推荐',
-              style: TextStyle(
-                  fontSize: 11,
-                  color: BingoPalette.muted,
-                  fontWeight: FontWeight.w600)),
-        ),
-        const SizedBox(height: 6),
-        SingleChildScrollView(
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 4),
+        child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
               for (final item in items)
                 Padding(
                   padding: const EdgeInsets.only(right: 7),
                   child: Material(
-                    color: BingoPalette.assistantBubble,
-                    shape: const RoundedRectangleBorder(
+                    color: c.cardPrimary,
+                    shape: RoundedRectangleBorder(
                         borderRadius: _questionRadius,
-                        side: BorderSide(color: BingoPalette.line)),
+                        side: BorderSide(color: c.cardBorder)),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () => onSelected(item),
@@ -690,54 +625,12 @@ class _RecommendationRows extends StatelessWidget {
                             horizontal: 12, vertical: 8),
                         child: Text(item,
                             maxLines: 1,
-                            style: const TextStyle(
-                                fontSize: 12, color: BingoPalette.ink)),
+                            style:
+                                TextStyle(fontSize: 12, color: c.textPrimary)),
                       ),
                     ),
                   ),
                 ),
-            ]))
-      ]));
-}
-
-class _EmptyChat extends StatelessWidget {
-  const _EmptyChat(
-      {this.assistantRole, this.onAvatarTap, this.onAvatarLongPress});
-  final VoidCallback? onAvatarTap, onAvatarLongPress;
-
-  final String? assistantRole;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: const Alignment(0, -.15),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox.square(
-              key: const ValueKey('empty-chat-avatar'),
-              dimension: 104,
-              child: Center(
-                child: ChatPortrait(
-                    size: 88,
-                    onTap: onAvatarTap,
-                    onLongPress: onAvatarLongPress,
-                    child: AssistantAvatar(role: assistantRole, size: 88)),
-              ),
-            ),
-            const SizedBox(height: 22),
-            Text(
-              '今天想聊点什么？',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ],
-        ),
-      ),
-    );
+            ])));
   }
 }

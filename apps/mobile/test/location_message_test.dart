@@ -1,15 +1,15 @@
 import 'dart:convert';
 import 'dart:async';
 
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/local_chat_store.dart';
-import 'package:bingo/features/chat/models/chat_location.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/presentation/location_picker_page.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
-import 'package:bingo/features/chat/presentation/chat_page.dart';
-import 'package:bingo/features/chat/presentation/widgets/location_card.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/local_chat_store.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/presentation/location_picker_page.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/presentation/chat_page.dart';
+import 'package:starry/features/chat/presentation/widgets/location_card.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -248,7 +248,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    const channel = MethodChannel('bingo/region_location');
+    const channel = MethodChannel('starry/region_location');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     var requests = 0;
@@ -310,7 +310,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      const channel = MethodChannel('bingo/region_location');
+      const channel = MethodChannel('starry/region_location');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
@@ -352,7 +352,7 @@ void main() {
   testWidgets(
       'denied permission allows search and sends the complete selected location',
       (tester) async {
-    const channel = MethodChannel('bingo/region_location');
+    const channel = MethodChannel('starry/region_location');
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

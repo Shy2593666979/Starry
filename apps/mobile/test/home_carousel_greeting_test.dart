@@ -1,5 +1,5 @@
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/roles/presentation/home_companion_carousel.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/roles/presentation/home_companion_carousel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

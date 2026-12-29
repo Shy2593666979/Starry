@@ -1,8 +1,8 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
 import 'package:flutter/material.dart';
 
 class DeviceActionCard extends StatelessWidget {
@@ -25,6 +25,12 @@ class DeviceActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final skin = AppearanceScope.skin(context);
+    final c = TodayColors.of(context);
+    final standard = skin.id == 'mint';
+    final ink = standard ? c.textPrimary : TodayColors.chatLight.textPrimary;
+    final muted =
+        standard ? c.textSecondary : TodayColors.chatLight.textSecondary;
+    final accent = standard ? c.accent : skin.accent;
     final scheduledAt =
         DateTime.tryParse(action.arguments['scheduled_at']?.toString() ?? '')
             ?.toLocal();
@@ -65,34 +71,42 @@ class DeviceActionCard extends StatelessWidget {
     };
     final buttonShape =
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(11));
+    final actionLabel = Theme.of(context)
+        .textTheme
+        .labelLarge
+        ?.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
     final confirmStyle = FilledButton.styleFrom(
-        backgroundColor: skin.id == 'mint' ? BingoPalette.blush : skin.user,
-        foregroundColor: skin.id == 'mint' ? BingoPalette.ink : skin.accent,
+        backgroundColor: standard ? c.primaryBg : skin.user,
+        foregroundColor: standard ? c.primaryFg : skin.accent,
         minimumSize: const Size(0, 38),
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        textStyle: actionLabel,
         shape: buttonShape,
-        side: BorderSide(color: skin.accent.withValues(alpha: .25)));
+        side: standard
+            ? BorderSide.none
+            : BorderSide(color: accent.withValues(alpha: .25)));
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ChatPortrait(
-              size: 34,
+              size: AppearanceScope.messageAvatarSize(context),
               onTap: onAvatarTap,
               onLongPress: onAvatarLongPress,
-              child: AssistantAvatar(role: assistantRole, size: 34)),
-          const SizedBox(width: 9),
+              child: TodayCircleAvatar(role: assistantRole, size: AppearanceScope.messageAvatarSize(context))),
+          const SizedBox(width: 8),
           Flexible(
             child: Container(
               constraints: const BoxConstraints(maxWidth: 300),
               padding: const EdgeInsets.fromLTRB(14, 16, 14, 13),
               decoration: BoxDecoration(
-                color: skin.other,
-                border: Border.all(color: skin.accent.withValues(alpha: .2)),
-                borderRadius: BorderRadius.circular(17),
+                color: standard ? c.bubbleAgent : skin.other,
+                border: Border.all(
+                    color:
+                        standard ? c.cardBorder : accent.withValues(alpha: .2)),
+                borderRadius: BorderRadius.circular(19),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -103,11 +117,11 @@ class DeviceActionCard extends StatelessWidget {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: skin.user,
+                        color: standard ? c.soft : skin.user,
                         borderRadius: BorderRadius.circular(13),
                       ),
-                      child: Icon(Icons.alarm_outlined,
-                          color: skin.accent, size: 24),
+                      child:
+                          Icon(Icons.alarm_outlined, color: accent, size: 24),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -118,12 +132,11 @@ class DeviceActionCard extends StatelessWidget {
                               style: TextStyle(
                                   fontSize: scheduledAt == null ? 14 : 29,
                                   height: 1.2,
-                                  color: BingoPalette.ink,
+                                  color: ink,
                                   fontWeight: FontWeight.w600)),
                           const SizedBox(height: 5),
                           Text(metadata,
-                              style: const TextStyle(
-                                  fontSize: 11, color: BingoPalette.muted)),
+                              style: TextStyle(fontSize: 11, color: muted)),
                         ],
                       ),
                     ),
@@ -134,13 +147,13 @@ class DeviceActionCard extends StatelessWidget {
                       OutlinedButton.icon(
                         onPressed: onReject,
                         style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFB5403C),
-                            backgroundColor: const Color(0xFFFFF0EF),
-                            side: const BorderSide(color: Color(0xFFF1D1CE)),
+                            foregroundColor: c.danger,
+                            backgroundColor: c.danger.withValues(alpha: .08),
+                            side: BorderSide(
+                                color: c.danger.withValues(alpha: .22)),
                             minimumSize: const Size(84, 38),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
-                            textStyle: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w600),
+                            textStyle: actionLabel,
                             shape: buttonShape),
                         icon: const Icon(Icons.close_rounded, size: 15),
                         label: const Text('拒绝'),
@@ -157,22 +170,17 @@ class DeviceActionCard extends StatelessWidget {
                     ]),
                   ] else ...[
                     const SizedBox(height: 14),
-                    const Divider(height: 1, color: BingoPalette.softSurface),
+                    Divider(height: 1, color: c.divider),
                     const SizedBox(height: 12),
                     Row(children: [
                       Icon(statusIcon,
-                          size: 17,
-                          color: rejected
-                              ? const Color(0xFFB5403C)
-                              : BingoPalette.muted),
+                          size: 17, color: rejected ? c.danger : muted),
                       const SizedBox(width: 7),
                       Expanded(
                         child: Text(statusLabel,
                             style: TextStyle(
                                 fontSize: 12,
-                                color: rejected
-                                    ? const Color(0xFFB5403C)
-                                    : BingoPalette.muted)),
+                                color: rejected ? c.danger : muted)),
                       ),
                     ]),
                     if (action.result != null &&
@@ -192,9 +200,8 @@ class DeviceActionCard extends StatelessWidget {
                     ],
                     if (action.status == 'processing') ...[
                       const SizedBox(height: 12),
-                      const LinearProgressIndicator(
-                          color: BingoPalette.muted,
-                          backgroundColor: BingoPalette.softSurface),
+                      LinearProgressIndicator(
+                          color: muted, backgroundColor: c.soft),
                     ],
                   ],
                 ],

@@ -1,13 +1,14 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:starry/shared/widgets/call_control.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 
 class GroupCallPickerPage extends StatefulWidget {
   const GroupCallPickerPage({required this.group, super.key});
@@ -20,60 +21,119 @@ class _GroupCallPickerPageState extends State<GroupCallPickerPage> {
   final selected = <String>{};
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final members = widget.group.activeMembers;
     return ApricotScaffold(
-      appBar: AppBar(title: const Text('选择通话搭子'), actions: [
-        TextButton(
+      appBar: AppBar(
+        title: const Text('选择通话成员'),
+        centerTitle: true,
+        actions: [
+          TextButton(
             onPressed: () => setState(() {
-                  if (selected.length == members.length) {
-                    selected.clear();
-                  } else {
-                    selected.addAll(members.map((m) => m.id));
-                  }
-                }),
-            child: Text(selected.length == members.length ? '取消全选' : '全选')),
-      ]),
-      body: Column(children: [
-        const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('选择一起语音聊天的搭子，你将自动加入通话。',
-                style: TextStyle(color: Color(0xFF88786E)))),
-        Expanded(
-            child: ListView(children: [
-          for (final person in members)
-            CheckboxListTile(
-              value: selected.contains(person.id),
-              onChanged: (value) => setState(() {
-                value == true
-                    ? selected.add(person.id)
-                    : selected.remove(person.id);
-              }),
-              activeColor: BingoPalette.primary,
-              secondary: AssistantAvatar(
-                  role: person.roleName, cornerRadius: 24, size: 48),
-              title: Text(person.name),
-              subtitle: Text(person.roleName),
+              if (selected.length == members.length) {
+                selected.clear();
+              } else {
+                selected.addAll(members.map((m) => m.id));
+              }
+            }),
+            child: Text(
+              selected.length == members.length ? '取消全选' : '全选',
+              style: TextStyle(color: c.textPrimary),
             ),
-        ])),
-        SafeArea(
-            top: false,
-            child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: FilledButton(
-                        onPressed: selected.isEmpty
-                            ? null
-                            : () => Navigator.pop(
-                                context,
-                                members
-                                    .where((m) => selected.contains(m.id))
-                                    .toList()),
-                        child: Text(selected.isEmpty
-                            ? '至少选择一位搭子'
-                            : '发起通话（${selected.length}）'))))),
-      ]),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 16),
+            child: Text(
+              selected.isEmpty
+                  ? '请选择要邀请语音通话的成员（可多选）'
+                  : '${widget.group.name} · 已选择 ${selected.length} 位搭子',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                height: 1.5,
+                fontWeight: FontWeight.w500,
+                color: c.isDark ? c.textSecondary : const Color(0xFF263E5E),
+              ),
+            ),
+          ),
+          TodayGlassCard(
+            radius: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Column(
+              children: [
+                for (var i = 0; i < members.length; i++)
+                  Builder(
+                    builder: (context) {
+                      final person = members[i];
+                      final picked = selected.contains(person.id);
+                      return ApricotRow(
+                        leading: AssistantAvatar(
+                          role: person.roleName,
+                          cornerRadius: 35,
+                          size: 70,
+                          backgroundColor: c.avatarBg,
+                        ),
+                        title: person.name,
+                        showChevron: false,
+                        trailing: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(7),
+                            color: picked ? c.primaryBg : Colors.transparent,
+                            border: Border.all(
+                              color: picked
+                                  ? c.primaryBg
+                                  : c.textSecondary.withValues(alpha: 0.45),
+                              width: 1.6,
+                            ),
+                          ),
+                          child: picked
+                              ? const Center(
+                                  child: TodayIcon(
+                                    TodaySymbol.check,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        showDivider: i < members.length - 1,
+                        onTap: () => setState(() {
+                          picked
+                              ? selected.remove(person.id)
+                              : selected.add(person.id);
+                        }),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: ApricotFooter(
+        child: SizedBox(
+          width: double.infinity,
+          height: 58,
+          child: FilledButton(
+            onPressed: selected.isEmpty
+                ? null
+                : () => Navigator.pop(
+                      context,
+                      members.where((m) => selected.contains(m.id)).toList(),
+                    ),
+            child: Text(
+              selected.isEmpty ? '至少选择一位搭子' : '发起通话（${selected.length}）',
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -97,8 +157,8 @@ class GroupCallPage extends StatefulWidget {
 
 class _GroupCallPageState extends State<GroupCallPage>
     with WidgetsBindingObserver {
-  static const device = MethodChannel('bingo/device_tools');
-  static const microphone = EventChannel('bingo/audio_stream');
+  static const device = MethodChannel('starry/device_tools');
+  static const microphone = EventChannel('starry/audio_stream');
   WebSocket? socket;
   StreamSubscription<dynamic>? events, audio;
   Future<void> playback = Future.value();
@@ -337,7 +397,8 @@ class _GroupCallPageState extends State<GroupCallPage>
       if (state['action_hint'] is String)
         Text(state['action_hint'] as String,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: _callMuted)),
+            style: TextStyle(
+                fontSize: 12, color: TodayColors.of(context).textSecondary)),
       Wrap(alignment: WrapAlignment.center, spacing: 4, children: [
         TextButton(
             onPressed: details,
@@ -436,222 +497,270 @@ class _GroupCallPageState extends State<GroupCallPage>
     super.dispose();
   }
 
-  static const _callAccent = Color(0xFFCF6388);
-  static const _callMuted = Color(0xFFA89AA1);
-
   @override
-  Widget build(BuildContext context) => PopScope(
-        canPop: allowPop,
-        onPopInvokedWithResult: (didPop, result) {
-          if (!didPop) unawaited(finish());
-        },
-        child: ApricotScaffold(
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
-              child: Column(children: [
-                Text(widget.group.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF302B2E))),
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return PopScope(
+      canPop: allowPop,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) unawaited(finish());
+      },
+      child: ApricotScaffold(
+        appBar: AppBar(
+          title: Text(widget.group.name),
+          centerTitle: true,
+          automaticallyImplyLeading: false,
+        ),
+        body: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
+            child: Column(
+              children: [
                 if (widget.gameSession && gameState != null) gameControls(),
-                const SizedBox(height: 12),
-                Text(
-                    '群聊语音 · ${widget.members.length + 1}人  ·  '
-                    '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
-                    style: const TextStyle(fontSize: 11, color: _callMuted)),
-                const SizedBox(height: 22),
-                Expanded(child: LayoutBuilder(builder: (context, constraints) {
-                  final total = widget.members.length + 1;
-                  final columns = total <= 4 ? 2 : 3;
-                  final size = (constraints.maxWidth / columns - 30)
-                      .clamp(44.0, total <= 4 ? 84.0 : 65.0);
-                  final scale = MediaQuery.textScalerOf(context);
-                  return Center(
-                      child: SingleChildScrollView(
-                    child: GridView.count(
-                      key: const ValueKey('group-call-members'),
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: columns,
-                      mainAxisSpacing: total <= 4 ? 26 : 16,
-                      crossAxisSpacing: 12,
-                      mainAxisExtent: size +
-                          30 +
-                          scale.scale(14) * 1.4 +
-                          scale.scale(10) * 1.3,
-                      children: [
-                        for (final member in widget.members)
-                          _tile(
-                              member.name,
-                              AssistantAvatar(
-                                  role: member.roleName,
-                                  size: size,
-                                  cornerRadius: size * .2),
-                              speaker == member.id,
-                              compact: total > 4),
-                        _tile(
-                            '${widget.group.humanName}（我）',
-                            UserAvatar(
-                                avatarData: widget.userAvatarData,
-                                username: widget.group.humanName,
-                                size: size),
-                            false,
-                            compact: total > 4,
-                            self: true),
-                      ],
-                    ),
-                  ));
-                })),
+                TodayPageHero(
+                  title: '群语音通话中',
+                  subtitle: '${widget.members.length + 1} 人正在通话 · '
+                      '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
+                  top: MediaQuery.sizeOf(context).height >= 740 ? 39 : 4,
+                  bottom: 14,
+                  fontSize: 34,
+                  subtitleSize: 20,
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final total = widget.members.length + 1;
+                      final columns = total <= 3 ? total.clamp(2, 3) : 3;
+                      final size = (constraints.maxWidth / columns - 16)
+                          .clamp(42.0, total <= 4 ? 106.0 : 58.0);
+                      final scale = MediaQuery.textScalerOf(context);
+                      return Center(
+                        child: SingleChildScrollView(
+                          child: GridView.count(
+                            key: const ValueKey('group-call-members'),
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            crossAxisCount: columns,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 9,
+                            mainAxisExtent: size +
+                                40 +
+                                scale.scale(13) * 1.4 +
+                                scale.scale(10) * 1.4,
+                            children: [
+                              for (final member in widget.members)
+                                _tile(
+                                  member.name,
+                                  AssistantAvatar(
+                                    role: member.roleName,
+                                    size: size,
+                                    cornerRadius: size / 2,
+                                    backgroundColor: c.avatarBg,
+                                  ),
+                                  speaker == member.id,
+                                ),
+                              _tile(
+                                '${widget.group.humanName}（我）',
+                                ClipOval(
+                                  child: UserAvatar(
+                                    useAppFallback: true,
+                                    avatarData: widget.userAvatarData,
+                                    username: widget.group.humanName,
+                                    size: size,
+                                  ),
+                                ),
+                                false,
+                                self: true,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
                 Padding(
-                  padding: const EdgeInsets.only(top: 10, bottom: 12),
-                  child: Text(status,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 11,
-                          color:
-                              failed ? const Color(0xFFC85867) : _callMuted)),
+                  padding: const EdgeInsets.only(top: 6, bottom: 12),
+                  child: Text(
+                    status,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: failed ? c.danger : c.textSecondary,
+                    ),
+                  ),
                 ),
-                Container(
-                  key: const ValueKey('group-call-captions'),
-                  width: double.infinity,
-                  height: 71 +
-                      (MediaQuery.textScalerOf(context).scale(12) - 12) * 4,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                      color: const Color(0xFFFFFEFA),
-                      borderRadius: BorderRadius.circular(10)),
-                  child: SingleChildScrollView(
-                      child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(caption.isEmpty ? '通话字幕' : '$speakerName · 实时字幕',
-                          style: const TextStyle(
-                              fontSize: 9, color: Color(0xFFB3A0A9))),
-                      const SizedBox(height: 5),
-                      Text(caption.isEmpty ? '说话时，字幕会显示在这里' : caption,
-                          style: const TextStyle(
-                              fontSize: 12,
-                              height: 1.7,
-                              color: Color(0xFF53443B))),
-                    ],
-                  )),
-                ),
-                const SizedBox(height: 27),
+                if (caption.isNotEmpty)
+                  TodayGlassCard(
+                    key: const ValueKey('group-call-captions'),
+                    radius: 18,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 54 +
+                          (MediaQuery.textScalerOf(context).scale(12) - 12) * 4,
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              caption.isEmpty ? '通话字幕' : '$speakerName · 实时字幕',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: c.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              caption.isEmpty ? '说话时，字幕会显示在这里' : caption,
+                              style: TextStyle(
+                                fontSize: 15,
+                                height: 1.6,
+                                color: c.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 18),
                 Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _action(
-                          muted
-                              ? Icons.mic_off_outlined
-                              : Icons.mic_none_outlined,
-                          muted ? '取消静音' : '静音',
-                          () => setState(() => muted = !muted),
-                          active: muted),
-                      _action(Icons.call_end_rounded, '挂断',
-                          () => unawaited(finish()),
-                          destructive: true),
-                      _action(
-                          loudspeaker
-                              ? Icons.volume_up_outlined
-                              : Icons.hearing_outlined,
-                          '免提', () async {
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    CallControl(
+                      muted ? Icons.mic_off_outlined : Icons.mic_none_outlined,
+                      muted ? '取消静音' : '静音',
+                      () => setState(() => muted = !muted),
+                      active: muted,
+                    ),
+                    CallControl(
+                      Icons.volume_up_outlined,
+                      '扬声器',
+                      () async {
                         try {
                           await device.invokeMethod<void>(
-                              'setCallSpeaker', !loudspeaker);
+                            'setCallSpeaker',
+                            !loudspeaker,
+                          );
                           if (mounted) {
                             setState(() => loudspeaker = !loudspeaker);
                           }
                         } catch (_) {
                           fail('无法切换扬声器');
                         }
-                      }, active: loudspeaker),
-                    ]),
-              ]),
+                      },
+                      active: loudspeaker,
+                    ),
+                    CallControl(
+                        Icons.person_add_alt_1_outlined,
+                        '通话成员',
+                        () => showModalBottomSheet<void>(
+                            context: context,
+                            builder: (context) => SafeArea(
+                                    child:
+                                        ListView(shrinkWrap: true, children: [
+                                  for (final member in widget.members)
+                                    ListTile(
+                                        leading: AssistantAvatar(
+                                            role: member.roleName,
+                                            size: 48,
+                                            cornerRadius: 24),
+                                        title: Text(member.name)),
+                                  ListTile(
+                                      leading: ClipOval(
+                                          child: UserAvatar(
+                                              useAppFallback: true,
+                                              avatarData: widget.userAvatarData,
+                                              username: widget.group.humanName,
+                                              size: 48)),
+                                      title:
+                                          Text('${widget.group.humanName}（我）')),
+                                ])))),
+                  ],
+                ),
+                SizedBox(
+                    height: MediaQuery.sizeOf(context).height >= 740 ? 72 : 18),
+                Tooltip(
+                  message: '挂断',
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 58,
+                    child: FilledButton.icon(
+                      onPressed: () => unawaited(finish()),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: c.primaryBg,
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
+                        textStyle:
+                            Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                      ),
+                      icon: const Icon(Icons.call_end_rounded, size: 32),
+                      label: const Text('挂断'),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 
-  Widget _tile(String name, Widget avatar, bool speaking,
-          {bool compact = false, bool self = false}) =>
-      Semantics(
-          label: speaking ? '$name，正在说话' : name,
-          child: Column(children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(compact ? 17 : 20),
-                  border: Border.all(
-                      color: speaking
-                          ? const Color(0xFFDB94AF)
-                          : Colors.transparent,
-                      width: 1.5)),
-              child: avatar,
-            ),
-            const SizedBox(height: 10),
-            Text(name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: compact ? 11 : 14,
-                    color: const Color(0xFF50474C))),
+  Widget _tile(
+    String name,
+    Widget avatar,
+    bool speaking, {
+    bool self = false,
+  }) {
+    final c = TodayColors.of(context);
+    return Semantics(
+      label: speaking ? '$name，正在说话' : name,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        decoration: BoxDecoration(
+          color: speaking ? c.wash : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: speaking ? Border.all(color: c.accent, width: 1.5) : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            avatar,
             const SizedBox(height: 6),
-            SizedBox(
-                height: MediaQuery.textScalerOf(context).scale(10) * 1.3,
-                child: speaking
-                    ? const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                            Icon(Icons.graphic_eq_rounded,
-                                size: 13, color: _callAccent),
-                            SizedBox(width: 3),
-                            Text('说话中',
-                                style:
-                                    TextStyle(fontSize: 9, color: _callAccent)),
-                          ])
-                    : self && muted
-                        ? const Text('已静音',
-                            style: TextStyle(fontSize: 9, color: _callMuted))
-                        : null),
-          ]));
-
-  Widget _action(IconData icon, String label, VoidCallback onTap,
-          {bool active = false, bool destructive = false}) =>
-      SizedBox(
-          width: 74,
-          child: Column(children: [
-            IconButton.filled(
-              tooltip: label,
-              onPressed: onTap,
-              style: IconButton.styleFrom(
-                  backgroundColor: destructive
-                      ? const Color(0xFFED636B)
-                      : active
-                          ? const Color(0xFFF8EEF2)
-                          : const Color(0xFFF5F3F4),
-                  foregroundColor: destructive
-                      ? Colors.white
-                      : active
-                          ? const Color(0xFFBD7693)
-                          : const Color(0xFF71626B),
-                  side: destructive
-                      ? BorderSide.none
-                      : BorderSide(
-                          color: active
-                              ? const Color(0xFFEEDBE4)
-                              : const Color(0xFFEFEBED)),
-                  fixedSize: const Size(62, 62)),
-              icon: Icon(icon, size: 26),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: c.textPrimary,
+              ),
             ),
-            const SizedBox(height: 11),
-            Text(label,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF92868C))),
-          ]));
+            if (speaking)
+              Text(
+                '说话中',
+                style: TextStyle(fontSize: 10, color: c.accent),
+              )
+            else if (self && muted)
+              Text(
+                '已静音',
+                style: TextStyle(fontSize: 10, color: c.textSecondary),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

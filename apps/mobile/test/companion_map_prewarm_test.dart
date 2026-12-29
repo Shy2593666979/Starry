@@ -1,10 +1,10 @@
-import 'package:bingo/features/chat/presentation/widgets/companion_map.dart';
+import 'package:starry/features/chat/presentation/widgets/companion_map.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('bingo/map_capability');
+  const channel = MethodChannel('starry/map_capability');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 

@@ -1,4 +1,4 @@
-import 'package:bingo/features/chat/models/focus_clock.dart';
+import 'package:starry/features/chat/models/focus_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,4 +1,4 @@
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,11 +7,11 @@ void main() {
     for (final height in [54.0, 56.0]) {
       final style = companionActionButtonStyle(height: height);
       expect(style.backgroundColor!.resolve({}),
-          BingoPalette.companionActionSurface);
+          StarryPalette.companionActionSurface);
       expect(
-          style.foregroundColor!.resolve({}), BingoPalette.companionActionInk);
+          style.foregroundColor!.resolve({}), StarryPalette.companionActionInk);
       expect(style.side!.resolve({}),
-          const BorderSide(color: BingoPalette.companionActionBorder));
+          const BorderSide(color: StarryPalette.companionActionBorder));
       expect(style.shape!.resolve({}), isA<StadiumBorder>());
       expect(style.minimumSize!.resolve({}), Size(0, height));
       expect(style.backgroundColor!.resolve({WidgetState.disabled}), isNull);
@@ -26,18 +26,18 @@ void main() {
     }
 
     expect(
-        contrast(Colors.white, BingoPalette.primary), greaterThanOrEqualTo(3));
-    expect(contrast(Colors.white, BingoPalette.primaryText),
+        contrast(Colors.white, StarryPalette.primary), greaterThanOrEqualTo(3));
+    expect(contrast(Colors.white, StarryPalette.primaryText),
         greaterThanOrEqualTo(4.5));
-    expect(contrast(BingoPalette.muted, BingoPalette.surface),
+    expect(contrast(StarryPalette.muted, StarryPalette.surface),
         greaterThanOrEqualTo(4.5));
     expect(
-        contrast(BingoPalette.ink, BingoPalette.ice), greaterThanOrEqualTo(7));
+        contrast(StarryPalette.ink, StarryPalette.ice), greaterThanOrEqualTo(7));
   });
 
   test('system font theme keeps platform families with a shared text hierarchy',
       () {
-    final theme = buildBingoTheme();
+    final theme = buildStarryTheme();
     final baseline = ThemeData(
       colorScheme: theme.colorScheme,
       useMaterial3: true,
@@ -56,8 +56,8 @@ void main() {
     expect(theme.textTheme.bodyMedium?.fontWeight, FontWeight.w400);
     expect(theme.textTheme.titleLarge?.fontSize, 18);
     expect(theme.textTheme.titleLarge?.fontWeight, FontWeight.w600);
-    expect(theme.colorScheme.primary, BingoPalette.blue);
-    expect(theme.scaffoldBackgroundColor, BingoPalette.ice);
+    expect(theme.colorScheme.primary, StarryPalette.blue);
+    expect(theme.scaffoldBackgroundColor, StarryPalette.ice);
   });
 
   testWidgets('mint pages and plain text inherit the system font',
@@ -65,7 +65,7 @@ void main() {
     late ThemeData mint;
 
     await tester.pumpWidget(MaterialApp(
-      theme: buildBingoTheme(),
+      theme: buildStarryTheme(),
       home: Builder(builder: (context) {
         mint = buildMintTheme(context);
         return Theme(
@@ -82,6 +82,6 @@ void main() {
         ThemeData(useMaterial3: true).textTheme.bodyMedium?.fontFamily;
     expect(text.text.style?.fontFamily, expectedFamily);
     expect(mint.textTheme.bodyMedium?.fontFamily, expectedFamily);
-    expect(mint.colorScheme.primary, BingoPalette.mintPrimary);
+    expect(mint.colorScheme.primary, StarryPalette.mintPrimary);
   });
 }

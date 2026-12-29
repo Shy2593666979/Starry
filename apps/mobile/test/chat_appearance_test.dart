@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/core/appearance/appearance_page.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_bubble.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/core/appearance/appearance_page.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,6 +135,10 @@ void main() {
 
   testWidgets('bubble catalogue exposes every style in the requested order',
       (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final store = AppearanceStore('catalogue');
     await tester.pumpWidget(MaterialApp(home: AppearancePage(store: store)));
     expect(find.byType(ChoiceChip), findsNothing);
@@ -176,12 +180,12 @@ void main() {
       (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/device_tools'),
+        const MethodChannel('starry/device_tools'),
         (_) async => {
               'bytes': Uint8List.fromList([1, 2, 3])
             });
     addTearDown(() => messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/device_tools'), null));
+        const MethodChannel('starry/device_tools'), null));
     final store = AppearanceStore('photo');
     await store.save(const ChatAppearance(fade: .6, zoom: 1.7));
     await tester.pumpWidget(

@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/group_chat/presentation/group_call_page.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/group_chat/presentation/group_call_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,9 +47,9 @@ void main() {
     final gateway = _Gateway();
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/device_tools'), (call) async => null);
+        const MethodChannel('starry/device_tools'), (call) async => null);
     addTearDown(() => messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/device_tools'), null));
+        const MethodChannel('starry/device_tools'), null));
     final group = ChatGroup.fromJson({
       'id': 'party',
       'name': '搭子推理局',
@@ -109,12 +109,12 @@ void main() {
       final methods = <String>[];
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
-          const MethodChannel('bingo/device_tools'), (call) async {
+          const MethodChannel('starry/device_tools'), (call) async {
         methods.add(call.method);
         return null;
       });
       addTearDown(() => messenger.setMockMethodCallHandler(
-          const MethodChannel('bingo/device_tools'), null));
+          const MethodChannel('starry/device_tools'), null));
       final group = ChatGroup.fromJson({
         'id': 'group',
         'name': '一个比较长的群聊名称也应该正常显示',
@@ -140,15 +140,17 @@ void main() {
       await tester.pumpAndSettle();
       final left = tester.getCenter(find.byTooltip('静音'));
       final middle = tester.getCenter(find.byTooltip('挂断'));
-      final right = tester.getCenter(find.byTooltip('免提'));
+      final right = tester.getCenter(find.byTooltip('扬声器'));
       expect(left.dx, lessThan(middle.dx));
       expect(middle.dx, closeTo(160, 1));
-      expect(right.dx, greaterThan(middle.dx));
+      expect(right.dx, closeTo(middle.dx, 1));
+      expect(
+          tester.getCenter(find.byTooltip('通话成员')).dx, greaterThan(middle.dx));
       expect(middle.dy, lessThan(700));
       await tester.tap(find.byTooltip('静音'));
       await tester.pump();
       expect(find.byTooltip('取消静音'), findsOneWidget);
-      await tester.tap(find.byTooltip('免提'));
+      await tester.tap(find.byTooltip('扬声器'));
       await tester.pump();
       expect(methods, contains('setCallSpeaker'));
       gateway.socket.controller.add(jsonEncode({
@@ -176,16 +178,16 @@ void main() {
     final messenger = tester.binding.defaultBinaryMessenger;
     var outcome = 'timeout';
     messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/device_tools'),
+        const MethodChannel('starry/device_tools'),
         (call) async =>
             call.method == 'finishCallAudio' ? {'status': outcome} : null);
     messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/audio_stream'), (_) async => null);
+        const MethodChannel('starry/audio_stream'), (_) async => null);
     addTearDown(() {
       messenger.setMockMethodCallHandler(
-          const MethodChannel('bingo/device_tools'), null);
+          const MethodChannel('starry/device_tools'), null);
       messenger.setMockMethodCallHandler(
-          const MethodChannel('bingo/audio_stream'), null);
+          const MethodChannel('starry/audio_stream'), null);
     });
     final group = ChatGroup.fromJson({
       'id': 'group',
@@ -250,17 +252,17 @@ void main() {
     final gateway = _Gateway();
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/device_tools'), (call) async {
+        const MethodChannel('starry/device_tools'), (call) async {
       if (call.method == 'startCallAudio') await permission.future;
       return null;
     });
     messenger.setMockMethodCallHandler(
-        const MethodChannel('bingo/audio_stream'), (_) async => null);
+        const MethodChannel('starry/audio_stream'), (_) async => null);
     addTearDown(() {
       messenger.setMockMethodCallHandler(
-          const MethodChannel('bingo/device_tools'), null);
+          const MethodChannel('starry/device_tools'), null);
       messenger.setMockMethodCallHandler(
-          const MethodChannel('bingo/audio_stream'), null);
+          const MethodChannel('starry/audio_stream'), null);
     });
     final group = ChatGroup.fromJson({
       'id': 'group',

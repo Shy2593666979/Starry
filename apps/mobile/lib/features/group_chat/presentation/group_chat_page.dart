@@ -1,37 +1,41 @@
-import 'package:bingo/features/chat/presentation/widgets/voice_playback_queue.dart';
-import 'package:bingo/features/stickers/chat_emoji.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_typing_hint.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_viewport_resize.dart';
-import 'package:bingo/features/chat/presentation/widgets/reply_images.dart';
-import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/core/design/chat_scene.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
-import 'package:bingo/features/stickers/sticker.dart';
-import 'package:bingo/features/stickers/sticker_widgets.dart';
+import 'package:starry/features/chat/presentation/widgets/message_bubble.dart'
+    show ChatMessageSurface;
+import 'package:starry/features/chat/presentation/widgets/voice_playback_queue.dart';
+import 'package:starry/features/stickers/chat_emoji.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_typing_hint.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_viewport_resize.dart';
+import 'package:starry/features/chat/presentation/widgets/reply_images.dart';
+import 'package:starry/features/chat/presentation/widgets/local_message_view.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/core/design/chat_scene.dart';
+import 'package:starry/features/chat/presentation/widgets/message_time_divider.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
+import 'package:starry/features/stickers/sticker.dart';
+import 'package:starry/features/stickers/sticker_widgets.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/services.dart';
-import 'package:bingo/features/group_chat/presentation/mention_editing_controller.dart';
-import 'package:bingo/core/design/bingo_icon.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_input.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/group_chat/presentation/group_controller.dart';
-import 'package:bingo/features/group_chat/presentation/group_info_page.dart';
-import 'package:bingo/features/group_chat/presentation/widgets/chat_quote_card.dart';
-import 'package:bingo/features/group_chat/presentation/group_reply_presenter.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
-import 'package:bingo/shared/widgets/speaking_wave.dart';
+import 'package:starry/features/group_chat/presentation/mention_editing_controller.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_page_layout.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/presentation/widgets/message_input.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/group_chat/presentation/group_controller.dart';
+import 'package:starry/features/group_chat/presentation/group_info_page.dart';
+import 'package:starry/features/group_chat/presentation/widgets/chat_quote_card.dart';
+import 'package:starry/features/group_chat/presentation/group_reply_presenter.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
+import 'package:starry/shared/widgets/speaking_wave.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/features/chat/models/chat_location.dart';
-import 'package:bingo/features/chat/presentation/location_picker_page.dart';
-import 'package:bingo/features/chat/presentation/widgets/location_card.dart';
-import 'package:bingo/features/group_chat/presentation/group_call_page.dart';
-import 'package:bingo/features/group_chat/presentation/widgets/group_call_message_card.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
+import 'package:starry/features/chat/presentation/location_picker_page.dart';
+import 'package:starry/features/chat/presentation/widgets/location_card.dart';
+import 'package:starry/features/group_chat/presentation/group_call_page.dart';
+import 'package:starry/features/group_chat/presentation/widgets/group_call_message_card.dart';
 
 class GroupChatPage extends StatefulWidget {
   const GroupChatPage(
@@ -281,7 +285,9 @@ class _GroupChatPageState extends State<GroupChatPage>
 
   String _preview(String text) {
     final sticker = ChatSticker.parse(text);
-    return sticker == null ? ChatSticker.preview(text) : '[表情：${sticker.label}]';
+    return sticker == null
+        ? ChatSticker.preview(text)
+        : '[表情：${sticker.label}]';
   }
 
   String _senderName(GroupChatMessage message) {
@@ -355,7 +361,7 @@ class _GroupChatPageState extends State<GroupChatPage>
       spans.add(TextSpan(
           text: match.group(0),
           style: const TextStyle(
-              color: BingoPalette.primaryText, fontWeight: FontWeight.w600)));
+              color: StarryPalette.primaryText, fontWeight: FontWeight.w600)));
       cursor = match.end;
     }
     spans.add(EmojiText.span(text.substring(cursor)));
@@ -419,7 +425,7 @@ class _GroupChatPageState extends State<GroupChatPage>
 
   Future<void> _image(String method) async {
     try {
-      final result = await const MethodChannel('bingo/device_tools')
+      final result = await const MethodChannel('starry/device_tools')
           .invokeMapMethod<Object?, Object?>(method);
       if (!mounted || result == null) return;
       final bytes = result['bytes'] as Uint8List?;
@@ -512,335 +518,256 @@ class _GroupChatPageState extends State<GroupChatPage>
     final appearance =
         widget.appearanceStore?.effective('group:${widget.groupId}') ??
             const ChatAppearance();
-    return AppearanceScope(
-        value: appearance,
-        child: Scaffold(
-            resizeToAvoidBottomInset: false,
-            backgroundColor: BingoPalette.chatCanvas,
-            body: ChatWallpaper(
-                value: appearance,
-                child: SafeArea(
-                    bottom: false,
-                    child: Column(children: [
-                      Container(
-                          decoration: const BoxDecoration(
-                            color: BingoPalette.chatCanvas,
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: SizedBox(
-                              height: 64,
-                              child:
-                                  Stack(alignment: Alignment.center, children: [
-                                Positioned(
-                                    left: 54,
-                                    right: 54,
-                                    child: Text(group?.name ?? '群聊',
-                                        textAlign: TextAlign.center,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600,
-                                            color: BingoPalette.ink))),
-                                Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: IconButton(
-                                        tooltip: '返回',
-                                        onPressed: () => Navigator.pop(context),
-                                        icon: const Icon(
-                                            Icons.arrow_back_rounded,
-                                            size: 22,
-                                            color: BingoPalette.ink))),
-                                Align(
-                                    alignment: Alignment.centerRight,
-                                    child: IconButton(
-                                        tooltip: '群聊信息',
-                                        onPressed: _info,
-                                        icon: const Icon(Icons.more_horiz_rounded,
-                                            size: 26,
-                                            color: BingoPalette.ink))),
-                              ]))),
-                      if (_chat.error != null)
-                        Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 5),
-                            color: BingoPalette.surface.withValues(alpha: .88),
-                            child: Row(children: [
-                              Expanded(
-                                  child: Text(_chat.error!,
-                                      style: const TextStyle(
-                                          fontSize: 12,
-                                          color: ChatScene.muted))),
-                              TextButton(
-                                  onPressed:
-                                      _chat.canRetry ? _chat.retry : _chat.load,
-                                  child: const Text('重试'))
-                            ])),
-                      Expanded(
-                        child: ChatViewportResize(
-                            controller: _scroll,
-                            child: Stack(
-                              key: const ValueKey('group-message-viewport'),
-                              fit: StackFit.expand,
-                              children: [
-                                ClipRRect(
-                                    borderRadius: const BorderRadius.vertical(
-                                        top: Radius.circular(24)),
-                                    child: ColoredBox(
-                                        color: Colors.transparent,
-                                        child: _chat.loading
-                                            ? const Center(
-                                                child: Text('正在读取对话…',
-                                                    style: TextStyle(
-                                                        fontSize: 13,
-                                                        color: BingoPalette
-                                                            .muted)))
-                                            : _replies.messages.isEmpty &&
-                                                    !showTyping
-                                                ? Center(
-                                                    child: Column(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                        const BingoIcon(
-                                                            BingoSymbol.chat,
-                                                            size: 36,
-                                                            color: ChatScene
-                                                                .accent,
-                                                            selected: true),
-                                                        const SizedBox(
-                                                            height: 12),
-                                                        Text(
-                                                            '${group?.name ?? '搭子们'}已经准备好啦',
-                                                            style: const TextStyle(
-                                                                fontSize: 16,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w700)),
-                                                        const SizedBox(
-                                                            height: 8),
-                                                        const Text(
-                                                            '聊聊今天的生活，或用 @ 指定搭子回应',
-                                                            style: TextStyle(
-                                                                fontSize: 12,
-                                                                color: ChatScene
-                                                                    .muted))
-                                                      ]))
-                                                : SingleChildScrollView(
-                                                    controller: _scroll,
-                                                    padding: const EdgeInsets
-                                                        .fromLTRB(
-                                                        12, 10, 12, 14),
-                                                    child: Column(children: [
-                                                      if (_chat.more)
-                                                        TextButton(
-                                                            onPressed:
-                                                                () async {
-                                                              try {
-                                                                await _chat
-                                                                    .older();
-                                                              } catch (_) {
-                                                                if (mounted) {
-                                                                  showCenterToast(
-                                                                      this.context,
-                                                                      '历史消息加载失败');
-                                                                }
-                                                              }
-                                                            },
-                                                            child: const Text(
-                                                                '查看更早消息')),
-                                                      for (final (
-                                                            index,
-                                                            message
-                                                          ) in _replies
-                                                              .messages.indexed)
-                                                        KeyedSubtree(
-                                                            key: _messageKeys
-                                                                .putIfAbsent(
-                                                                    message.id,
-                                                                    GlobalKey
-                                                                        .new),
-                                                            child: _message(
-                                                                message,
-                                                                previous: index ==
-                                                                        0
-                                                                    ? null
-                                                                    : _replies
-                                                                            .messages[
-                                                                        index -
-                                                                            1])),
-                                                      if (showTyping)
-                                                        ChatTypingHint(
-                                                            key: ValueKey(
-                                                                'group-typing-$speakerId'),
-                                                            name: speaker.name,
-                                                            role: speaker
-                                                                .roleName,
-                                                            group: true),
-                                                    ])))),
-                                if (_newMessageCount > 0)
-                                  Positioned(
-                                    right: 12,
-                                    bottom: 8,
-                                    child: TextButton.icon(
-                                      key: const ValueKey('group-new-messages'),
-                                      onPressed: () {
-                                        setState(() {
-                                          _newMessageCount = 0;
-                                          _forceBottom = true;
-                                        });
-                                        _changed();
-                                      },
-                                      style: TextButton.styleFrom(
-                                        backgroundColor:
-                                            BingoPalette.assistantBubble,
-                                        foregroundColor:
-                                            BingoPalette.primaryText,
-                                        side: const BorderSide(
-                                            color: BingoPalette.line),
-                                      ),
-                                      icon: const Icon(
-                                          Icons.arrow_downward_rounded,
-                                          size: 14),
-                                      label: Text('$_newMessageCount条新消息',
-                                          style: const TextStyle(fontSize: 11)),
-                                    ),
-                                  ),
-                              ],
-                            )),
-                      ),
-                      if (_replyDraft != null)
-                        Container(
-                            margin: const EdgeInsets.fromLTRB(12, 5, 12, 5),
-                            padding: const EdgeInsets.only(left: 10),
-                            decoration: BoxDecoration(
-                                color: BingoPalette.blush,
-                                borderRadius: BorderRadius.circular(9)),
-                            child: Row(children: [
-                              Expanded(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                    Text('回复 ${_senderName(_replyDraft!)}',
-                                        style: const TextStyle(
-                                            color: BingoPalette.primaryText,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600)),
-                                    Text(_preview(_replyDraft!.content),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                            fontSize: 11,
-                                            color: ChatScene.muted)),
-                                  ])),
-                              IconButton(
-                                  tooltip: '取消引用',
-                                  onPressed: () =>
-                                      setState(() => _replyDraft = null),
-                                  icon:
-                                      const Icon(Icons.close_rounded, size: 17))
-                            ])),
-                      if (_mentionStart != null)
-                        Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 12),
-                            constraints: const BoxConstraints(maxHeight: 180),
-                            decoration: BoxDecoration(
-                                color: BingoPalette.assistantBubble,
-                                border: Border.all(color: BingoPalette.line),
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: const [
-                                  BoxShadow(
-                                      color: Color(0x146B4830), blurRadius: 16)
-                                ]),
-                            child: ListView(shrinkWrap: true, children: [
-                              const Padding(
-                                  padding: EdgeInsets.fromLTRB(14, 10, 14, 4),
-                                  child: Text('选择要 @ 的搭子',
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: ChatScene.muted))),
-                              if ('全部搭子'.contains(_mentionQuery) ||
-                                  '全体搭子'.contains(_mentionQuery))
-                                Material(
-                                    color: Colors.transparent,
-                                    child: ListTile(
-                                        dense: true,
-                                        leading: Container(
-                                            width: 32,
-                                            height: 32,
-                                            decoration: BoxDecoration(
-                                                color: BingoPalette.softSurface,
-                                                borderRadius:
-                                                    BorderRadius.circular(10)),
-                                            child: const Center(
-                                                child: Text('@',
-                                                    style: TextStyle(
-                                                        color: ChatScene.accent,
-                                                        fontSize: 19,
-                                                        fontWeight:
-                                                            FontWeight.w700)))),
-                                        title: const Text('全部搭子',
-                                            style: TextStyle(fontSize: 13)),
-                                        subtitle: Text(
-                                            '${group?.activeMembers.length ?? 0} 位搭子都会回应',
-                                            style: const TextStyle(
-                                                fontSize: 10,
-                                                color: ChatScene.muted)),
-                                        onTap: () => _selectMention(null))),
-                              for (final person
-                                  in group?.activeMembers ?? <GroupPerson>[])
-                                if (person.name.contains(_mentionQuery) ||
-                                    person.roleName.contains(_mentionQuery))
-                                  Material(
-                                      color: Colors.transparent,
-                                      child: ListTile(
-                                          dense: true,
-                                          leading: AssistantAvatar(
-                                              role: person.roleName, size: 32),
-                                          title: Text(person.name,
-                                              style: const TextStyle(
-                                                  fontSize: 13)),
-                                          onTap: () => _selectMention(person))),
-                            ])),
-                      CallbackShortcuts(
-                          bindings: {
-                            const SingleActivator(LogicalKeyboardKey.keyZ,
-                                control: true): _input.undo,
-                            const SingleActivator(LogicalKeyboardKey.keyZ,
-                                control: true, shift: true): _input.redo,
-                            const SingleActivator(LogicalKeyboardKey.keyY,
-                                control: true): _input.redo,
+    final c = TodayColors.of(context).forChat();
+    final ink = !c.isDark &&
+        appearance.background == 'mint' &&
+        appearance.bubble == 'mint';
+    final content = SafeArea(
+        bottom: false,
+        child: Column(children: [
+          ChatPageHeader(
+            group: true,
+            assistantName: group?.name ?? '群聊',
+            handDrawn: ink,
+            hasError: false,
+            onNameTap: _info,
+            onInfo: _info,
+          ),
+          if (_chat.error != null)
+            Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                color: c.glassSurface,
+                child: Row(children: [
+                  Expanded(
+                      child: Text(_chat.error!,
+                          style:
+                              TextStyle(fontSize: 12, color: c.textSecondary))),
+                  TextButton(
+                      onPressed: _chat.canRetry ? _chat.retry : _chat.load,
+                      child: const Text('重试'))
+                ])),
+          Expanded(
+            child: ChatViewportResize(
+                controller: _scroll,
+                child: Stack(
+                  key: const ValueKey('group-message-viewport'),
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(24)),
+                        child: ColoredBox(
+                            color: Colors.transparent,
+                            child: _chat.loading && _replies.messages.isEmpty
+                                ? const SizedBox.expand()
+                                : _replies.messages.isEmpty && !showTyping
+                                    ? EmptyChat(
+                                        onAvatarTap: _info,
+                                        avatar: TodayGroupAvatar(
+                                            members: group?.activeMembers ??
+                                                const [],
+                                            size: 88))
+                                    : SingleChildScrollView(
+                                        controller: _scroll,
+                                        padding: const EdgeInsets.fromLTRB(
+                                            12, 4, 12, 14),
+                                        child: Column(children: [
+                                          if (_chat.more)
+                                            TextButton(
+                                                onPressed: () async {
+                                                  try {
+                                                    await _chat.older();
+                                                  } catch (_) {
+                                                    if (mounted) {
+                                                      showCenterToast(
+                                                          this.context,
+                                                          '历史消息加载失败');
+                                                    }
+                                                  }
+                                                },
+                                                child: const Text('查看更早消息')),
+                                          for (final (index, message)
+                                              in _replies.messages.indexed)
+                                            KeyedSubtree(
+                                                key: _messageKeys.putIfAbsent(
+                                                    message.id, GlobalKey.new),
+                                                child: Builder(
+                                                    builder: (context) => _message(
+                                                        context, message,
+                                                        previous: index == 0
+                                                            ? null
+                                                            : _replies.messages[
+                                                                index - 1]))),
+                                          if (showTyping)
+                                            ChatTypingHint(
+                                                key: ValueKey(
+                                                    'group-typing-$speakerId'),
+                                                name: speaker.name,
+                                                role: speaker.roleName,
+                                                group: true),
+                                        ])))),
+                    if (_newMessageCount > 0)
+                      Positioned(
+                        right: 12,
+                        bottom: 8,
+                        child: TextButton.icon(
+                          key: const ValueKey('group-new-messages'),
+                          onPressed: () {
+                            setState(() {
+                              _newMessageCount = 0;
+                              _forceBottom = true;
+                            });
+                            _changed();
                           },
-                          child: MessageInput(
-                              reserveKeyboardSpace: true,
-                              enabled: !_chat.sending && group != null,
-                              onSend: _send,
-                              onVoiceSend: (voice) async {
-                                _replies.interrupt(runId: _chat.runId);
-                                _forceBottom = true;
-                                final sent = await _chat.send(voice.text, [],
-                                    voice: voice,
-                                    replyToMessageId: _replyDraft?.id);
-                                if (sent && mounted) {
-                                  setState(() => _replyDraft = null);
-                                }
-                              },
-                              speechGateway: widget.speech,
-                              onCall: _call,
-                              onGallery: () => _image('pickImage'),
-                              onCamera: () => _image('takePhoto'),
-                              onLocation: _location,
-                              textController: _input,
-                              key: _inputKey,
-                              groupMenu: true,
-                              hintText: '发消息到群聊…',
-                              referenceStyle: true,
-                              initialVoiceMode: false)),
-                    ])))));
+                          style: TextButton.styleFrom(
+                            backgroundColor: c.solidSurface,
+                            foregroundColor: c.textPrimary,
+                            side: BorderSide(color: c.cardBorder),
+                          ),
+                          icon: const Icon(Icons.arrow_downward_rounded,
+                              size: 14),
+                          label: Text('$_newMessageCount条新消息',
+                              style: TextStyle(fontSize: 11)),
+                        ),
+                      ),
+                  ],
+                )),
+          ),
+          if (_replyDraft != null)
+            Container(
+                margin: const EdgeInsets.fromLTRB(12, 5, 12, 5),
+                padding: const EdgeInsets.only(left: 10),
+                decoration: BoxDecoration(
+                    color: c.cardPrimary,
+                    borderRadius: BorderRadius.circular(9)),
+                child: Row(children: [
+                  Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text('回复 ${_senderName(_replyDraft!)}',
+                            style: TextStyle(
+                                color: c.textPrimary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600)),
+                        Text(_preview(_replyDraft!.content),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 11, color: c.textSecondary)),
+                      ])),
+                  IconButton(
+                      tooltip: '取消引用',
+                      onPressed: () => setState(() => _replyDraft = null),
+                      icon: const Icon(Icons.close_rounded, size: 17))
+                ])),
+          if (_mentionStart != null)
+            Container(
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                constraints: const BoxConstraints(maxHeight: 180),
+                decoration: BoxDecoration(
+                    color: c.solidSurface,
+                    border: Border.all(color: c.cardBorder),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x14000000), blurRadius: 16)
+                    ]),
+                child: ListView(shrinkWrap: true, children: [
+                  Padding(
+                      padding: EdgeInsets.fromLTRB(14, 10, 14, 4),
+                      child: Text('选择要 @ 的搭子',
+                          style:
+                              TextStyle(fontSize: 11, color: c.textSecondary))),
+                  if ('全部搭子'.contains(_mentionQuery) ||
+                      '全体搭子'.contains(_mentionQuery))
+                    Material(
+                        color: Colors.transparent,
+                        child: ListTile(
+                            dense: true,
+                            leading: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                    color: c.soft,
+                                    borderRadius: BorderRadius.circular(10)),
+                                child: Center(
+                                    child: Text('@',
+                                        style: TextStyle(
+                                            color: c.accent,
+                                            fontSize: 19,
+                                            fontWeight: FontWeight.w700)))),
+                            title: const Text('全部搭子',
+                                style: TextStyle(fontSize: 13)),
+                            subtitle: Text(
+                                '${group?.activeMembers.length ?? 0} 位搭子都会回应',
+                                style: TextStyle(
+                                    fontSize: 10, color: c.textSecondary)),
+                            onTap: () => _selectMention(null))),
+                  for (final person in group?.activeMembers ?? <GroupPerson>[])
+                    if (person.name.contains(_mentionQuery) ||
+                        person.roleName.contains(_mentionQuery))
+                      Material(
+                          color: Colors.transparent,
+                          child: ListTile(
+                              dense: true,
+                              leading: TodayCircleAvatar(
+                                  role: person.roleName, size: 32),
+                              title: Text(person.name,
+                                  style: TextStyle(fontSize: 13)),
+                              onTap: () => _selectMention(person))),
+                ])),
+          CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+                    _input.undo,
+                const SingleActivator(LogicalKeyboardKey.keyZ,
+                    control: true, shift: true): _input.redo,
+                const SingleActivator(LogicalKeyboardKey.keyY, control: true):
+                    _input.redo,
+              },
+              child: MessageInput(
+                  handDrawn: true,
+                  reserveKeyboardSpace: true,
+                  enabled: !_chat.sending && group != null,
+                  onSend: _send,
+                  onVoiceSend: (voice) async {
+                    _replies.interrupt(runId: _chat.runId);
+                    _forceBottom = true;
+                    final sent = await _chat.send(voice.text, [],
+                        voice: voice, replyToMessageId: _replyDraft?.id);
+                    if (sent && mounted) {
+                      setState(() => _replyDraft = null);
+                    }
+                  },
+                  speechGateway: widget.speech,
+                  onCall: _call,
+                  onGallery: () => _image('pickImage'),
+                  onCamera: () => _image('takePhoto'),
+                  onLocation: _location,
+                  textController: _input,
+                  key: _inputKey,
+                  groupMenu: true,
+                  hintText: '和大家说点什么…',
+                  referenceStyle: true,
+                  initialVoiceMode: false)),
+        ]));
+    return TodayChatScope(
+        child: AppearanceScope(
+            value: appearance,
+            child: Theme(
+                data: chatPageTheme(context, appearance, ink),
+                child: Scaffold(
+                  resizeToAvoidBottomInset: false,
+                  backgroundColor: Colors.transparent,
+                  body: ink
+                      ? PaperBackdrop(child: content)
+                      : ChatWallpaper(value: appearance, child: content),
+                ))));
   }
 
-  Widget _message(GroupChatMessage message, {GroupChatMessage? previous}) {
+  Widget _message(BuildContext context, GroupChatMessage message,
+      {GroupChatMessage? previous}) {
     var call =
         message.attachment?['type'] == 'group_call' ? message.attachment : null;
     // Existing call receipts were plain system text; keep them visible on the same side.
@@ -858,12 +785,13 @@ class _GroupChatPageState extends State<GroupChatPage>
         };
       }
     }
+    final c = TodayColors.of(context).forChat();
     if (call != null) {
       return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Flexible(
                     child: GroupCallMessageCard(
@@ -871,11 +799,6 @@ class _GroupChatPageState extends State<GroupChatPage>
                         members: _chat.group?.members ?? [],
                         userAvatarData: widget.userAvatarData,
                         username: _chat.group?.humanName ?? '')),
-                const SizedBox(width: 9),
-                UserAvatar(
-                    avatarData: widget.userAvatarData,
-                    username: _chat.group?.humanName ?? '',
-                    size: 36),
               ]));
     }
     if (message.type == 'system') {
@@ -883,8 +806,7 @@ class _GroupChatPageState extends State<GroupChatPage>
           padding: const EdgeInsets.all(12),
           child: Center(
               child: Text(message.content,
-                  style:
-                      const TextStyle(fontSize: 11, color: ChatScene.muted))));
+                  style: TextStyle(fontSize: 11, color: c.textSecondary))));
     }
     final user = message.type == 'user';
     final replyParts = !user && message.attachment == null
@@ -902,20 +824,28 @@ class _GroupChatPageState extends State<GroupChatPage>
     final member = _chat.group?.members
         .where((person) => person.id == message.roleId)
         .firstOrNull;
+
+    final defaultBubble = AppearanceScope.skin(context).id == 'mint';
+    final bubbleTextColor =
+        defaultBubble ? ChatScene.messageInk(c, user) : ChatScene.ink;
+    final messageStyle = ChatScene.messageText.copyWith(
+      color: bubbleTextColor,
+      height: defaultBubble ? null : 1.4,
+    );
+    final showTime = previous == null ||
+        message.createdAt.difference(previous.createdAt) >
+            const Duration(minutes: 10);
     final avatar = ChatPortrait(
+        size: AppearanceScope.messageAvatarSize(context),
         key: ValueKey('group-message-avatar-${message.id}'),
         onTap:
             !user && message.roleId != null && widget.onOpenRoleDetails != null
                 ? () => widget.onOpenRoleDetails!(message.roleId!)
                 : null,
         onLongPress: !user ? () => _mentionSender(message) : null,
-        size: 36,
-        child: user
-            ? UserAvatar(
-                avatarData: widget.userAvatarData,
-                username: _chat.group?.humanName ?? '',
-                size: 36)
-            : AssistantAvatar(role: member?.roleName, size: 36));
+        child: TodayCircleAvatar(
+            role: member?.roleName,
+            size: AppearanceScope.messageAvatarSize(context)));
     return LocalMessageView(
         queue: _voiceQueue,
         key: ValueKey('local-group-view-${message.id}'),
@@ -939,153 +869,153 @@ class _GroupChatPageState extends State<GroupChatPage>
             _replies.interrupt(runId: _chat.runId);
           }
         },
-        builder: (voice) => AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            decoration: BoxDecoration(
-                color: _spotlight == message.id
-                    ? const Color(0x3371CEB0)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(14)),
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment:
-                    user ? MainAxisAlignment.end : MainAxisAlignment.start,
-                children: [
-                  if (!user) ...[avatar, const SizedBox(width: 6)],
-                  Flexible(
-                      child: Column(
-                          crossAxisAlignment: user
-                              ? CrossAxisAlignment.end
-                              : CrossAxisAlignment.start,
-                          children: [
-                        if (!user)
-                          SizedBox(
-                              height: 16,
-                              key: ValueKey(
-                                  'group-message-sender-${message.id}'),
-                              child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Flexible(
-                                        child: Text(_senderName(message),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                                color: ChatScene.muted))),
-                                    if (!user) ...[
-                                      if (_replies.speakingId ==
-                                          message.id) ...[
-                                        const SizedBox(width: 6),
-                                        const SpeakingWave(
-                                            key:
-                                                ValueKey('group-speaking-wave'),
-                                            color: BingoPalette.primary),
-                                      ]
-                                    ]
-                                  ])),
-                        if (sticker != null &&
-                            voice == null &&
-                            message.replyToId == null)
-                          sticker
-                        else
-                          Container(
-                              constraints: BoxConstraints(
-                                  maxWidth: MediaQuery.sizeOf(context).width *
-                                      (message.replyToId == null ? .72 : .78)),
-                              child: VoiceBar.decorate(
-                                  voice,
-                                  _GroupMessageSurface(
-                                      key: ValueKey(
-                                          'group-message-surface-${message.id}'),
-                                      isUser: user,
-                                      isMedia: message.attachment != null ||
-                                          hasReplyImages,
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            if (message.replyToId != null)
-                                              _quoteCard(message),
-                                            if (message.attachment != null)
-                                              _attachment(message)
-                                            else if (sticker != null &&
-                                                voice == null)
-                                              sticker
-                                            else if (voice != null && !replyParts.any((part)=>part.routeId!=null))
-                                              voice
-                                            else if (hasReplyImages)
-                                              ReplyImages(
-                                                  voice:voice,
-                                                  token:widget.gateway is GroupMediaGateway?(widget.gateway as GroupMediaGateway).groupMediaToken:null,
-                                                  parts: replyParts,
-                                                  textBuilder: (text) =>
-                                                      _GroupMessageSurface(
-                                                          isUser: false,
-                                                          child: EmojiText.message(
-                                                              text,
-                                                              style: const TextStyle(
-                                                                  fontSize: 16,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w400,
-                                                                  height: 1.4,
-                                                                  color: ChatScene
-                                                                      .ink))))
-                                            else
-                                              Text.rich(_contentSpan(message),
-                                                  style: const TextStyle(
-                                                      fontSize: 16,
+        builder: (voice) => Column(mainAxisSize: MainAxisSize.min, children: [
+              if (showTime) MessageTimeDivider(value: message.createdAt),
+              AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  decoration: BoxDecoration(
+                      color: _spotlight == message.id
+                          ? c.navSelected
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14)),
+                  padding: EdgeInsets.only(
+                      top: defaultBubble ? 0 : 5,
+                      bottom: defaultBubble ? 12 : 4),
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: user
+                          ? MainAxisAlignment.end
+                          : MainAxisAlignment.start,
+                      children: [
+                        if (!user) ...[
+                          avatar,
+                          SizedBox(width: defaultBubble ? 8 : 6)
+                        ],
+                        Flexible(
+                            child: Column(
+                                crossAxisAlignment: user
+                                    ? CrossAxisAlignment.end
+                                    : CrossAxisAlignment.start,
+                                children: [
+                              if (!user)
+                                Padding(
+                                    key: ValueKey(
+                                        'group-message-sender-${message.id}'),
+                                    padding: const EdgeInsets.only(
+                                        left: 3, bottom: 4),
+                                    child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(
+                                              child: Text(_senderName(message),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                      fontSize: 13,
+                                                      height: 1.25,
                                                       fontWeight:
-                                                          FontWeight.w400,
-                                                      height: 1.4,
-                                                      color: ChatScene.ink)),
-                                            if (message.status == 'failed')
-                                              const Text('回复未完成',
-                                                  style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: ChatScene.muted)),
-                                            if (message.status == 'sending' &&
-                                                voice == null)
-                                              const Text('发送中…',
-                                                  style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: ChatScene.muted)),
-                                            if (message.status == 'send_failed')
-                                              TextButton(
-                                                  onPressed: () =>
-                                                      _retry(message.id),
-                                                  child:
-                                                      const Text('发送未确认，点此重试')),
-                                            if (message.status == 'interrupted')
-                                              const Text('已中断',
-                                                  style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: ChatScene.muted))
-                                          ])))),
+                                                          FontWeight.w500,
+                                                      color: c.textPrimary))),
+                                          if (!user) ...[
+                                            if (_replies.speakingId ==
+                                                message.id) ...[
+                                              const SizedBox(width: 6),
+                                              SpeakingWave(
+                                                  key: const ValueKey(
+                                                      'group-speaking-wave'),
+                                                  color: c.textPrimary),
+                                            ]
+                                          ]
+                                        ])),
+                              if (sticker != null &&
+                                  voice == null &&
+                                  message.replyToId == null)
+                                sticker
+                              else
+                                Container(
+                                    constraints:
+                                        ChatMessageSurface.constraintsFor(
+                                            context),
+                                    child: VoiceBar.decorate(
+                                        voice,
+                                        ChatMessageSurface(
+                                            key: ValueKey(
+                                                'group-message-surface-${message.id}'),
+                                            isUser: user,
+                                            isMedia:
+                                                message.attachment != null ||
+                                                    hasReplyImages,
+                                            child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  if (message.replyToId != null)
+                                                    _quoteCard(message),
+                                                  if (message.attachment != null)
+                                                    _attachment(message)
+                                                  else if (sticker != null &&
+                                                      voice == null)
+                                                    sticker
+                                                  else if (voice != null &&
+                                                      !replyParts.any((part) =>
+                                                          part.routeId != null))
+                                                    voice
+                                                  else if (hasReplyImages)
+                                                    ReplyImages(
+                                                        voice: voice,
+                                                        token: widget.gateway
+                                                                is GroupMediaGateway
+                                                            ? (widget.gateway
+                                                                    as GroupMediaGateway)
+                                                                .groupMediaToken
+                                                            : null,
+                                                        parts: replyParts,
+                                                        textBuilder: (text) =>
+                                                            ChatMessageSurface(
+                                                                isUser: false,
+                                                                child: EmojiText.message(
+                                                                    text,
+                                                                    style:
+                                                                        messageStyle)))
+                                                  else
+                                                    Text.rich(
+                                                        _contentSpan(message),
+                                                        textWidthBasis:
+                                                            TextWidthBasis.longestLine,
+                                                        style: messageStyle),
+                                                  if (message.status ==
+                                                      'failed')
+                                                    Text('回复未完成',
+                                                        style: TextStyle(
+                                                            fontSize: 10,
+                                                            color: c
+                                                                .textSecondary)),
+                                                  if (message.status ==
+                                                          'sending' &&
+                                                      voice == null)
+                                                    Text('发送中…',
+                                                        style: TextStyle(
+                                                            fontSize: 10,
+                                                            color: c
+                                                                .textSecondary)),
+                                                  if (message.status ==
+                                                      'send_failed')
+                                                    TextButton(
+                                                        onPressed: () =>
+                                                            _retry(message.id),
+                                                        child: const Text(
+                                                            '发送未确认，点此重试')),
+                                                  if (message.status ==
+                                                      'interrupted')
+                                                    Text('已中断',
+                                                        style: TextStyle(
+                                                            fontSize: 10,
+                                                            color: c
+                                                                .textSecondary))
+                                                ])))),
+                            ])),
                       ])),
-                  if (user) ...[const SizedBox(width: 6), avatar],
-                ])));
-  }
-}
-
-class _GroupMessageSurface extends StatelessWidget {
-  const _GroupMessageSurface(
-      {required this.isUser,
-      required this.child,
-      this.isMedia = false,
-      super.key});
-  final bool isUser;
-  final bool isMedia;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    if (isMedia) return child;
-    if (AppearanceScope.skin(context).id != 'mint') {
-      return BubbleSurface(isUser: isUser, child: child);
-    }
-    return SageBubble(isUser: isUser, tailAtTop: true, child: child);
+            ]));
   }
 }

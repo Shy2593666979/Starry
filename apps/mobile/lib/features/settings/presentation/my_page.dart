@@ -1,8 +1,8 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/presentation/companion_records_page.dart';
-import 'package:bingo/shared/widgets/companion_records_icon.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/presentation/companion_records_page.dart';
+import 'package:starry/shared/widgets/companion_records_icon.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 
 class MyPage extends StatefulWidget {
@@ -40,7 +40,7 @@ class _MyPageState extends State<MyPage> {
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('我的'), centerTitle: true),
       body: DecoratedBox(
-          decoration: const BoxDecoration(gradient: BingoPalette.softGradient),
+          decoration: const BoxDecoration(gradient: StarryPalette.softGradient),
           child: ListView(padding: const EdgeInsets.all(22), children: [
             const SizedBox(height: 12),
             Center(
@@ -49,7 +49,7 @@ class _MyPageState extends State<MyPage> {
                     username: _profile.username ?? '',
                     size: 88)),
             const SizedBox(height: 16),
-            Text(_profile.username ?? 'Bingo 用户',
+            Text(_profile.username ?? '星语用户',
                 textAlign: TextAlign.center,
                 style:
                     const TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
@@ -57,7 +57,7 @@ class _MyPageState extends State<MyPage> {
             Text(
                 '${_profile.gender ?? '未设置性别'} · ${_profile.birthday ?? '未设置生日'}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: BingoPalette.muted)),
+                style: const TextStyle(color: StarryPalette.muted)),
             const SizedBox(height: 28),
             Material(
                 color: Colors.white,
@@ -80,7 +80,7 @@ class _MyPageState extends State<MyPage> {
                           builder: (_) =>
                               CompanionRecordsPage(userId: _profile.id))),
                       leading:
-                          const CompanionRecordsIcon(color: BingoPalette.blue)),
+                          const CompanionRecordsIcon(color: StarryPalette.blue)),
                   const Divider(height: 1, indent: 56, endIndent: 16),
                   _row(Icons.settings_rounded, '应用设置', '账号安全、通话字幕和连接状态',
                       widget.onOpenSettings),
@@ -92,9 +92,9 @@ class _MyPageState extends State<MyPage> {
       ListTile(
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
-          leading: leading ?? Icon(icon, color: BingoPalette.blue),
+          leading: leading ?? Icon(icon, color: StarryPalette.blue),
           title: Text(title),
           subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-          trailing: const Icon(Icons.chevron_right, color: BingoPalette.muted),
+          trailing: const Icon(Icons.chevron_right, color: StarryPalette.muted),
           onTap: onTap);
 }

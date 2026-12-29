@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_viewport_resize.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_input.dart';
-import 'package:bingo/features/stickers/sticker_widgets.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_viewport_resize.dart';
+import 'package:starry/features/chat/presentation/widgets/message_input.dart';
+import 'package:starry/features/stickers/sticker_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +15,7 @@ class _Speech implements SpeechGateway {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const device = MethodChannel('bingo/device_tools');
+  const device = MethodChannel('starry/device_tools');
   setUp(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(device, (_) async => null));
   tearDown(() => TestDefaultBinaryMessengerBinding
@@ -35,7 +35,7 @@ void main() {
         final scroll = ScrollController();
         var headerTaps = 0;
         await tester.pumpWidget(MaterialApp(
-            theme: buildBingoTheme(),
+            theme: buildStarryTheme(),
             home: Scaffold(
               resizeToAvoidBottomInset: false,
               body: Column(children: [

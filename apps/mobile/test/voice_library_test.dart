@@ -1,13 +1,13 @@
 import 'dart:async';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/voices/data/voice_gateway.dart';
-import 'package:bingo/features/voices/models/voice_option.dart';
-import 'package:bingo/features/voices/presentation/voice_editor_page.dart';
-import 'package:bingo/features/voices/presentation/voice_library_page.dart';
-import 'package:bingo/features/voices/presentation/voice_cover.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/voices/data/voice_gateway.dart';
+import 'package:starry/features/voices/models/voice_option.dart';
+import 'package:starry/features/voices/presentation/voice_editor_page.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/voices/presentation/voice_library_page.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,7 +94,7 @@ void main() {
   setUp(() {
     played.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('bingo/device_tools'),
+        .setMockMethodCallHandler(const MethodChannel('starry/device_tools'),
             (call) async {
       played.add(call.method);
       return null;
@@ -103,10 +103,10 @@ void main() {
   tearDown(() => TestDefaultBinaryMessengerBinding
       .instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
-          const MethodChannel('bingo/device_tools'), null));
+          const MethodChannel('starry/device_tools'), null));
   Future<void> mount(WidgetTester tester, _Assets gateway) async {
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: VoiceLibraryPage(gateway: gateway, roles: gateway)));
     await tester.pumpAndSettle();
   }
@@ -118,7 +118,7 @@ void main() {
     await mount(tester, gateway);
     expect(find.text('我的轻柔声音'), findsOneWidget);
     expect(find.byType(AssistantAvatar), findsNothing);
-    expect(find.byType(VoiceCover), findsOneWidget);
+    expect(find.byType(TodayWaveMeter), findsNothing);
     await tester.tap(find.text('系统音色'));
     await tester.pumpAndSettle();
     expect(find.text('独立男声'), findsOneWidget);
@@ -135,6 +135,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('create-voice')));
     await tester.pumpAndSettle();
     expect(find.byType(VoiceEditorPage), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('只创建音色资料'), 150,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('只创建音色资料'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('voice-name')), '独立保存的声音');
     await tester.tap(find.text('保存音色'));
     await tester.pumpAndSettle();
@@ -164,9 +169,10 @@ void main() {
       (tester) async {
     final gateway = _Assets();
     await mount(tester, gateway);
-    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.tap(find.byKey(const ValueKey('preview-asset-mine')));
     await tester.pump();
     expect(gateway.previews, ['asset-mine']);
+    expect(find.byType(TodayWaveMeter), findsOneWidget);
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     gateway.preview.complete(Uint8List.fromList([1, 2]));
     await tester.pumpAndSettle();
@@ -179,7 +185,7 @@ void main() {
       (tester) async {
     final gateway = _StreamingAssets();
     await mount(tester, gateway);
-    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.tap(find.byKey(const ValueKey('preview-asset-mine')));
     await tester.pump();
     gateway.chunks.add(Uint8List.fromList([1, 0]));
     await tester.pump();
@@ -200,7 +206,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final gateway = _Assets();
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: const TextScaler.linear(1.3)),

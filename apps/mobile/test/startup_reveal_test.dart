@@ -1,11 +1,38 @@
-import 'package:bingo/core/widgets/startup_reveal.dart';
-import 'package:bingo/core/widgets/startup_brand_scene.dart';
-import 'package:bingo/core/design/bingo_wordmark.dart';
+import 'package:starry/core/widgets/startup_reveal.dart';
+import 'package:starry/core/widgets/startup_brand_scene.dart';
+import 'package:starry/core/design/starry_wordmark.dart';
+import 'package:starry/core/theme/today_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  Color sky(WidgetTester tester) => tester
+      .widget<ColoredBox>(find.byKey(const ValueKey('startup-sky')))
+      .color;
+
+  for (final brightness in Brightness.values) {
+    testWidgets('native launch color fades into $brightness home in 1200ms',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: const StartupBrandScene()));
+      final palette =
+          brightness == Brightness.dark ? TodayColors.dark : TodayColors.light;
+      expect(sky(tester), palette.dawnStart);
+      final center = tester.getCenter(find.byType(StarryWordmark));
+      for (final alpha in [0.84375, 0.5, 0.15625, 0.0]) {
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(sky(tester).a, closeTo(alpha, .001));
+        expect(tester.getCenter(find.byType(StarryWordmark)), center);
+      }
+      await tester.pump(const Duration(milliseconds: 1600));
+      expect(sky(tester).a, 0);
+      expect(find.byType(TodayBackdrop), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets('transparent launch chrome follows the cover through the fade',
       (tester) async {
     late VoidCallback ready;
@@ -21,7 +48,7 @@ void main() {
             of: find.byType(StartupBrandScene),
             matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>)));
     expect(sceneChrome.value.statusBarColor, Colors.transparent);
-    expect(sceneChrome.value.systemNavigationBarColor, Colors.white);
+    expect(sceneChrome.value.systemNavigationBarColor, Colors.transparent);
     ready();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 2700));
@@ -34,14 +61,26 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('logo stays centered and never moves as the tagline appears',
+  testWidgets('logo stays above center and never moves as the tagline appears',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: StartupBrandScene()));
-    final logo = find.byType(BingoWordmark);
+    final logo = find.byType(StarryWordmark);
     final before = tester.getRect(logo);
     final scene = tester.getRect(find.byType(StartupBrandScene));
-    expect(before.center, scene.center);
-    expect(before.size, const Size(174, 174));
+    expect(before.center.dx, scene.center.dx);
+    expect(before.center.dy, lessThan(scene.center.dy));
+    expect(before.width, closeTo(174, .001));
+    expect(before.height, closeTo(174, .001));
+    double logoOpacity() => tester
+        .widget<Opacity>(find.byKey(const ValueKey('startup-logo')))
+        .opacity;
+    expect(logoOpacity(), 0);
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(logoOpacity(), inExclusiveRange(0, 1));
+    expect(tester.getRect(logo), before);
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(logoOpacity(), closeTo(1, .000001));
+    expect(tester.getRect(logo), before);
     for (final duration in [900, 900, 900]) {
       await tester.pump(Duration(milliseconds: duration));
       expect(tester.getRect(logo), before);
@@ -54,7 +93,7 @@ void main() {
     double opacity(String key) =>
         tester.widget<Opacity>(find.byKey(ValueKey(key))).opacity;
     expect(find.text('每个人，'), findsOneWidget);
-    expect(find.text('都可以成为你的搭子。'), findsOneWidget);
+    expect(find.text('都可以成为你的搭子'), findsOneWidget);
     expect(opacity('startup-tagline-first'), 0);
     expect(opacity('startup-tagline-second'), 0);
     await tester.pump(const Duration(milliseconds: 1000));
@@ -74,9 +113,14 @@ void main() {
       data: MediaQueryData(disableAnimations: true),
       child: StartupBrandScene(),
     )));
-    for (final key in ['startup-tagline-first', 'startup-tagline-second']) {
+    for (final key in [
+      'startup-logo',
+      'startup-tagline-first',
+      'startup-tagline-second'
+    ]) {
       expect(tester.widget<Opacity>(find.byKey(ValueKey(key))).opacity, 1);
     }
+    expect(sky(tester).a, 0);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -92,14 +136,14 @@ void main() {
     expect(builds, 1);
     expect(find.text('已加载的首页'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
-    expect(find.byType(BingoWordmark), findsOneWidget);
+    expect(find.byType(StarryWordmark), findsOneWidget);
     ready();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 550));
     await tester.pump();
-    expect(find.byType(BingoWordmark), findsNothing);
+    expect(find.byType(StarryWordmark), findsNothing);
     expect(find.text('已加载的首页'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     ready();

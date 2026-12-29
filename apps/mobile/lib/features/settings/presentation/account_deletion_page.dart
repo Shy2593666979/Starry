@@ -1,13 +1,20 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/settings/presentation/account_deletion_icon.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/starry_confirm_dialog.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
 import 'package:flutter/material.dart';
 
 class AccountDeletionPage extends StatefulWidget {
-  const AccountDeletionPage(
-      {required this.gateway, required this.onDeleted, super.key});
+  const AccountDeletionPage({
+    required this.gateway,
+    required this.onDeleted,
+    this.maskedPhone,
+    super.key,
+  });
+
   final AccountDeletionGateway gateway;
+  final String? maskedPhone;
   final Future<void> Function() onDeleted;
 
   @override
@@ -20,13 +27,16 @@ class _AccountDeletionPageState extends State<AccountDeletionPage> {
   String? _error;
 
   Future<void> _delete() async {
-    final confirmed = await showBingoConfirmDialog(context,
-        title: '确认注销账号？',
-        message: '账号、对话与自定义搭子将被删除，注销后无法恢复。',
-        cancelLabel: '暂不注销',
-        confirmLabel: '确认注销',
-        icon: Icons.person_off_outlined,
-        destructive: true);
+    final confirmed = await showStarryConfirmDialog(
+      context,
+      title: widget.maskedPhone?.isNotEmpty == true
+          ? '注销账号 ${widget.maskedPhone}？'
+          : '确认注销账号？',
+      message: '账号、对话与自定义搭子将被删除，注销后无法恢复。',
+      cancelLabel: '暂不注销',
+      confirmLabel: '永久注销账号',
+      destructive: true,
+    );
     if (confirmed != true || !mounted) return;
     setState(() {
       _deleting = true;
@@ -47,92 +57,124 @@ class _AccountDeletionPageState extends State<AccountDeletionPage> {
   }
 
   static const _impacts = [
-    (Icons.person_outline_rounded, '账号与个人资料', '注销后无法继续登录，昵称、生日、头像与登录会话将被删除。'),
-    (
-      Icons.chat_bubble_outline_rounded,
-      '对话与长期记忆',
-      '账号下的聊天、图片、位置消息及长期记忆将被删除，不再用于后续陪伴。'
-    ),
-    (Icons.graphic_eq_rounded, '搭子与声音', '自定义搭子将被删除，复刻音色停止使用，并提交声音服务清理。'),
-    (
-      Icons.favorite_border_rounded,
-      '陪伴记录与提醒',
-      '本机的小记、约定与聊天缓存将被清理。手机系统中已创建的闹钟，请在系统闹钟中自行管理。'
-    ),
+    ('搭子与声音', '我的搭子和创建的音色'),
+    ('对话与长期记忆', '聊天记录和记忆'),
+    ('陪伴记录与提醒', '小记、约定和提醒'),
+    ('账号与个人资料', '昵称、生日、头像与登录会话将被删除'),
   ];
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return PopScope(
       canPop: !_deleting,
       child: ApricotScaffold(
         appBar: AppBar(title: const Text('注销账号'), centerTitle: true),
         body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            children: [
-              ApricotPanel(
-                  featured: true,
-                  padding: const EdgeInsets.symmetric(
-                      vertical: 21, horizontal: 16),
-                  child: Column(children: [
-                    Container(
-                        width: 60,
-                        height: 60,
-                        decoration: const BoxDecoration(
-                            color: ApricotScaffold.softApricot,
-                            shape: BoxShape.circle),
-                        child: const Center(child: AccountDeletionIcon(size: 28))),
-                    const SizedBox(height: 12),
-                    const Text('确定要注销吗？', style: ApricotScaffold.h1Style),
-                    const SizedBox(height: 6),
-                    const Text('这不是退出登录。注销处理完成后，原账号与相关内容将无法恢复。',
-                        textAlign: TextAlign.center,
-                        style: ApricotScaffold.smallStyle),
-                  ])),
-              const SizedBox(height: 12),
-              ApricotPanel(
-                  child: Column(children: [
-                for (var i = 0; i < _impacts.length; i++)
-                  ApricotRow(
-                      title: _impacts[i].$2,
-                      subtitle: _impacts[i].$3,
-                      leading: ApricotCircleIcon(_impacts[i].$1),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
+          children: [
+            const TodayPageHero(
+              fontSize: 32,
+              subtitleSize: 18,
+              top: 16,
+              title: '确认注销账号？',
+              subtitle: '注销后，账号将永久删除，无法恢复。',
+              bottom: 16,
+            ),
+            TodayGlassCard(
+              radius: 22,
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '注意事项',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  for (var i = 0; i < _impacts.length; i++)
+                    ApricotRow(
+                      title: _impacts[i].$1,
+                      leading: inkArt(
+                          const [
+                            'people',
+                            'mini-bubble',
+                            'mini-microphone',
+                            'tab4'
+                          ][i % 4],
+                          29),
+                      subtitle: _impacts[i].$2,
                       showChevron: false,
-                      showDivider: i < _impacts.length - 1),
-              ])),
-              const SizedBox(height: 12),
-              if (_error != null)
-                Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(_error!,
-                        style: const TextStyle(color: ApricotScaffold.danger))),
-              CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: ApricotScaffold.accent,
-                  value: _acknowledged,
-                  onChanged: _deleting
-                      ? null
-                      : (value) =>
-                          setState(() => _acknowledged = value ?? false),
-                  title: const Text('我已了解注销后的影响',
-                      style: ApricotScaffold.smallStyle)),
-            ]),
+                      showDivider: i < _impacts.length - 1,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(_error!, style: TextStyle(color: c.danger)),
+              ),
+            CheckboxListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              controlAffinity: ListTileControlAffinity.leading,
+              activeColor: c.primaryBg,
+              checkColor: c.primaryFg,
+              value: _acknowledged,
+              onChanged: _deleting
+                  ? null
+                  : (value) => setState(() => _acknowledged = value ?? false),
+              title: Text(
+                '我已了解注销后的影响',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: c.isDark ? c.textSecondary : const Color(0xFF263E5E),
+                ),
+              ),
+            ),
+          ],
+        ),
         bottomNavigationBar: ApricotFooter(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                  onPressed: _acknowledged && !_deleting ? _delete : null,
-                  child: _deleting
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : const Text('注销账号'))),
-          const SizedBox(height: 4),
-          TextButton(
-              onPressed: _deleting ? null : () => Navigator.of(context).pop(),
-              child: const Text('保留账号，返回', style: ApricotScaffold.smallStyle)),
-        ])),
-      ));
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: FilledButton(
+                  onPressed:
+                      _deleting ? null : () => Navigator.of(context).pop(),
+                  child: const Text('保留账号，返回'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: _acknowledged && !_deleting ? _delete : null,
+                child: _deleting
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        '确认注销',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: _acknowledged
+                              ? c.danger
+                              : c.danger.withValues(alpha: 0.4),
+                        ),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

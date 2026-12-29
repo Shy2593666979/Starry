@@ -1,10 +1,10 @@
-import 'package:bingo/core/device/device_tool_executor.dart';
+import 'package:starry/core/device/device_tool_executor.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('bingo/device_tools');
+  const channel = MethodChannel('starry/device_tools');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 

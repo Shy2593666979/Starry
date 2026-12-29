@@ -1,41 +1,42 @@
-import 'package:bingo/features/voices/presentation/voice_library_page.dart';
-import 'package:bingo/features/community/presentation/favorites_page.dart';
-import 'package:bingo/features/roles/presentation/companion_library_page.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/core/design/reference_design.dart';
-import 'package:bingo/core/appearance/appearance_page.dart';
+import 'package:starry/features/voices/presentation/voice_library_page.dart';
+import 'package:starry/features/community/presentation/favorites_page.dart';
+import 'package:starry/features/roles/presentation/companion_library_page.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/core/design/reference_design.dart';
+import 'package:starry/core/appearance/appearance_page.dart';
 import 'dart:async';
 
-import 'package:bingo/core/device/region_location_service.dart';
+import 'package:starry/core/device/region_location_service.dart';
 
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/auth/presentation/user_setup_page.dart';
-import 'package:bingo/features/settings/presentation/reference_my_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
-import 'package:bingo/features/chat/presentation/chat_page.dart';
-import 'package:bingo/features/chat/presentation/location_picker_page.dart';
-import 'package:bingo/features/chat/models/chat_location.dart';
-import 'package:bingo/features/chat/presentation/incoming_call_page.dart';
-import 'package:bingo/features/chat/presentation/realtime_call_page.dart';
-import 'package:bingo/features/settings/presentation/settings_page.dart';
-import 'package:bingo/features/roles/presentation/companion_space_page.dart';
-import 'package:bingo/features/auth/presentation/role_editor_page.dart';
-import 'package:bingo/features/roles/presentation/role_detail_page.dart';
-import 'package:bingo/features/community/presentation/community_page.dart';
-import 'package:bingo/features/community/presentation/publish_companion_page.dart';
-import 'package:bingo/features/community/data/community_gateway.dart';
-import 'package:bingo/features/community/presentation/community_detail_page.dart';
-import 'package:bingo/features/conversations/presentation/messages_page.dart';
-import 'package:bingo/features/group_chat/presentation/group_info_page.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/group_chat/presentation/group_chat_page.dart';
-import 'package:bingo/features/group_chat/presentation/create_group_page.dart';
-import 'package:bingo/features/group_chat/presentation/create_center_page.dart';
-import 'package:bingo/features/entertainment/presentation/entertainment_page.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/presentation/user_setup_page.dart';
+import 'package:starry/features/settings/presentation/reference_my_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/presentation/chat_page.dart';
+import 'package:starry/features/chat/presentation/location_picker_page.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
+import 'package:starry/features/chat/presentation/incoming_call_page.dart';
+import 'package:starry/features/chat/presentation/realtime_call_page.dart';
+import 'package:starry/features/settings/presentation/settings_page.dart';
+import 'package:starry/features/roles/presentation/companion_space_page.dart';
+import 'package:starry/features/auth/presentation/role_editor_page.dart';
+import 'package:starry/features/roles/presentation/role_detail_page.dart';
+import 'package:starry/features/community/presentation/community_page.dart';
+import 'package:starry/features/community/presentation/publish_companion_page.dart';
+import 'package:starry/features/community/data/community_gateway.dart';
+import 'package:starry/features/community/presentation/community_detail_page.dart';
+import 'package:starry/features/conversations/presentation/messages_page.dart';
+import 'package:starry/features/group_chat/presentation/group_info_page.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/group_chat/presentation/group_chat_page.dart';
+import 'package:starry/features/group_chat/presentation/create_group_page.dart';
+import 'package:starry/features/group_chat/presentation/create_center_page.dart';
+import 'package:starry/features/entertainment/presentation/entertainment_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 class _KeptTab extends StatefulWidget {
@@ -76,21 +77,28 @@ class _ConversationEntranceState extends State<_ConversationEntrance> {
           return widget.builder();
         }
         return Scaffold(
-            appBar: AppBar(title: Text(widget.name)),
-            body: Center(
-                child: snapshot.hasError
-                    ? TextButton(
+          body: TodayBackdrop(
+            child: SafeArea(
+              child: Column(children: [
+                ChatPageHeader(
+                  assistantName: widget.name,
+                  hasError: false,
+                  onInfo: null,
+                ),
+                if (snapshot.hasError)
+                  Expanded(
+                    child: Center(
+                      child: TextButton(
                         onPressed: () =>
                             setState(() => _ready = widget.prepare()),
-                        child: const Text('聊天加载失败，点击重试'))
-                    : const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Align(
-                            alignment: Alignment.topLeft,
-                            child: Text('正在读取对话…',
-                                style: TextStyle(
-                                    fontSize: 13,
-                                    color: BingoPalette.muted))))));
+                        child: const Text('聊天加载失败，点击重试'),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        );
       });
 }
 
@@ -149,7 +157,61 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       widget.onCallCaptionsChanged;
   ValueChanged<UserProfile> get onProfileSaved => widget.onProfileSaved;
   VoidCallback get onLogout => widget.onLogout;
-  static const _deviceChannel = MethodChannel('bingo/device_tools');
+  static const _pushChannel = MethodChannel('starry/push');
+  int _pushGeneration = 0;
+  Route<void>? _currentChat;
+
+  Future<void> _openNotification() async {
+    try {
+      final id = await _pushChannel.invokeMethod<String>('takeConversation');
+      if (!mounted || id == null || id.isEmpty) return;
+      final generation = ++_pushGeneration;
+      final user = profile.id;
+      if (id.startsWith('group:')) {
+        final target = id.substring(6);
+        final groups = await gateway.listGroups();
+        if (!mounted || generation != _pushGeneration || profile.id != user) {
+          return;
+        }
+        final group = groups.where((g) => g.id == target).firstOrNull;
+        if (group != null) {
+          await _openGroup(group);
+        } else {
+          showCenterToast(context, '当前账号下找不到这段群聊');
+        }
+        return;
+      }
+      final roles = await gateway.listRoles();
+      if (!mounted || generation != _pushGeneration || profile.id != user) {
+        return;
+      }
+      final role = roles.where((role) => role.conversationId == id).firstOrNull;
+      if (role == null) {
+        showCenterToast(context, '当前账号下找不到这段聊天');
+        return;
+      }
+      if (_currentChat?.isCurrent == true &&
+          chatController.conversationId == id) {
+        await chatController.syncActiveConversation();
+        return;
+      }
+      final old = _currentChat;
+      if (old != null && old.isCurrent) {
+        Navigator.of(context).pop();
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted || generation != _pushGeneration || profile.id != user) {
+          return;
+        }
+      }
+      await _openRole(role);
+    } on MissingPluginException {
+      // Platforms without Android notification delivery.
+    } on Exception {
+      if (mounted) showCenterToast(context, '暂时无法打开消息，请在聊天页查看');
+    }
+  }
+
+  static const _deviceChannel = MethodChannel('starry/device_tools');
   final _rolesKey = GlobalKey<CompanionSpacePageState>();
   final _communityKey = GlobalKey<CommunityPageState>();
   final _conversationsKey = GlobalKey<MessagesPageState>();
@@ -189,7 +251,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  double _tabDrag = 0;
+  final _pages = PageController(keepPage: false);
   int _unreadChats = 0;
   bool _showingIncoming = false;
   bool _loadingRoleDetails = false;
@@ -201,6 +263,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _pushChannel.setMethodCallHandler((call) async {
+      if (call.method == 'notificationOpened') await _openNotification();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_openNotification());
+    });
     gateway.nearbyUserId = profile.id;
     _appearance = AppearanceStore(profile.id);
     // All tabs prepare in parallel under the launch cover. A failed network
@@ -294,7 +362,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     } on Exception {
       return;
     } finally {
-      if (generation == _locationGeneration) _locating = false;
+      if (generation == _locationGeneration) {
+        _locating = false;
+      }
     }
   }
 
@@ -313,6 +383,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _pushChannel.setMethodCallHandler(null);
+    _pages.dispose();
     _startupTimer?.cancel();
     _welcomeTimer?.cancel();
     gateway.nearbyUserId = null;
@@ -326,20 +398,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: BingoPalette.ice,
-        body: GestureDetector(
-            onHorizontalDragStart: (_) => _tabDrag = 0,
-            onHorizontalDragUpdate: (details) =>
-                _tabDrag += details.primaryDelta ?? 0,
-            onHorizontalDragEnd: (details) {
-              final velocity = details.primaryVelocity ?? 0;
-              if (_tabDrag.abs() < 60 && velocity.abs() < 250) return;
-              final direction = _tabDrag.abs() >= 60 ? _tabDrag : velocity;
-              _selectTab((_tab + (direction < 0 ? 1 : -1)).clamp(0, 4));
-            },
-            child: IndexedStack(
+        extendBody: true,
+        backgroundColor: Colors.transparent,
+        body: NotificationListener<ScrollEndNotification>(
+            onNotification: _onPageSettled,
+            child: PageView(
                 key: const ValueKey('main-pages'),
-                index: _tab,
+                controller: _pages,
+                // Keep the five startup requests parallel, as in the previous stack.
+                allowImplicitScrolling: true,
+                scrollCacheExtent: const ScrollCacheExtent.viewport(4),
+                physics: const ClampingScrollPhysics(),
                 children: <Widget>[
                   CompanionSpacePage(
                       key: _rolesKey,
@@ -461,7 +530,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         bottomNavigationBar: _navigation(),
       );
 
+  // Only the final page owns focus and refreshes. Crossing the midpoint
+  // while dragging back and forth must not start extra network requests.
+  bool _onPageSettled(ScrollEndNotification event) {
+    if (event.depth != 0 || event.metrics is! PageMetrics) return false;
+    final page = (event.metrics as PageMetrics).page;
+    if (page != null && (page - page.round()).abs() < 0.001) {
+      _activateTab(page.round());
+    }
+    return false;
+  }
+
   void _selectTab(int tab) {
+    if (_pages.hasClients) _pages.jumpToPage(tab);
     _activateTab(tab);
   }
 
@@ -537,6 +618,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Widget _navigation() => ReferenceNavigation(
+      pageController: _pages,
       selected: _tab,
       entertainment: true,
       homeStyle: false,
@@ -658,6 +740,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     FocusScope.of(context).unfocus();
     await Navigator.of(context).push<void>(MaterialPageRoute(
         builder: (_) => CreateCenterPage(
+              onInspiration: _createGroup,
               entertainmentNavigation: true,
               onCreateRole: _newRole,
               onCreateGroup: () => _createGroup(''),
@@ -713,7 +796,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               prepare: prepare,
               builder: () => chat(chatContext)),
     );
+    _currentChat = route;
     await Navigator.of(context).push<void>(route);
+    if (_currentChat == route) _currentChat = null;
     unawaited(route.completed.whenComplete(current.dispose));
     active = false;
     if (openedId != null) {
@@ -795,6 +880,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _pickImage(BuildContext context, String method) async {
+    final controller = chatController;
+    final conversation = controller.conversationId;
     try {
       final result =
           await _deviceChannel.invokeMapMethod<Object?, Object?>(method);
@@ -802,7 +889,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final bytes = result['bytes'] as Uint8List?;
       final mimeType = result['mime_type'] as String? ?? 'image/jpeg';
       if (bytes == null || bytes.isEmpty) return;
-      await chatController.sendImage(
+      await waitForChatImageResume();
+      if (!mounted ||
+          !context.mounted ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+          controller != chatController ||
+          controller.conversationId != conversation) {
+        return;
+      }
+      await controller.sendImage(
         bytes,
         mimeType: mimeType,
       );
@@ -825,7 +921,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           gateway: gateway,
           conversationId: conversationId ?? chatController.conversationId,
           callId: callId,
-          assistantName: assistantName ?? profile.role ?? 'Bingo',
+          assistantName: assistantName ?? profile.role ?? '星语',
           assistantRole: assistantRole ?? profile.role,
           showCaptions: callCaptionsEnabled,
         ),

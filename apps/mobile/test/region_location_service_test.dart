@@ -1,10 +1,10 @@
-import 'package:bingo/core/device/region_location_service.dart';
+import 'package:starry/core/device/region_location_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('bingo/region_location');
+  const channel = MethodChannel('starry/region_location');
   const service = RegionLocationService();
 
   tearDown(() => TestDefaultBinaryMessengerBinding

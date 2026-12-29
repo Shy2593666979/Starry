@@ -1,13 +1,13 @@
 import 'dart:convert';
-import 'package:bingo/features/chat/presentation/companion_records_page.dart';
+import 'package:starry/features/chat/presentation/companion_records_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('bingo/local_chat');
-  const device = MethodChannel('bingo/device_tools');
+  const channel = MethodChannel('starry/local_chat');
+  const device = MethodChannel('starry/device_tools');
   final saved = <String, String>{};
   final reminderCalls = <MethodCall>[];
   final messenger =
@@ -59,6 +59,39 @@ void main() {
       ],
     });
   }
+
+  testWidgets('new record is persisted locally and shown on the selected day',
+      (tester) async {
+    await tester.pumpWidget(
+        const MaterialApp(home: CompanionRecordsPage(userId: 'user')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('新建记录'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '周末去散步');
+    await tester.ensureVisible(find.text('保存记录'));
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(find.text('周末去散步'), findsOneWidget);
+    expect(saved['user:moments:personal:diary'], contains('周末去散步'));
+    expect(find.text('当日时间轴'), findsOneWidget);
+  });
+
+  testWidgets('calendar filters local diaries and clears the date',
+      (tester) async {
+    seed('user', 'first', 'diary', '日历里的小记');
+    await tester.pumpWidget(
+        const MaterialApp(home: CompanionRecordsPage(userId: 'user')));
+    await tester.pumpAndSettle();
+    expect(find.text('日历里的小记'), findsOneWidget);
+    await tester.tap(find.byTooltip('上个月'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10'));
+    await tester.pumpAndSettle();
+    expect(find.text('日历里的小记'), findsNothing);
+    await tester.tap(find.textContaining('查看全部日期'));
+    await tester.pumpAndSettle();
+    expect(find.text('日历里的小记'), findsOneWidget);
+  });
 
   testWidgets(
       'records aggregate partners, isolate accounts and edit diary locally',
@@ -128,7 +161,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('专注了25分钟'), findsOneWidget);
     expect(find.text('不应展示的另一位搭子'), findsNothing);
-    await tester.tap(find.text('入睡'));
+    await tester.tap(find.byTooltip('记录类型'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<CompanionRecordKind>, '入睡'));
     await tester.pumpAndSettle();
     expect(find.text('陪伴了10分钟'), findsOneWidget);
     expect(tester.takeException(), isNull);

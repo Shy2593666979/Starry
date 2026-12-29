@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 
 class CompanionReminders {
-  static const _channel = MethodChannel('bingo/device_tools');
+  static const _channel = MethodChannel('starry/device_tools');
   Future<void> schedule(
           {required String id,
           required String title,

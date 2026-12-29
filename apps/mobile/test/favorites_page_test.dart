@@ -1,8 +1,8 @@
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/community/data/community_gateway.dart';
-import 'package:bingo/features/community/presentation/favorites_page.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/community/data/community_gateway.dart';
+import 'package:starry/features/community/presentation/favorites_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,7 +55,7 @@ void main() {
     final gateway = _Gateway();
     final opened = <String>[];
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: FavoritesPage(
             gateway: gateway,
             onOpen: (id) async {
@@ -68,6 +68,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('木木'), findsOneWidget);
     expect(gateway.requests.last.$3, 1);
+    await tester.tap(find.byTooltip('搜索'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '木木');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
@@ -84,7 +86,7 @@ void main() {
       (tester) async {
     final gateway = _Gateway()..fail = true;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: FavoritesPage(gateway: gateway, onOpen: (_) async {})));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('取消收藏 知夏'));

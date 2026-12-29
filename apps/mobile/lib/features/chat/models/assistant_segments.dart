@@ -1,3 +1,12 @@
+final routeMarkerPattern = RegExp(
+    r'\[\[music:[A-Za-z0-9_-]+\]\]|\[\[(?:route|place|report):([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\]\]|'
+    r'^[ \t]*\[音乐\][ \t]+[^\r\n]{1,160}?[ \t]+·[ \t]+[^\r\n]{1,100}(?=\r?$)',
+    multiLine: true);
+
+bool isCardOnlySegment(String text) =>
+    routeMarkerPattern.hasMatch(text) &&
+    text.replaceAll(routeMarkerPattern, '').trim().isEmpty;
+
 List<String> splitAssistantBubbles(String content) {
   const sentenceMarks = '。！？!?…';
   const pairs = {

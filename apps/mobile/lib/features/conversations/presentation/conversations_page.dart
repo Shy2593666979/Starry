@@ -1,11 +1,11 @@
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'dart:async';
 
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/community/presentation/community_widgets.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/community/presentation/community_widgets.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
 
 class ConversationsPage extends StatefulWidget {
@@ -155,7 +155,7 @@ class ConversationsPageState extends State<ConversationsPage> {
                                     padding: const EdgeInsets.only(bottom: 9),
                                     child: Material(
                                         color: role.pinned
-                                            ? BingoPalette.softSurface
+                                            ? StarryPalette.softSurface
                                             : Colors.white,
                                         borderRadius: BorderRadius.circular(19),
                                         child: InkWell(
@@ -252,7 +252,7 @@ class ConversationsPageState extends State<ConversationsPage> {
                                                                         2),
                                                                 decoration: BoxDecoration(
                                                                     color: role.muted
-                                                                        ? BingoPalette
+                                                                        ? StarryPalette
                                                                             .muted
                                                                         : const Color(
                                                                             0xFFD29394),

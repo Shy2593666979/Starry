@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/reply_audio_player.dart';
 import 'package:flutter/foundation.dart';
 
 class _NarrativePart {

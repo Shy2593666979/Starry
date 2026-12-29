@@ -1,6 +1,6 @@
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/auth/presentation/companion_selection_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/presentation/companion_selection_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,7 +49,7 @@ void main() {
     playedBytes = null;
     rootBundle.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('bingo/device_tools'),
+        .setMockMethodCallHandler(const MethodChannel('starry/device_tools'),
             (call) async {
       audio.add(call.method);
       if (call.method == 'playPreviewAudio') {
@@ -80,6 +80,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> listen(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('滑动试听'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('grid selection persists across layouts and submits in order',
+      (tester) async {
+    final gateway = Gateway();
+    await open(tester, gateway);
+    expect(find.byType(GridView), findsOneWidget);
+    await tester.tap(find.text('暖暖'));
+    await tester.pumpAndSettle();
+    await listen(tester);
+    expect(find.text('已添加 1 位'), findsOneWidget);
+    await tester.tap(find.byTooltip('多选列表'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('甜甜'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('下一步'));
+    await tester.pumpAndSettle();
+    expect(gateway.saved.single, ['b', 'a']);
+  });
+
   testWidgets('swiping browses; explicit multi-selection and zero guard',
       (tester) async {
     final gateway = Gateway();
@@ -87,6 +110,7 @@ void main() {
     await open(tester, gateway, complete: (_) async {
       completed = true;
     });
+    await listen(tester);
     expect(tester.takeException(), isNull);
     expect(
         tester
@@ -115,6 +139,7 @@ void main() {
       (tester) async {
     final gateway = Gateway()..fail = true;
     await open(tester, gateway);
+    await listen(tester);
     await tester.tap(find.text('添加为我的搭子').hitTestable());
     await tester.pumpAndSettle();
     await tester.tap(find.text('选好了，开始聊天'));
@@ -129,6 +154,7 @@ void main() {
   testWidgets('local encoded introduction plays; paging replays each voice',
       (tester) async {
     await open(tester, Gateway());
+    await listen(tester);
     await tester.pump(const Duration(milliseconds: 500));
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -146,6 +172,7 @@ void main() {
   testWidgets('selection card and footer fit compact and tall phones',
       (tester) async {
     await open(tester, Gateway());
+    await listen(tester);
     for (final size in [
       const Size(960, 1704),
       const Size(960, 1920),

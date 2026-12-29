@@ -1,5 +1,5 @@
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/roles/data/local_role_order_store.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/roles/data/local_role_order_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,7 +25,7 @@ void main() {
 
   test('native storage sends account-scoped IDs through the local channel',
       () async {
-    const channel = MethodChannel('bingo/local_chat');
+    const channel = MethodChannel('starry/local_chat');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final calls = <MethodCall>[];

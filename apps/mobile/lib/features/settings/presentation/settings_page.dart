@@ -1,15 +1,16 @@
+import 'package:starry/core/design/ink_style.dart';
 import 'dart:async';
-import 'package:bingo/core/device/region_location_service.dart';
+import 'package:starry/core/device/region_location_service.dart';
 
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/auth/presentation/password_recovery_page.dart';
-import 'package:bingo/features/auth/presentation/user_agreement_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/settings/presentation/account_deletion_page.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/presentation/password_recovery_page.dart';
+import 'package:starry/features/auth/presentation/user_agreement_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/settings/presentation/account_deletion_page.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,14 +20,9 @@ AppBar _settingsAppBar(String title, {Widget? leading}) => AppBar(
       centerTitle: true,
       leading: leading,
       backgroundColor: Colors.transparent,
-      foregroundColor: ApricotScaffold.ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: const TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w500,
-          color: ApricotScaffold.ink),
     );
 
 class SettingsPage extends StatefulWidget {
@@ -91,11 +87,71 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _confirmLogout() async {
-    final confirmed = await showBingoConfirmDialog(context,
-        title: '退出登录？',
-        message: '退出后需要重新登录才能继续使用 Bingo。',
-        confirmLabel: '退出登录',
-        icon: Icons.logout_rounded);
+    final confirmed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+          builder: (context) => ApricotScaffold(
+                appBar: _settingsAppBar('退出登录'),
+                body: ListView(
+                    padding: const EdgeInsets.fromLTRB(18, 30, 18, 32),
+                    children: [
+                      const TodayPageHero(
+                          title: '确认退出登录吗？',
+                          subtitle: '退出后将无法使用当前账号的服务，需重新登录。',
+                          fontSize: 33,
+                          subtitleSize: 18,
+                          bottom: 30),
+                      TodayGlassCard(
+                          radius: 24,
+                          padding: const EdgeInsets.all(22),
+                          child: Column(children: [
+                            ClipOval(
+                                child: UserAvatar(
+                                    useAppFallback: true,
+                                    avatarData: _profile.userAvatarData,
+                                    username: _profile.username ?? '',
+                                    size: 148)),
+                            const SizedBox(height: 12),
+                            Text(
+                                _profile.username?.trim().isNotEmpty == true
+                                    ? _profile.username!
+                                    : '星语用户',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w700,
+                                    color:
+                                        TodayColors.of(context).textPrimary)),
+                            const SizedBox(height: 6),
+                            Text('当前登录的账号',
+                                style: TextStyle(
+                                    fontSize: 17,
+                                    color:
+                                        TodayColors.of(context).textSecondary)),
+                            const SizedBox(height: 30),
+                            SizedBox(
+                                width: double.infinity,
+                                height: 56,
+                                child: FilledButton(
+                                    onPressed: () =>
+                                        Navigator.pop(context, true),
+                                    child: const Text('确认退出'))),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                                width: double.infinity,
+                                height: 54,
+                                child: FilledButton(
+                                    style: FilledButton.styleFrom(
+                                        backgroundColor:
+                                            TodayColors.of(context).soft,
+                                        foregroundColor: TodayColors.of(context)
+                                            .textPrimary),
+                                    onPressed: () =>
+                                        Navigator.pop(context, false),
+                                    child: const Text('取消'))),
+                          ])),
+                    ]),
+              )),
+    );
     if (confirmed == true && mounted) widget.onLogout();
   }
 
@@ -112,17 +168,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                   children: [ApricotPanel(child: Column(children: rows))]))));
 
-  Future<void> _notifications() async {
-    try {
-      await const MethodChannel('bingo/device_tools')
-          .invokeMethod<void>('openNotificationSettings');
-    } on PlatformException catch (_) {
-      if (mounted) showCenterToast(context, '暂时无法打开系统通知设置');
-    } on MissingPluginException catch (_) {
-      if (mounted) showCenterToast(context, '请在系统设置中管理Bingo通知');
-    }
-  }
-
   void _account() => _details('账号与安全', [
         ApricotRow(
             title: '昵称',
@@ -131,7 +176,7 @@ class _SettingsPageState extends State<SettingsPage> {
             minHeight: 51),
         ApricotRow(
             title: '手机号',
-            trailingText: _profile.phone,
+            trailingText: _profile.maskedPhone,
             showChevron: false,
             minHeight: 51,
             showDivider: widget.gateway is AccountGateway ||
@@ -155,6 +200,7 @@ class _SettingsPageState extends State<SettingsPage> {
               showDivider: false,
               onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(
                   builder: (_) => AccountDeletionPage(
+                      maskedPhone: _profile.maskedPhone,
                       gateway: widget.gateway as AccountDeletionGateway,
                       onDeleted: widget.onAccountDeleted!))))
       ]);
@@ -213,13 +259,15 @@ class _SettingsPageState extends State<SettingsPage> {
                             builder: (context, snapshot) {
                               final enabled = snapshot.data == true;
                               return ApricotRow(
+                                  leading: inkArt('mini-pin', 26),
                                   title: '精确位置缓存',
                                   subtitle: '仅保留最新位置，最长 7 天',
                                   minHeight: 51,
                                   showChevron: false,
                                   trailing: CupertinoSwitch(
                                       value: enabled,
-                                      activeTrackColor: ApricotScaffold.accent,
+                                      activeTrackColor:
+                                          TodayColors.of(context).toggleOn,
                                       onChanged: (value) => _changeLocation(
                                           context, update, value)),
                                   onTap: () => _changeLocation(
@@ -235,7 +283,8 @@ class _SettingsPageState extends State<SettingsPage> {
                               alignment: Alignment.centerRight,
                               child: CupertinoSwitch(
                                   value: _callCaptionsEnabled,
-                                  activeTrackColor: ApricotScaffold.accent,
+                                  activeTrackColor:
+                                      TodayColors.of(context).toggleOn,
                                   onChanged: (v) async {
                                     await _setCallCaptionsEnabled(v);
                                     if (context.mounted) update(() {});
@@ -246,6 +295,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             if (context.mounted) update(() {});
                           }),
                       ApricotRow(
+                          leading: inkArt('mini-shield', 26),
                           title: '隐私政策',
                           minHeight: 51,
                           showDivider: false,
@@ -255,141 +305,249 @@ class _SettingsPageState extends State<SettingsPage> {
                     ]))
                   ])))));
 
+  String _themeModeLabel(ThemeMode mode) => switch (mode) {
+        ThemeMode.light => '浅色',
+        ThemeMode.dark => '深色',
+        ThemeMode.system => '跟随系统',
+      };
+
+  Future<void> _pickThemeMode() async {
+    final c = TodayColors.of(context);
+    final selected = await showModalBottomSheet<ThemeMode>(
+      context: context,
+      backgroundColor: c.solidSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '主题模式',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+            for (final mode in const [
+              ThemeMode.system,
+              ThemeMode.light,
+              ThemeMode.dark,
+            ])
+              ListTile(
+                title: Text(_themeModeLabel(mode),
+                    style: TextStyle(color: c.textPrimary)),
+                trailing: StarryThemeController.instance.value == mode
+                    ? Icon(Icons.check_rounded, color: c.textPrimary)
+                    : null,
+                onTap: () => Navigator.pop(sheet, mode),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      StarryThemeController.instance.value = selected;
+      setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final cacheMb =
         (PaintingBinding.instance.imageCache.currentSizeBytes / 1048576)
             .toStringAsFixed(1);
+    void general() => _details('通用', [
+          ApricotRow(
+              title: '外观设置',
+              trailingText:
+                  _themeModeLabel(StarryThemeController.instance.value),
+              onTap: widget.onOpenAppearance ?? _pickThemeMode),
+          StatefulBuilder(
+              builder: (context, update) => ApricotRow(
+                  title: '通话字幕',
+                  showChevron: false,
+                  trailing: CupertinoSwitch(
+                      value: _callCaptionsEnabled,
+                      activeTrackColor: c.toggleOn,
+                      onChanged: (value) async {
+                        final saved = _setCallCaptionsEnabled(value);
+                        update(() {});
+                        await saved;
+                        if (context.mounted) update(() {});
+                      }))),
+          ApricotRow(title: '隐私设置', showDivider: false, onTap: _privacy),
+        ]);
     return ApricotScaffold(
-        appBar: _settingsAppBar('设置',
-            leading: IconButton(
-                tooltip: '返回',
-                onPressed:
-                    widget.onBack ?? () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.chevron_left_rounded, size: 28))),
-        body: SafeArea(
-            top: false,
-            child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
-                children: [
-                  ApricotPanel(
-                      featured: true,
-                      padding: const EdgeInsets.all(14),
-                      onTap: _editProfile,
-                      child: Row(children: [
-                        ClipOval(
-                            child: UserAvatar(
-                                avatarData: _profile.userAvatarData,
-                                username: _profile.username ?? '',
-                                size: 91)),
-                        const SizedBox(width: 16),
-                        Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              Text(_profile.username ?? '我的账号',
-                                  style: ApricotScaffold.h1Style),
-                              const SizedBox(height: 4),
-                              const Text('点击修改个人资料',
-                                  style: ApricotScaffold.smallStyle)
-                            ]))
-                      ])),
-                  const SizedBox(height: 12),
-                  ApricotPanel(
-                      child: Column(children: [
-                    ApricotRow(title: '账号与安全', minHeight: 51, onTap: _account),
-                    ApricotRow(
-                        title: '个人资料',
-                        minHeight: 51,
-                        showDivider: false,
-                        onTap: _editProfile),
-                  ])),
-                  const ApricotLabel('通用'),
-                  ApricotPanel(
-                      child: Column(children: [
-                    ApricotRow(
-                        title: '通话字幕',
-                        minHeight: 51,
-                        showChevron: false,
-                        trailing: Transform.scale(
-                            scale: 0.82,
-                            alignment: Alignment.centerRight,
-                            child: CupertinoSwitch(
-                                value: _callCaptionsEnabled,
-                                activeTrackColor: ApricotScaffold.accent,
-                                onChanged: _setCallCaptionsEnabled)),
-                        onTap: () =>
-                            _setCallCaptionsEnabled(!_callCaptionsEnabled)),
-                    if (widget.onOpenAppearance != null)
-                      ApricotRow(
-                          title: '聊天外观',
-                          minHeight: 51,
-                          onTap: widget.onOpenAppearance),
-                    ApricotRow(
-                        title: '系统通知',
-                        trailingText: '已开启',
-                        minHeight: 51,
-                        onTap: _notifications),
-                    ApricotRow(title: '隐私设置', minHeight: 51, onTap: _privacy),
-                    ApricotRow(
-                        title: '存储空间',
-                        trailingText: '$cacheMb MB',
-                        minHeight: 51,
-                        showDivider: false,
-                        onTap: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                                builder: (_) => const _StoragePage()))),
-                  ])),
-                  const SizedBox(height: 12),
-                  ApricotPanel(
-                      child: Column(children: [
-                    ApricotRow(
-                        title: '关于 Bingo',
-                        trailingText: _online == true
-                            ? '服务在线'
-                            : _checking
-                                ? '正在检查…'
-                                : null,
-                        minHeight: 51,
-                        onTap: () => _details('关于 Bingo', [
-                              const ApricotRow(
-                                  title: 'Bingo',
-                                  trailingText: '版本 1.0',
-                                  showChevron: false,
-                                  minHeight: 51),
-                              ApricotRow(
-                                  title: '连接状态',
-                                  trailingText:
-                                      _online == true ? '服务在线' : '点击重新检查',
-                                  showDivider: false,
-                                  minHeight: 51,
-                                  onTap: _check)
-                            ])),
-                    ApricotRow(
-                        title: '用户协议',
-                        minHeight: 51,
-                        onTap: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                                builder: (_) => const UserAgreementPage()))),
-                    ApricotRow(
-                        title: '隐私政策',
-                        minHeight: 51,
-                        showDivider: false,
-                        onTap: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                                builder: (_) => const PrivacyPolicyPage()))),
-                  ])),
-                  const SizedBox(height: 20),
-                  Center(
-                      child: TextButton(
-                          onPressed: _confirmLogout,
-                          child: const Text('退出登录',
-                              style: ApricotScaffold.emStyle))),
-                  const SizedBox(height: 8),
-                  const Center(
-                      child: Text('Bingo 版本 1.0',
-                          style: ApricotScaffold.smallStyle)),
-                ])));
+      appBar: _settingsAppBar(
+        '设置',
+        leading: IconButton(
+          tooltip: '返回',
+          onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
+          icon: TodayIcon(
+            TodaySymbol.chevronLeft,
+            size: 22,
+            color: c.textPrimary,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 32),
+          children: [
+            const TodayPageHero(
+                title: '星语设置',
+                subtitle: '管理你的账号与应用偏好。',
+                fontSize: 34,
+                subtitleSize: 18,
+                top: 30,
+                bottom: 30),
+            TodayGlassCard(
+                radius: 22,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Column(children: [
+                  ApricotRow(
+                      title: '个人资料',
+                      subtitle: '头像、昵称、生日等',
+                      leading: ClipOval(
+                          child: UserAvatar(
+                              useAppFallback: true,
+                              avatarData: _profile.userAvatarData,
+                              username: _profile.username ?? '',
+                              size: 62)),
+                      onTap: _editProfile),
+                  ApricotRow(
+                      title: '账号与安全',
+                      subtitle: '手机号、密码与账号管理',
+                      leading: inkArt('mini-lock', 28),
+                      onTap: _account),
+                  ApricotRow(
+                      title: '通用',
+                      subtitle: '外观、通话、隐私设置',
+                      leading: inkArt('settings', 28),
+                      onTap: general),
+                  ApricotRow(
+                      title: '消息通知',
+                      subtitle: '消息提醒、声音与横幅',
+                      leading: inkArt('mini-bell', 28),
+                      onTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                              builder: (_) => const _NotificationSettings()))),
+                  ApricotRow(
+                      title: '存储空间',
+                      subtitle: '清理缓存、释放空间',
+                      trailingText: '$cacheMb MB',
+                      leading: inkArt('mini-storage', 28),
+                      onTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                              builder: (_) => const _StoragePage()))),
+                  ApricotRow(
+                      title: '用户协议与隐私政策',
+                      subtitle: _online == true
+                          ? '服务在线'
+                          : _checking
+                              ? '正在检查…'
+                              : '关于星语',
+                      showDivider: false,
+                      leading: inkArt('mini-info', 28),
+                      onTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                              builder: (_) => _LegalPage(
+                                  online: _online == true,
+                                  onRecheck: _check)))),
+                ])),
+            const SizedBox(height: 18),
+            Center(
+              child: TodayPillButton(
+                label: '退出登录',
+                onPressed: _confirmLogout,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LegalPage extends StatelessWidget {
+  const _LegalPage({required this.online, required this.onRecheck});
+
+  final bool online;
+  final VoidCallback onRecheck;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    return ApricotScaffold(
+      appBar: _settingsAppBar('用户协议与隐私政策'),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 28),
+        children: [
+          TodayPageHero(
+            title: '请阅读并同意',
+            top: 32,
+            fontSize: 33,
+            subtitleSize: 18,
+            subtitle: online
+                ? '在使用星语前，请先阅读并了解以下协议与政策。（版本 1.0 · 服务在线）'
+                : '在使用星语前，请先阅读并了解以下协议与政策。（版本 1.0）',
+            bottom: 18,
+          ),
+          TodayGlassCard(
+            radius: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Column(
+              children: [
+                ApricotRow(
+                  leading: inkArt('doc', 26),
+                  title: '用户协议',
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const UserAgreementPage(),
+                    ),
+                  ),
+                ),
+                ApricotRow(
+                  leading: inkArt('mini-shield', 26),
+                  title: '隐私政策',
+                  showDivider: false,
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const PrivacyPolicyPage(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              '我们将按照相关法律法规保护你的个人信息，并仅在必要范围内使用。每个人，都能成为你的搭子。',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14.5,
+                height: 1.6,
+                color: c.isDark ? c.textSecondary : const Color(0xFF263E5E),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -402,70 +560,304 @@ class _StoragePage extends StatefulWidget {
 class _StoragePageState extends State<_StoragePage> {
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final currentBytes = PaintingBinding.instance.imageCache.currentSizeBytes;
     final maxBytes =
         PaintingBinding.instance.imageCache.maximumSizeBytes.clamp(1, 1 << 40);
+    final ratio = (currentBytes / maxBytes).clamp(0.0, 1.0);
     final mb = (currentBytes / 1048576).toStringAsFixed(1);
+    final pct = (ratio * 100).round();
+    final maxMb = (maxBytes / 1048576).toStringAsFixed(0);
     return ApricotScaffold(
-        appBar: _settingsAppBar('存储空间'),
-        body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            children: [
-              ApricotPanel(
-                  featured: true,
-                  padding: const EdgeInsets.symmetric(vertical: 21),
-                  child: Column(children: [
-                    SizedBox.square(
-                        dimension: 158,
-                        child: Stack(alignment: Alignment.center, children: [
-                          Positioned.fill(
-                              child: CircularProgressIndicator(
-                                  value: currentBytes / maxBytes,
-                                  color: ApricotScaffold.accent,
-                                  backgroundColor: const Color(0xFFF6E6DA),
-                                  strokeWidth: 7)),
-                          Text('$mb MB',
-                              style: const TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w500,
-                                  color: Color(0xFF412B21)))
-                        ])),
-                    const SizedBox(height: 12),
-                    const Text('本地缓存', style: ApricotScaffold.smallStyle)
-                  ])),
-              const SizedBox(height: 12),
-              ApricotPanel(
-                  child: Column(children: [
+      appBar: _settingsAppBar('存储空间'),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
+        children: [
+          const TodayPageHero(
+            fontSize: 32,
+            subtitleSize: 18,
+            top: 16,
+            title: '管理存储空间',
+            subtitle: '清理缓存，释放更多空间。',
+            bottom: 16,
+          ),
+          TodayGlassCard(
+            radius: 22,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '容量使用',
+                  style: TextStyle(
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w800,
+                    color: c.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text(
+                      '$mb MB',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      ' / $maxMb MB',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: c.textSecondary,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '$pct%',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: LinearProgressIndicator(
+                    value: ratio > 0 ? ratio.clamp(0.06, 1.0) : 0.04,
+                    minHeight: 10,
+                    backgroundColor: c.soft,
+                    color: c.progressFill,
+                  ),
+                ),
+                const SizedBox(height: 14),
                 ApricotRow(
-                    title: '图片缓存',
-                    trailingText: '$mb MB',
-                    showChevron: false,
-                    minHeight: 54),
-                const ApricotRow(
-                    title: '云端数据',
-                    subtitle: '聊天记录、社区分享和上传的表情保存在服务器',
-                    showChevron: false,
-                    minHeight: 54),
-                const ApricotRow(
-                    title: '本机数据',
-                    subtitle: '聊天外观设置、照片背景和图片缓存保存在当前设备',
-                    showChevron: false,
-                    showDivider: false,
-                    minHeight: 54),
-              ])),
-              const SizedBox(height: 10),
-              const Text('清理缓存后，查看图片和播放音频时需要重新加载。聊天记录、背景照片和表情不会被删除。',
-                  style: ApricotScaffold.paragraphStyle),
-            ]),
-        bottomNavigationBar: ApricotFooter(
-            child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                    onPressed: () {
-                      PaintingBinding.instance.imageCache.clear();
-                      setState(() {});
-                      showCenterToast(context, '图片内存缓存已清理');
-                    },
-                    child: const Text('清理图片内存缓存')))));
+                  leading: inkArt('mini-photo', 26),
+                  title: '图片缓存',
+                  trailingText: '$mb MB',
+                  showChevron: false,
+                  minHeight: 56,
+                ),
+                ApricotRow(
+                  leading: inkArt('mini-pin', 26),
+                  title: '精确位置缓存',
+                  subtitle: '仅保留最新位置，最长 7 天',
+                  showChevron: false,
+                  showDivider: false,
+                  minHeight: 56,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: ApricotFooter(
+        child: SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: FilledButton(
+            onPressed: () {
+              PaintingBinding.instance.imageCache.clear();
+              setState(() {});
+              showCenterToast(context, '图片内存缓存已清理');
+            },
+            child: const Text('清理图片内存缓存'),
+          ),
+        ),
+      ),
+    );
   }
+}
+
+class _NotificationSettings extends StatefulWidget {
+  const _NotificationSettings();
+
+  @override
+  State<_NotificationSettings> createState() => _NotificationSettingsState();
+}
+
+class _NotificationSettingsState extends State<_NotificationSettings>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_readNotifications());
+  }
+
+  static const _device = MethodChannel('starry/device_tools');
+  Timer? _testTimer;
+  String _testLabel = '切到桌面即发';
+
+  Future<void> _readTestResult() async {
+    try {
+      final status =
+          await _device.invokeMethod<String>('notificationTestResult');
+      if (!mounted || status == null) return;
+      setState(() => _testLabel = switch (status) {
+            'pending' => '等待切换',
+            'posted' => '已提交系统',
+            'dnd' => '勿扰模式中',
+            'off' || 'quiet' || 'muted' => '检查通知权限',
+            _ => '发送失败',
+          });
+    } on Exception {
+      // This diagnostic is Android only.
+    }
+  }
+
+  String _notificationLabel = '去系统检查';
+  String _permissionLabel = '去系统检查';
+
+  Future<void> _readNotifications() async {
+    try {
+      final status = await _device.invokeMethod<String>('notificationStatus');
+      if (mounted) {
+        setState(() {
+          _permissionLabel = switch (status) {
+            'off' => '未开启',
+            'muted' || 'quiet' || 'enabled' => '已允许',
+            _ => '去系统检查'
+          };
+          _notificationLabel = switch (status) {
+            'off' => '请先允许通知',
+            'muted' => '通道已关闭',
+            'quiet' => '普通提醒',
+            'enabled' => '高重要性',
+            _ => '去系统检查',
+          };
+        });
+      }
+    } on Exception {
+      // Other platforms can still use the settings shortcut.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_readNotifications());
+      unawaited(_readTestResult());
+    }
+  }
+
+  @override
+  void dispose() {
+    _testTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _testNotification() async {
+    try {
+      final ok = await _device.invokeMethod<bool>('testNotification');
+      if (!mounted) return;
+      if (ok == true) {
+        setState(() => _testLabel = '等待切换');
+        _testTimer?.cancel();
+        _testTimer = Timer(const Duration(milliseconds: 5300), _readTestResult);
+        showCenterToast(context, '现在返回桌面即可测试，留在本页则 5 秒后发送');
+      } else {
+        showCenterToast(context, '请先允许通知并开启悬浮提醒');
+        await _notifications();
+      }
+    } on Exception {
+      if (mounted) showCenterToast(context, '当前设备无法测试通知');
+    }
+  }
+
+  Future<void> _openBackgroundSettings() async {
+    try {
+      await _device.invokeMethod<void>('openBackgroundSettings');
+    } on Exception {
+      if (mounted) showCenterToast(context, '请在手机设置中打开星语的应用详情');
+    }
+  }
+
+  Future<void> _notifications({bool app = false}) async {
+    try {
+      await const MethodChannel('starry/device_tools').invokeMethod<void>(
+          app ? 'openAppNotifications' : 'openNotificationSettings');
+    } on PlatformException catch (_) {
+      if (mounted) showCenterToast(context, '暂时无法打开系统通知设置');
+    } on MissingPluginException catch (_) {
+      if (mounted) showCenterToast(context, '请在系统设置中管理星语通知');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ApricotScaffold(
+        appBar: _settingsAppBar('消息通知'),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 32),
+          children: [
+            const TodayPageHero(
+              fontSize: 32,
+              subtitleSize: 18,
+              top: 16,
+              title: '消息通知设置',
+              subtitle: '接收星语的消息提醒，不错过重要内容。',
+              bottom: 16,
+            ),
+            TodayGlassCard(
+              radius: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Column(children: [
+                ApricotRow(
+                  leading: inkArt('mini-bell', 26),
+                  title: '系统通知',
+                  trailingText: _permissionLabel,
+                  minHeight: 58,
+                  onTap: () => _notifications(app: true),
+                ),
+                ApricotRow(
+                  leading: inkArt('mini-bubble', 26),
+                  title: '消息提醒',
+                  subtitle: '点此检查系统横幅开关',
+                  trailingText: _notificationLabel,
+                  showDivider: false,
+                  minHeight: 58,
+                  onTap: _notifications,
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            TodayGlassCard(
+              radius: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Column(children: [
+                ApricotRow(
+                  leading: inkArt('mini-mail', 26),
+                  title: '测试悬浮通知',
+                  trailingText: _testLabel,
+                  showDivider: false,
+                  subtitle: '返回桌面或等待 5 秒',
+                  minHeight: 58,
+                  onTap: _testNotification,
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            TodayGlassCard(
+              radius: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Column(children: [
+                ApricotRow(
+                  leading: inkArt('mini-info', 26),
+                  title: '后台收不到消息？',
+                  subtitle: '在应用详情中允许后台运行和后台联网，检查省电限制。',
+                  minHeight: 58,
+                  showDivider: false,
+                  onTap: _openBackgroundSettings,
+                ),
+              ]),
+            ),
+          ],
+        ),
+      );
 }

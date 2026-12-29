@@ -1,16 +1,17 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
 import 'dart:async';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/data/companion_store.dart';
-import 'package:bingo/features/chat/models/moment_completion.dart';
-import 'package:bingo/features/chat/models/focus_clock.dart';
-import 'package:bingo/features/chat/models/sleep_session.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
-import 'package:bingo/features/chat/presentation/companion_records_page.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_menu_icon.dart';
-import 'package:bingo/features/chat/presentation/widgets/diary_mood_selector.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/data/companion_store.dart';
+import 'package:starry/features/chat/models/moment_completion.dart';
+import 'package:starry/features/chat/models/focus_clock.dart';
+import 'package:starry/features/chat/models/sleep_session.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
+import 'package:starry/features/chat/presentation/companion_records_page.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_menu_icon.dart';
+import 'package:starry/features/chat/presentation/widgets/diary_mood_selector.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -113,6 +114,7 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
     }
     await _store.write(_userId!, _key, {
       'partner_name': widget.partnerName,
+      'assistant_role': widget.partnerRole,
       'partner_role': widget.partnerRole,
       'entries': _entries,
       'focus': _focus?.toJson(),
@@ -196,18 +198,18 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
         for (final option in values)
           ChoiceChip(
               showCheckmark: false,
-              backgroundColor: BingoPalette.chatMenuSurface,
-              selectedColor: const Color(0xffffe3cf),
+              backgroundColor: StarryPalette.chatMenuSurface,
+              selectedColor: TodayColors.of(context).tagBg,
               labelStyle: TextStyle(
                   color: value == option
-                      ? BingoPalette.chatMenuInk
-                      : BingoPalette.muted,
+                      ? TodayColors.of(context).tagFg
+                      : StarryPalette.muted,
                   fontWeight:
                       value == option ? FontWeight.w600 : FontWeight.w400),
               side: BorderSide(
                   color: value == option
-                      ? BingoPalette.chatMenuInk.withValues(alpha: 0.45)
-                      : BingoPalette.chatMenuBorder),
+                      ? TodayColors.of(context).tagFg.withValues(alpha: 0.65)
+                      : StarryPalette.chatMenuBorder),
               label: Text(option),
               selected: value == option,
               onSelected:
@@ -489,7 +491,7 @@ class _CompanionMomentPageState extends State<CompanionMomentPage>
           const SizedBox(height: 12),
           const Center(
               child: Text('故事会自然接着讲，无需回复',
-                  style: TextStyle(fontSize: 12, color: BingoPalette.muted))),
+                  style: TextStyle(fontSize: 12, color: StarryPalette.muted))),
         ],
         if (sleep?.loading == true)
           const Padding(

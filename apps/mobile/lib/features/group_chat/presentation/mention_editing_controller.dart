@@ -1,5 +1,5 @@
-import 'package:bingo/features/stickers/chat_emoji.dart';
-import 'package:bingo/core/theme/app_theme.dart';
+import 'package:starry/features/stickers/chat_emoji.dart';
+import 'package:starry/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 /// Identity belongs to the selected token, never to text that merely looks like @name.
@@ -128,7 +128,7 @@ class MentionEditingController extends TextEditingController {
       spans.add(TextSpan(
           text: text.substring(token.start, token.end),
           style: const TextStyle(
-              color: BingoPalette.primary, fontWeight: FontWeight.w600)));
+              color: StarryPalette.primary, fontWeight: FontWeight.w600)));
       cursor = token.end;
     }
     spans.add(EmojiText.span(text.substring(cursor), editing: true));

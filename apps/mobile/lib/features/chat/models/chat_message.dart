@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:bingo/features/chat/models/chat_location.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
 
 enum ChatRole { user, assistant }
 

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:bingo/features/chat/models/assistant_segments.dart';
+import 'package:starry/features/chat/models/assistant_segments.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

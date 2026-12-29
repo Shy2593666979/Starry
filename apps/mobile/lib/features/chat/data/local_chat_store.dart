@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
-import 'package:bingo/features/chat/models/chat_location.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
 import 'package:flutter/services.dart';
 
 class LocalConversationSummary {
@@ -116,7 +116,7 @@ abstract interface class LocalChatStore {
 }
 
 class AndroidLocalChatStore implements LocalChatStore {
-  static const _channel = MethodChannel('bingo/local_chat');
+  static const _channel = MethodChannel('starry/local_chat');
 
   @override
   Future<LocalConversation?> loadActive(String userId) async {

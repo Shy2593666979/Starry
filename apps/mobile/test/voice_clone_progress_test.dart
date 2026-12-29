@@ -1,4 +1,4 @@
-import 'package:bingo/features/auth/presentation/voice_clone_progress.dart';
+import 'package:starry/features/auth/presentation/voice_clone_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

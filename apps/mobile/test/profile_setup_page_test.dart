@@ -1,8 +1,8 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/auth/presentation/profile_setup_page.dart';
-import 'package:bingo/features/auth/presentation/role_editor_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/presentation/profile_setup_page.dart';
+import 'package:starry/features/auth/presentation/role_editor_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,14 +70,14 @@ void main() {
       (tester) async {
     final gateway = _CustomProfileGateway();
     await tester.pumpWidget(MaterialApp(
-      theme: buildBingoTheme(),
+      theme: buildStarryTheme(),
       home: ProfileSetupPage(
         gateway: gateway,
         profile: const UserProfile(
           id: 'user-1',
           phone: '13800138000',
           username: '小明',
-          assistantName: 'Bingo',
+          assistantName: 'Starry',
           personality: '温柔体贴',
           role: '女朋友',
           onboardingComplete: true,
@@ -88,8 +88,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('我的角色'), findsNothing);
     expect(find.text('创建新角色'), findsNothing);
-    await tester.ensureVisible(find.text('助手角色'));
-    await tester.tap(find.text('助手角色'));
+    await tester.ensureVisible(find.text('人物关系'));
+    await tester.tap(find.text('人物关系'));
     await tester.pumpAndSettle();
     expect(find.text('女朋友'), findsNWidgets(2));
     expect(find.text('倾听搭子'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
 
   testWidgets('assistant selector opens custom editing and creation',
       (tester) async {
-    const device = MethodChannel('bingo/device_tools');
+    const device = MethodChannel('starry/device_tools');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(device, (_) async => null);
     addTearDown(() => messenger.setMockMethodCallHandler(device, null));
@@ -120,7 +120,7 @@ void main() {
           id: 'user-1',
           phone: '13800138000',
           username: '小明',
-          assistantName: 'Bingo',
+          assistantName: 'Starry',
           personality: '温柔体贴',
           role: '女朋友',
           onboardingComplete: true,
@@ -129,8 +129,8 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('助手角色'));
-    await tester.tap(find.text('助手角色'));
+    await tester.ensureVisible(find.text('人物关系'));
+    await tester.tap(find.text('人物关系'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byTooltip('编辑倾听搭子'));
     await tester.tap(find.byTooltip('编辑倾听搭子'));
@@ -155,7 +155,7 @@ void main() {
           id: 'user-1',
           phone: '13800138000',
           username: '小明',
-          assistantName: 'Bingo',
+          assistantName: 'Starry',
           personality: '温柔体贴',
           role: '女朋友',
           onboardingComplete: true,
@@ -177,14 +177,14 @@ void main() {
     final gateway = _ProfileGateway();
     UserProfile? saved;
     await tester.pumpWidget(MaterialApp(
-      theme: buildBingoTheme(),
+      theme: buildStarryTheme(),
       home: ProfileSetupPage(
         gateway: gateway,
         profile: const UserProfile(
           id: 'user-1',
           phone: '13800138000',
           username: '小明',
-          assistantName: 'Bingo',
+          assistantName: 'Starry',
           personality: '温柔体贴',
           role: '女朋友',
           onboardingComplete: true,
@@ -196,14 +196,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('个性化设置'), findsOneWidget);
-    expect(find.text('让 Bingo 更懂你'), findsOneWidget);
+    expect(find.text('让星语更懂你'), findsOneWidget);
     expect(find.text('助手角色'), findsOneWidget);
     expect(find.text('说话风格'), findsOneWidget);
-    expect(find.text('选择你希望 Bingo 扮演的角色'), findsNothing);
-    expect(find.text('选择 Bingo 的性格特征，让对话更符合你的期待'), findsNothing);
+    expect(find.text('选择你希望 Starry 扮演的角色'), findsNothing);
+    expect(find.text('选择 Starry 的性格特征，让对话更符合你的期待'), findsNothing);
 
-    await tester.ensureVisible(find.text('助手角色'));
-    await tester.tap(find.text('助手角色'));
+    await tester.ensureVisible(find.text('人物关系'));
+    await tester.tap(find.text('人物关系'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('朋友'));
     await tester.pumpAndSettle();
@@ -213,6 +213,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(gateway.savedRole, '朋友');
     expect(gateway.savedPersonality, '温柔体贴');
-    expect(saved?.assistantName, 'Bingo');
+    expect(saved?.assistantName, 'Starry');
   });
 }

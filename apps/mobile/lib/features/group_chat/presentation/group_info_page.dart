@@ -1,12 +1,17 @@
-import 'package:bingo/core/appearance/appearance_page.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/widgets/bingo_confirm_dialog.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/design/sketch_controls.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
+import 'package:starry/shared/widgets/chat_record_row.dart';
+import 'package:starry/core/appearance/appearance_page.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/starry_confirm_dialog.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -73,7 +78,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
       final role = await showModalBottomSheet<String>(
           context: context,
           showDragHandle: true,
-          backgroundColor: ApricotScaffold.canvas,
+          backgroundColor: TodayColors.of(context).paper,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          ),
           builder: (context) => SafeArea(
                   child: ListView(shrinkWrap: true, children: [
                 const ListTile(
@@ -97,11 +105,10 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
   }
 
   Future<void> _remove(GroupPerson person) async {
-    final yes = await showBingoConfirmDialog(context,
-        title: '将${person.name}移出群聊？',
+    final yes = await showStarryConfirmDialog(context,
+        title: '将${person.name}移出「${_group.name}」？',
         message: '群内历史发言会保留，搭子的单聊不受影响。',
-        confirmLabel: '移出',
-        icon: Icons.person_remove_outlined,
+        confirmLabel: '移出群聊',
         destructive: true);
     if (yes == true) {
       try {
@@ -115,72 +122,88 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
   }
 
   Future<void> _manageMembers() async {
+    var managing = false;
+    final c = TodayColors.of(context);
+    final members = _group.activeMembers;
     await showModalBottomSheet<void>(
         context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
         showDragHandle: true,
-        backgroundColor: ApricotScaffold.canvas,
-        builder: (sheetContext) => SafeArea(
-            child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ApricotSplitHeader(
-                          '群成员 (${_group.activeMembers.length}/8)',
-                          action: _group.activeMembers.length < 8
-                              ? '添加搭子'
-                              : null,
-                          top: 4,
-                          bottom: 12,
-                          onAction: _group.activeMembers.length < 8
-                              ? () {
-                                  Navigator.pop(sheetContext);
-                                  _add();
-                                }
-                              : null),
-                      ApricotPanel(
-                          child: Column(children: [
-                        for (var i = 0; i < _group.activeMembers.length; i++)
-                          ApricotRow(
-                              title: _group.activeMembers[i].name,
-                              subtitle: '点击移出群聊',
-                              leading: AssistantAvatar(
-                                  role: _group.activeMembers[i].roleName,
-                                  size: 44,
-                                  cornerRadius: 22),
-                              showChevron: false,
-                              trailing: const Icon(
-                                  Icons.remove_circle_outline_rounded,
-                                  size: 18,
-                                  color: ApricotScaffold.muted),
-                              showDivider: true,
-                              onTap: () {
-                                final person = _group.activeMembers[i];
-                                Navigator.pop(sheetContext);
-                                _remove(person);
-                              }),
-                        ApricotRow(
-                            title: '我',
-                            subtitle: _group.humanName,
-                            leading: UserAvatar(
-                                size: 44,
-                                avatarData: widget.userAvatarData,
-                                username: _group.humanName),
-                            showChevron: false,
-                            showDivider: false),
-                      ])),
-                    ]))));
+        backgroundColor: c.paper,
+        shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+        builder: (sheet) => StatefulBuilder(
+            builder: (sheet, update) => SafeArea(
+                child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(sheet).height * .76),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(children: [
+                            Expanded(
+                                child: Text('群成员 (${members.length}/8)',
+                                    style: TextStyle(
+                                        color: c.mainInk,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600))),
+                            if (!managing && members.length < 8)
+                              TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(sheet);
+                                    _add();
+                                  },
+                                  child: const Text('添加搭子')),
+                            TextButton(
+                                onPressed: () =>
+                                    update(() => managing = !managing),
+                                child: Text(managing ? '完成' : '管理'))
+                          ])),
+                      Flexible(
+                          child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                              child: ApricotPanel(
+                                  child: Column(children: [
+                                ApricotRow(
+                                    title: _group.humanName,
+                                    trailingText: '我',
+                                    leading: UserAvatar(
+                                        useAppFallback: true,
+                                        size: 44,
+                                        avatarData: widget.userAvatarData,
+                                        username: _group.humanName),
+                                    showChevron: false),
+                                for (final person in members)
+                                  ApricotRow(
+                                      title: person.name,
+                                      leading: AssistantAvatar(
+                                          role: person.roleName,
+                                          size: 44,
+                                          cornerRadius: 22),
+                                      showChevron: false,
+                                      showDivider: person != members.last,
+                                      trailing: managing
+                                          ? Text('移出',
+                                              style: TextStyle(color: c.danger))
+                                          : null,
+                                      onTap: managing
+                                          ? () {
+                                              Navigator.pop(sheet);
+                                              _remove(person);
+                                            }
+                                          : null),
+                              ]))))
+                    ])))));
   }
 
   Future<void> _clear({bool destroy = false}) async {
-    final yes = await showBingoConfirmDialog(context,
-        title: destroy ? '解散群聊？' : '清空群聊记录？',
-        message: destroy ? '群聊和群记忆将被删除，搭子与单聊仍会保留。' : '将停止当前回复，清空群消息和群记忆，无法恢复。',
-        confirmLabel: '确认',
-        icon: destroy
-            ? Icons.group_remove_outlined
-            : Icons.delete_outline_rounded,
+    final yes = await showStarryConfirmDialog(context,
+        title: destroy ? '解散「${_group.name}」？' : '清空群聊记录和群记忆？',
+        message: destroy
+            ? '群内有 ${_group.activeMembers.length} 位搭子。群聊和群记忆将被删除，无法恢复。搭子与单聊仍会保留。'
+            : '将停止当前回复，清空群消息和群记忆，无法恢复。',
+        confirmLabel: destroy ? '解散群聊' : '清空记录和记忆',
         destructive: true);
     if (yes != true || !mounted) return;
     setState(() => _saving = true);
@@ -209,86 +232,200 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
               initialTab: tab)));
 
   Widget _switchTile(String title, bool value, String key,
-          {String? subtitle, bool showDivider = true}) =>
-      Column(children: [
-        ListTile(
-            title: Text(title, style: ApricotScaffold.rowTitleStyle),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-            subtitle: subtitle == null
-                ? null
-                : Text(subtitle, style: ApricotScaffold.smallStyle),
-            trailing: Transform.scale(
-                scale: 0.82,
-                alignment: Alignment.centerRight,
-                child: CupertinoSwitch(
-                    value: value,
-                    activeTrackColor: ApricotScaffold.accent,
-                    onChanged:
-                        _saving ? null : (v) => _change({key: v}))),
-            onTap: _saving ? null : () => _change({key: !value})),
-        if (showDivider)
-          const Divider(
-              indent: 16,
-              endIndent: 16,
-              height: 1,
-              thickness: 1,
-              color: ApricotScaffold.line),
-      ]);
+      {String? subtitle, bool showDivider = true}) {
+    final c = TodayColors.of(context);
+    return Column(children: [
+      ListTile(
+          minTileHeight: 52,
+          minLeadingWidth: 26,
+          horizontalTitleGap: 12,
+          leading: inkArt(
+              switch (key) {
+                'muted' => 'mini-mute',
+                'pinned' => 'mini-pin',
+                'read_aloud' => 'mini-speaker',
+                _ => 'mini-bubble',
+              },
+              26),
+          title: Text(title,
+              style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: c.textPrimary)),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
+          subtitle: subtitle == null
+              ? null
+              : Text(subtitle,
+                  style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          trailing: Transform.scale(
+              scale: 1,
+              alignment: Alignment.centerRight,
+              child: CupertinoSwitch(
+                  value: value,
+                  activeTrackColor: c.toggleOn,
+                  onChanged: _saving ? null : (v) => _change({key: v}))),
+          onTap: _saving ? null : () => _change({key: !value})),
+      if (showDivider)
+        Divider(
+            indent: 0, endIndent: 0, height: 1, thickness: 1, color: c.divider),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final stackAvatars = <Widget>[
-      for (final person in _group.activeMembers.take(4))
-        AssistantAvatar(
-            role: person.roleName, size: 36, cornerRadius: 18),
-    ];
     return PopScope(
         canPop: !_saving,
         child: ApricotScaffold(
-            appBar: AppBar(title: const Text('群聊信息'), centerTitle: true),
+            appBar: AppBar(
+                toolbarHeight: 66,
+                leading: const BackButton(),
+                title: const Text('群聊信息',
+                    style:
+                        TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                centerTitle: true),
             body: AbsorbPointer(
                 absorbing: _saving,
                 child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                    padding: const EdgeInsets.fromLTRB(14, 20, 14, 28),
                     children: [
-                      ApricotPanel(
-                          featured: true,
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 21, horizontal: 14),
-                          onTap: _manageMembers,
-                          child: Column(children: [
-                            ApricotAvatarStack(
-                                avatars: stackAvatars, size: 36, overlap: 8),
-                            const SizedBox(height: 10),
-                            Text(_group.name,
-                                textAlign: TextAlign.center,
-                                style: ApricotScaffold.h1Style),
-                            const SizedBox(height: 4),
+                      TodayGlassCard(
+                        radius: 22,
+                        padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
+                        onTap: _rename,
+                        child: Row(
+                          children: [
+                            TodayGroupAvatar(
+                                members: _group.activeMembers, size: 86),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _group.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 25,
+                                      fontWeight: FontWeight.w800,
+                                      color:
+                                          TodayColors.of(context).textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '成员 ${_group.activeMembers.length} 人',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w500,
+                                      color:
+                                          TodayColors.of(context).textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            TodayIcon(
+                              TodaySymbol.chevronRight,
+                              size: 21,
+                              color: TodayColors.of(context).textPrimary,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TodayGlassCard(
+                        radius: 22,
+                        padding: const EdgeInsets.fromLTRB(18, 14, 14, 16),
+                        onTap: _manageMembers,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                                '${_group.activeMembers.length} 位搭子 · 管理成员',
-                                style: ApricotScaffold.smallStyle),
-                          ])),
+                              '成员头像',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: TodayColors.of(context).textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Wrap(
+                                    spacing: 16,
+                                    runSpacing: 10,
+                                    children: [
+                                      for (final person
+                                          in _group.activeMembers.take(4))
+                                        Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            AssistantAvatar(
+                                              role: person.roleName,
+                                              size: 78,
+                                              cornerRadius: 39,
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              person.name,
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w600,
+                                                color: TodayColors.of(context)
+                                                    .textPrimary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                TodayIcon(
+                                  TodaySymbol.chevronRight,
+                                  size: 21,
+                                  color: TodayColors.of(context).textPrimary,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       ApricotPanel(
                           child: Column(children: [
                         ApricotRow(
+                            minHeight: 52,
+                            verticalPadding: 9,
+                            leading: inkArt('groups', 26),
                             title: '群聊名称',
                             trailingText: _group.name,
                             onTap: _rename),
+                        _switchTile('消息免打扰', _group.muted, 'muted'),
                         ApricotRow(
+                            minHeight: 52,
+                            verticalPadding: 9,
+                            leading: sketchIcon('search', 26),
                             title: '查找聊天记录',
-                            showDivider: false,
+                            showDivider: true,
                             onTap: () => Navigator.of(context).push<void>(
                                 MaterialPageRoute(
                                     builder: (_) => _GroupSearch(
                                         group: _group,
                                         gateway: widget.gateway)))),
+                        ApricotRow(
+                            minHeight: 52,
+                            verticalPadding: 9,
+                            leading: inkArt('mini-storage', 26),
+                            title: '清空聊天记录',
+                            onTap: _clear,
+                            showDivider: false),
                       ])),
                       const SizedBox(height: 12),
                       ApricotPanel(
                           child: Column(children: [
-                        _switchTile('消息免打扰', _group.muted, 'muted'),
                         _switchTile('置顶聊天', _group.pinned, 'pinned'),
                         _switchTile('开启声音', _group.readAloud, 'read_aloud',
                             subtitle: '自动播放新回复'),
@@ -300,20 +437,13 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                         const SizedBox(height: 12),
                         ApricotPanel(
                             child: ApricotRow(
+                                minHeight: 52,
+                                verticalPadding: 9,
+                                leading: inkArt('palette', 26),
                                 title: '聊天外观',
                                 showDivider: false,
                                 onTap: () => _appearance(2))),
                       ],
-                      const SizedBox(height: 12),
-                      ApricotPanel(
-                          onTap: _clear,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: const Center(
-                              child: Text('清空聊天记录',
-                                  style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w500,
-                                      color: ApricotScaffold.danger)))),
                       const SizedBox(height: 12),
                       ApricotPanel(
                           child: Theme(
@@ -325,11 +455,17 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                                   title: const Text('更多设置',
                                       style: ApricotScaffold.rowValueStyle),
                                   children: [
-                                    _switchTile('支持 @ 指定回复',
-                                        _group.mentionsEnabled, 'mentions_enabled'),
-                                    _switchTile('主动开启话题',
-                                        _group.proactiveEnabled, 'proactive_enabled'),
+                                    _switchTile(
+                                        '支持 @ 指定回复',
+                                        _group.mentionsEnabled,
+                                        'mentions_enabled'),
+                                    _switchTile(
+                                        '主动开启话题',
+                                        _group.proactiveEnabled,
+                                        'proactive_enabled'),
                                     ApricotRow(
+                                        minHeight: 52,
+                                        verticalPadding: 9,
                                         title: _group.archived
                                             ? '会话已暂停，发消息后继续'
                                             : '暂停会话',
@@ -337,7 +473,8 @@ class _GroupInfoPageState extends State<GroupInfoPage> {
                                         showChevron: !_group.archived,
                                         onTap: _group.archived
                                             ? null
-                                            : () => _change({'archived': true})),
+                                            : () =>
+                                                _change({'archived': true})),
                                   ]))),
                       const SizedBox(height: 16),
                       Center(
@@ -360,6 +497,7 @@ class _GroupSearch extends StatefulWidget {
 }
 
 class _GroupSearchState extends State<_GroupSearch> {
+  final _focus = FocusNode();
   final _query = TextEditingController();
   final _messages = <GroupChatMessage>[];
   bool _loading = true, _failed = false, _more = false;
@@ -372,6 +510,7 @@ class _GroupSearchState extends State<_GroupSearch> {
 
   @override
   void dispose() {
+    _focus.dispose();
     _query.dispose();
     super.dispose();
   }
@@ -406,42 +545,79 @@ class _GroupSearchState extends State<_GroupSearch> {
   Widget build(BuildContext context) {
     final query = _query.text.trim().toLowerCase();
     final filtered = _messages
-        .where(
-            (m) => ('${m.name} ${m.content}').toLowerCase().contains(query))
+        .where((m) => ('${widget.group.senderNameFor(m)} ${m.content}')
+            .toLowerCase()
+            .contains(query))
         .toList();
+    void reset() {
+      setState(_query.clear);
+      _focus.requestFocus();
+    }
+
     return ApricotScaffold(
-        appBar: AppBar(title: const Text('查找聊天记录'), centerTitle: true),
+        appBar: AppBar(
+            title: const Text('查找聊天记录',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+            toolbarHeight: 66,
+            centerTitle: true),
+        bottomNavigationBar:
+            query.isEmpty || MediaQuery.viewInsetsOf(context).bottom > 0
+                ? null
+                : ApricotFooter(
+                    bottom: 24,
+                    child: SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                            onPressed: reset, child: const Text('重新搜索')))),
         body: Column(children: [
-          Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: TextField(
-                  controller: _query,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                      hintText: '搜索群聊内容或成员',
-                      prefixIcon: Icon(Icons.search_rounded,
-                          color: ApricotScaffold.searchHint)))),
+          ChatSearchHeader(
+              input: _query,
+              focus: _focus,
+              onSearch: (_) => setState(() {}),
+              reset: reset,
+              count: query.isEmpty ? 0 : filtered.length,
+              hint: '搜索群聊内容或成员'),
           Expanded(
               child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 24),
                   children: [
-                for (final m in filtered)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: ApricotPanel(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 14),
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(m.name,
-                                    style: ApricotScaffold.rowTitleStyle),
-                                const SizedBox(height: 4),
-                                Text(m.content,
-                                    maxLines: 4,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: ApricotScaffold.paragraphStyle),
-                              ]))),
+                if (filtered.isNotEmpty)
+                  TodayGlassCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Column(children: [
+                        for (final (index, m) in filtered.indexed)
+                          ChatRecordRow(
+                              title: widget.group.senderNameFor(m),
+                              avatar: m.type == 'assistant'
+                                  ? TodayCircleAvatar(
+                                      role: widget.group.members
+                                          .where((p) => p.id == m.roleId)
+                                          .firstOrNull
+                                          ?.roleName,
+                                      size: 62)
+                                  : ClipOval(
+                                      child: UserAvatar(
+                                          useAppFallback: true,
+                                          username: m.name,
+                                          avatarData: null,
+                                          size: 62)),
+                              preview: m.content,
+                              time: m.createdAt,
+                              query: query,
+                              divider: index < filtered.length - 1,
+                              onTap: () => showModalBottomSheet<void>(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  builder: (context) => SafeArea(
+                                      child: SingleChildScrollView(
+                                          padding: const EdgeInsets.all(24),
+                                          child: SelectableText(m.content)))))
+                      ])),
+                if (filtered.isEmpty &&
+                    _messages.isNotEmpty &&
+                    !_loading &&
+                    !_failed)
+                  const Center(child: Text('当前已加载的记录中没有匹配内容')),
                 if (!_loading && !_failed && _messages.isEmpty)
                   const Padding(
                       padding: EdgeInsets.all(24),

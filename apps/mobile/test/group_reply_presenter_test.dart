@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/group_chat/presentation/group_reply_presenter.dart';
+import 'package:starry/features/chat/data/reply_audio_player.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/group_chat/presentation/group_reply_presenter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

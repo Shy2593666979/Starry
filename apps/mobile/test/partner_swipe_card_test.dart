@@ -1,6 +1,6 @@
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/shared/widgets/partner_swipe_card.dart';
-import 'package:bingo/shared/widgets/partner_action_icon.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/shared/widgets/partner_swipe_card.dart';
+import 'package:starry/shared/widgets/partner_action_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

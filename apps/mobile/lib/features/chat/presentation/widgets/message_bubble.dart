@@ -1,23 +1,24 @@
-import 'package:bingo/features/chat/presentation/widgets/report_card.dart';
-import 'package:bingo/features/chat/presentation/widgets/route_card.dart';
-import 'package:bingo/features/chat/presentation/widgets/place_card.dart';
-import 'package:bingo/features/stickers/chat_emoji.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_typing_hint.dart';
-import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
-import 'package:bingo/core/design/chat_scene.dart';
-import 'package:bingo/features/chat/presentation/widgets/reply_images.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
-import 'package:bingo/features/stickers/sticker.dart';
-import 'package:bingo/features/stickers/sticker_widgets.dart';
-import 'package:bingo/core/appearance/chat_appearance.dart';
+import 'package:starry/features/chat/presentation/widgets/report_card.dart';
+import 'package:starry/features/chat/presentation/widgets/route_card.dart';
+import 'package:starry/features/chat/presentation/widgets/place_card.dart';
+import 'package:starry/features/chat/presentation/widgets/music_card.dart';
+import 'package:starry/features/stickers/chat_emoji.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_typing_hint.dart';
+import 'package:starry/features/chat/presentation/widgets/local_message_view.dart';
+import 'package:starry/core/design/chat_scene.dart';
+import 'package:starry/features/chat/presentation/widgets/reply_images.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
+import 'package:starry/features/stickers/sticker.dart';
+import 'package:starry/features/stickers/sticker_widgets.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/models/chat_message.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/chat/models/chat_message.dart';
 import 'package:flutter/material.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/features/chat/presentation/widgets/companion_moment_card.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
+import 'package:starry/features/chat/presentation/widgets/companion_moment_card.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
@@ -44,6 +45,9 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUser = message.role == ChatRole.user;
     final defaultStyle = AppearanceScope.of(context).bubble == 'mint';
+    final c = TodayColors.of(context);
+    final bubbleTextColor =
+        defaultStyle ? ChatScene.messageInk(c, isUser) : ChatScene.ink;
     final parts = !isUser &&
             (contentOverride == null ||
                 routeMarkerPattern.hasMatch(message.content)) &&
@@ -81,27 +85,31 @@ class MessageBubble extends StatelessWidget {
     }
     final legacy = ChatSticker.parse(message.content);
     final route = parts.firstOrNull?.routeId;
-    final sticker = route != null
-        ? Flexible(
-            child: parts.first.isReport
-                ? ReportCard(
-                    key: ValueKey(route), id: route, token: imageAccessToken)
-                : parts.first.isPlace
-                    ? PlaceCard(
+    final sticker = parts.firstOrNull?.isMusic == true
+        ? Flexible(child: MusicCard(parts.first.value))
+        : route != null
+            ? Flexible(
+                child: parts.first.isReport
+                    ? ReportCard(
                         key: ValueKey(route),
                         id: route,
                         token: imageAccessToken)
-                    : RouteCard(
-                        key: ValueKey(route),
-                        id: route,
-                        token: imageAccessToken))
-        : legacy != null
-            ? StickerMessageView(legacy)
-            : contentOverride == null &&
-                    message.imageId == null &&
-                    message.imageBytes == null
-                ? EmojiText.bare(message.content)
-                : null;
+                    : parts.first.isPlace
+                        ? PlaceCard(
+                            key: ValueKey(route),
+                            id: route,
+                            token: imageAccessToken)
+                        : RouteCard(
+                            key: ValueKey(route),
+                            id: route,
+                            token: imageAccessToken))
+            : legacy != null
+                ? StickerMessageView(legacy)
+                : contentOverride == null &&
+                        message.imageId == null &&
+                        message.imageBytes == null
+                    ? EmojiText.bare(message.content)
+                    : null;
     if (sticker != null) {
       return Align(
           alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -109,34 +117,29 @@ class MessageBubble extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: route == null
-                      ? CrossAxisAlignment.start
-                      : CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (!isUser) ...[
                       ChatPortrait(
                           key: ValueKey('chat-message-avatar-${message.id}'),
                           onTap: onAvatarTap,
                           onLongPress: onAvatarLongPress,
-                          size: 36,
-                          child: AssistantAvatar(
+                          size: AppearanceScope.messageAvatarSize(context),
+                          child: TodayCircleAvatar(
                               role: message.assistantRole ?? assistantRole,
-                              size: 36)),
-                      const SizedBox(width: 6)
+                              size:
+                                  AppearanceScope.messageAvatarSize(context))),
+                      SizedBox(width: defaultStyle ? 8 : 6)
                     ],
                     sticker,
                   ])));
     }
 
     final bubble = ConstrainedBox(
-        constraints: BoxConstraints(
-            maxWidth: math.min(defaultStyle ? 480 : 560,
-                MediaQuery.sizeOf(context).width * (defaultStyle ? .72 : .8))),
-        child: _MessageSurface(
+        constraints: ChatMessageSurface.constraintsFor(context),
+        child: ChatMessageSurface(
           isUser: isUser,
           isMedia: message.imageBytes != null || message.imageId != null,
-          padding: EdgeInsets.symmetric(
-              horizontal: 12, vertical: defaultStyle ? 8 : 10),
           child: contentOverride ??
               (message.content.isEmpty
                   ? const TypingDots()
@@ -160,13 +163,9 @@ class MessageBubble extends StatelessWidget {
                             message.content != '[图片]')
                           EmojiText.message(
                             message.content,
-                            style: TextStyle(
-                              color: ChatScene.ink,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w400,
-                              height: defaultStyle ? 1.38 : 1.4,
-                              letterSpacing: 0,
-                            ),
+                            style: ChatScene.messageText.copyWith(
+                                color: bubbleTextColor,
+                                height: defaultStyle ? null : 1.4),
                           ),
                         if (message.status ==
                             ChatMessageStatus.interrupted) ...[
@@ -174,7 +173,7 @@ class MessageBubble extends StatelessWidget {
                           Text(
                             '已中断',
                             style: TextStyle(
-                              color: BingoPalette.ink.withValues(alpha: 0.48),
+                              color: c.textSecondary,
                               fontSize: 11,
                             ),
                           ),
@@ -186,51 +185,47 @@ class MessageBubble extends StatelessWidget {
     final content = parts.any((part) => part.isImage)
         ? ConstrainedBox(
             constraints: BoxConstraints(
-                maxWidth: MediaQuery.sizeOf(context).width * .72),
+                maxWidth: math.min(
+                    defaultStyle ? 274.0 : 261.0,
+                    MediaQuery.sizeOf(context).width *
+                        (defaultStyle ? .70 : .72))),
             child: ReplyImages(
                 parts: parts,
-                textBuilder: (text) => _MessageSurface(
+                textBuilder: (text) => ChatMessageSurface(
                     isUser: false,
-                    isMedia: false,
-                    padding: EdgeInsets.symmetric(
-                        horizontal: 12, vertical: defaultStyle ? 8 : 10),
                     child: EmojiText.message(text,
-                        style: TextStyle(
-                            color: ChatScene.ink,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w400,
-                            height: defaultStyle ? 1.38 : 1.4,
-                            letterSpacing: 0)))))
+                        style: ChatScene.messageText.copyWith(
+                            color: bubbleTextColor,
+                            height: defaultStyle ? null : 1.4)))))
         : bubble;
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Padding(
         padding: EdgeInsets.only(
             top: defaultStyle
-                ? 7
+                ? 0
                 : showAvatar
                     ? 5
                     : 1,
-            bottom: defaultStyle ? 7 : 4),
+            bottom: defaultStyle ? 12 : 4),
         child: isUser
             ? content
             : Row(
-                crossAxisAlignment: defaultStyle
-                    ? CrossAxisAlignment.end
-                    : CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Padding(
                     padding: EdgeInsets.only(right: defaultStyle ? 8 : 6),
                     child: showAvatar || defaultStyle
-                        ? ChatPortrait(
+                        ? GestureDetector(
                             key: ValueKey('chat-message-avatar-${message.id}'),
                             onTap: onAvatarTap,
                             onLongPress: onAvatarLongPress,
-                            size: defaultStyle ? 32 : 36,
-                            child: AssistantAvatar(
-                                role: message.assistantRole ?? assistantRole,
-                                size: defaultStyle ? 32 : 36))
+                            child: TodayCircleAvatar(
+                              role: message.assistantRole ?? assistantRole,
+                              size: AppearanceScope.messageAvatarSize(context),
+                            ),
+                          )
                         : const SizedBox.square(dimension: 36),
                   ),
                   Flexible(child: VoiceBar.decorate(contentOverride, content)),
@@ -241,22 +236,34 @@ class MessageBubble extends StatelessWidget {
   }
 }
 
-class _MessageSurface extends StatelessWidget {
-  const _MessageSurface({
+class ChatMessageSurface extends StatelessWidget {
+  const ChatMessageSurface({
     required this.isUser,
-    required this.isMedia,
-    required this.padding,
+    this.isMedia = false,
     required this.child,
+    super.key,
   });
 
   final bool isUser, isMedia;
-  final EdgeInsets padding;
   final Widget child;
+
+  static BoxConstraints constraintsFor(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return BoxConstraints(
+        maxWidth: AppearanceScope.of(context).bubble == 'mint'
+            ? math.min(274.0, width * .70)
+            : math.min(560.0, width * .8));
+  }
 
   @override
   Widget build(BuildContext context) => isMedia
       ? child
-      : BubbleSurface(isUser: isUser, padding: padding, child: child);
+      : BubbleSurface(
+          isUser: isUser,
+          padding: AppearanceScope.of(context).bubble == 'mint'
+              ? const EdgeInsets.symmetric(horizontal: 11, vertical: 9)
+              : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: child);
 }
 
 class CallRecordTile extends StatelessWidget {
@@ -274,6 +281,9 @@ class CallRecordTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppearanceScope.skin(context).id == 'mint'
+        ? TodayColors.of(context)
+        : TodayColors.light;
     final duration = Duration(seconds: message.callDurationSeconds ?? 0);
     final minutes = duration.inMinutes.toString().padLeft(2, '0');
     final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
@@ -299,7 +309,7 @@ class CallRecordTile extends StatelessWidget {
                     ? Icons.call_end_rounded
                     : Icons.call_rounded,
                 size: 23,
-                color: BingoPalette.ink,
+                color: c.bubbleText,
               ),
               const SizedBox(width: 10),
               Flexible(
@@ -310,7 +320,7 @@ class CallRecordTile extends StatelessWidget {
                   Text(
                     '语音通话',
                     style: TextStyle(
-                      color: BingoPalette.ink,
+                      color: c.bubbleText,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -319,7 +329,7 @@ class CallRecordTile extends StatelessWidget {
                   Text(
                     '$statusLabel  $minutes:$seconds',
                     style: TextStyle(
-                      color: BingoPalette.muted,
+                      color: c.textSecondary,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -337,18 +347,18 @@ class CallRecordTile extends StatelessWidget {
             ? bubble
             : Row(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(right: 6, bottom: 0),
+                    padding: const EdgeInsets.only(right: 8),
                     child: ChatPortrait(
                         key: ValueKey('chat-message-avatar-${message.id}'),
                         onTap: onAvatarTap,
                         onLongPress: onAvatarLongPress,
-                        size: 36,
-                        child: AssistantAvatar(
+                        size: AppearanceScope.messageAvatarSize(context),
+                        child: TodayCircleAvatar(
                             role: message.assistantRole ?? assistantRole,
-                            size: 36)),
+                            size: AppearanceScope.messageAvatarSize(context))),
                   ),
                   Flexible(child: bubble),
                 ],
@@ -393,14 +403,16 @@ class AssistantTypingBubble extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.only(right: 6, bottom: 0),
+              padding: const EdgeInsets.only(right: 8),
               child: ChatPortrait(
-                  size: 36,
-                  child: AssistantAvatar(role: assistantRole, size: 36)),
+                  size: AppearanceScope.messageAvatarSize(context),
+                  child: TodayCircleAvatar(
+                      role: assistantRole,
+                      size: AppearanceScope.messageAvatarSize(context))),
             ),
             BubbleSurface(
               isUser: false,

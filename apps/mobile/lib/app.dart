@@ -1,38 +1,39 @@
-import 'package:bingo/features/chat/presentation/widgets/chat_map_cache.dart';
-import 'package:bingo/features/stickers/sticker_widgets.dart';
-import 'package:bingo/core/widgets/startup_reveal.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_map_cache.dart';
+import 'package:starry/features/stickers/sticker_widgets.dart';
+import 'package:starry/core/widgets/startup_reveal.dart';
 import 'dart:async';
 
-import 'package:bingo/core/config/app_config.dart';
-import 'package:bingo/core/device/device_tool_executor.dart';
-import 'package:bingo/core/preferences/call_preferences_store.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/core/push/push_registration_service.dart';
-import 'package:bingo/features/app_shell.dart';
-import 'package:bingo/features/auth/data/auth_token_store.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/auth/presentation/auth_page.dart';
-import 'package:bingo/features/auth/presentation/user_setup_page.dart';
-import 'package:bingo/features/auth/presentation/companion_selection_page.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/local_chat_store.dart';
-import 'package:bingo/features/chat/data/companion_reminders.dart';
-import 'package:bingo/features/chat/presentation/chat_controller.dart';
+import 'package:starry/core/config/app_config.dart';
+import 'package:starry/core/device/device_tool_executor.dart';
+import 'package:starry/core/preferences/call_preferences_store.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/push/push_registration_service.dart';
+import 'package:starry/features/app_shell.dart';
+import 'package:starry/features/auth/data/auth_token_store.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/auth/presentation/auth_page.dart';
+import 'package:starry/features/auth/presentation/user_setup_page.dart';
+import 'package:starry/features/auth/presentation/companion_selection_page.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/local_chat_store.dart';
+import 'package:starry/features/chat/data/companion_reminders.dart';
+import 'package:starry/features/chat/presentation/chat_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:bingo/core/role_avatar_store.dart';
+import 'package:starry/core/role_avatar_store.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-class BingoApp extends StatefulWidget {
-  const BingoApp({this.tokenStore, super.key});
+class StarryApp extends StatefulWidget {
+  const StarryApp({this.tokenStore, super.key});
 
   final TokenStore? tokenStore;
 
   @override
-  State<BingoApp> createState() => _BingoAppState();
+  State<StarryApp> createState() => _StarryAppState();
 }
 
-class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
+class _StarryAppState extends State<StarryApp> with WidgetsBindingObserver {
   late final AppConfig _config;
   late final HttpApiGateway _gateway;
   late final ChatController _controller;
@@ -41,6 +42,7 @@ class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
   late final PushRegistrationService _pushRegistration;
   late final CallPreferencesStore _callPreferencesStore;
   bool _sessionResolved = false;
+  String? _restoreError;
   bool _callCaptionsEnabled = false;
   UserProfile? _profile;
   Timer? _engagementTimer;
@@ -94,44 +96,59 @@ class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _gateway.resumeConnections();
+      _pushRegistration.resume();
       unawaited(_controller.syncActiveConversation());
       unawaited(_controller.refreshEngagement());
     }
   }
 
   Future<void> _restoreSession() async {
+    if (_sessionResolved) {
+      setState(() {
+        _sessionResolved = false;
+        _restoreError = null;
+      });
+    }
     try {
       final token = await _tokenStore.read();
-      if (token != null) {
-        _gateway.accessToken = token;
-        _profile = await _gateway.getProfile();
-        _controller.setAssistantRole(_profile!.role);
-        await _controller.bindAccount(_profile!.id, waitForSync: false);
-        if (_profile!.onboardingComplete &&
-            _profile!.birthday != null &&
-            _profile!.companionSelectionComplete) {
-          await _pushRegistration.activate();
-        }
+      if (token == null || !mounted) return;
+      _gateway.accessToken = token;
+      final UserProfile profile;
+      try {
+        profile = await _gateway.getProfile();
+      } on ApiException catch (error) {
+        if (error.statusCode != 401) rethrow;
+        _gateway.accessToken = null;
+        await _tokenStore.clear();
+        return;
       }
-    } on Exception {
+      if (!mounted) return;
+      await _bindProfile(profile);
+    } on Exception catch (error) {
       _gateway.accessToken = null;
-      await _tokenStore.clear();
+      _restoreError = authFailureMessage(error);
     } finally {
       if (mounted) setState(() => _sessionResolved = true);
     }
   }
 
-  Future<void> _onAuthenticated(AuthResult result) async {
-    _gateway.accessToken = result.accessToken;
-    await _tokenStore.write(result.accessToken);
-    _controller.setAssistantRole(result.user.role);
-    await _controller.bindAccount(result.user.id);
-    if (result.user.onboardingComplete &&
-        result.user.birthday != null &&
-        result.user.companionSelectionComplete) {
-      await _pushRegistration.activate();
+  Future<void> _bindProfile(UserProfile profile) async {
+    _controller.setAssistantRole(profile.role);
+    await _controller.bindAccount(profile.id, waitForSync: false);
+    if (!mounted) return;
+    if (profile.onboardingComplete &&
+        profile.birthday != null &&
+        profile.companionSelectionComplete) {
+      unawaited(_pushRegistration.activate());
     }
-    if (mounted) setState(() => _profile = result.user);
+    setState(() => _profile = profile);
+  }
+
+  Future<void> _onAuthenticated(AuthResult result) async {
+    await _tokenStore.write(result.accessToken);
+    if (!mounted) return;
+    _gateway.accessToken = result.accessToken;
+    await _bindProfile(result.user);
   }
 
   Future<void> _logout() async {
@@ -171,7 +188,7 @@ class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
     _controller.unbindUser();
     try {
       if (userId != null) {
-        await const MethodChannel('bingo/local_chat')
+        await const MethodChannel('starry/local_chat')
             .invokeMethod<void>('deleteAccountData', {'user_id': userId});
       }
     } on PlatformException {
@@ -188,6 +205,7 @@ class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _engagementTimer?.cancel();
+    _pushRegistration.dispose();
     _gateway.close();
     unawaited(_localChatStore.close());
     _controller.dispose();
@@ -196,32 +214,34 @@ class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Bingo',
-      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-          systemStatusBarContrastEnforced: false,
-          systemNavigationBarColor: Colors.transparent,
-          systemNavigationBarIconBrightness: Brightness.dark,
-        ),
-        child: StickerScope(
-            gateway: _gateway, child: child ?? const SizedBox.shrink()),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: StarryThemeController.instance,
+      builder: (context, themeMode, _) => MaterialApp(
+        title: '星语',
+        builder: (context, child) {
+          final c = TodayColors.of(context);
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: c.systemOverlayStyle,
+            child: StickerScope(
+                gateway: _gateway, child: child ?? const SizedBox.shrink()),
+          );
+        },
+        locale: const Locale('zh', 'CN'),
+        supportedLocales: const [Locale('zh', 'CN')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        debugShowCheckedModeBanner: false,
+        theme: buildStarryTheme(),
+        darkTheme: buildStarryDarkTheme(),
+        themeMode: themeMode,
+        home: StartupReveal(builder: _buildHome),
       ),
-      locale: const Locale('zh', 'CN'),
-      supportedLocales: const [Locale('zh', 'CN')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      debugShowCheckedModeBanner: false,
-      theme: buildBingoTheme(),
-      home: StartupReveal(builder: _buildHome),
     );
   }
 
   Widget _buildHome(VoidCallback onReady) {
     if (!_sessionResolved) {
-      return const ColoredBox(color: Colors.white);
+      return const TodayBackdrop(
+          child: Center(child: CircularProgressIndicator()));
     }
     final profile = _profile;
     if (profile == null ||
@@ -231,6 +251,25 @@ class _BingoAppState extends State<BingoApp> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) onReady();
       });
+    }
+    if (_restoreError case final String message) {
+      return TodayBackdrop(
+          child: Scaffold(
+              backgroundColor: Colors.transparent,
+              body: Center(
+                  child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(message, textAlign: TextAlign.center),
+                        const SizedBox(height: 18),
+                        FilledButton(
+                            onPressed: _restoreSession,
+                            child: const Text('重新连接')),
+                        TextButton(
+                            onPressed: () =>
+                                setState(() => _restoreError = null),
+                            child: const Text('使用其他账号登录')),
+                      ])))));
     }
     if (profile == null) {
       return AuthPage(

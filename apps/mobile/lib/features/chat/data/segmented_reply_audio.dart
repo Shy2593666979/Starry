@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:typed_data';
 
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
+import 'package:starry/features/chat/data/reply_audio_player.dart';
 
 class SegmentedReplyAudio {
   SegmentedReplyAudio(this.player, {required this.onError, this.onStarted});

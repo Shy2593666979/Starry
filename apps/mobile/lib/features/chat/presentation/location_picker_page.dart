@@ -1,10 +1,12 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/design/sketch_controls.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/models/chat_location.dart';
-import 'package:bingo/features/chat/presentation/widgets/companion_map.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
+import 'package:starry/features/chat/presentation/widgets/companion_map.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -57,8 +59,8 @@ class LocationPickerPage extends StatefulWidget {
 }
 
 class _LocationPickerPageState extends State<LocationPickerPage> {
-  static const _channel = MethodChannel('bingo/region_location');
-  static const _mapChannel = MethodChannel('bingo/map_capability');
+  static const _channel = MethodChannel('starry/region_location');
+  static const _mapChannel = MethodChannel('starry/map_capability');
   static final _snapshots = Expando<_LocationSnapshot>();
   static bool _nativeConsent = false;
   final _search = TextEditingController();
@@ -108,8 +110,9 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
             context: context,
             builder: (context) => AlertDialog(
                   title: const Text('使用高德地图'),
-                  content: const Text('动态地图由高德提供。使用时，高德会处理设备和网络信息以加载地图及验证服务。'
-                      '定位仍由手机系统获取，仅在你确认发送后将选中地点交给搭子。你也可以选择暂不使用动态地图。'),
+                  scrollable: true,
+                  content: const Text(
+                      '动态地图可选，暂不使用也可以搜索地点。\n\n高德会处理设备和网络信息，用于加载地图和验证服务。定位由手机系统获取。\n\n仅当你确认发送时，选中的地点才会发给搭子。'),
                   actions: [
                     TextButton(
                         onPressed: () =>
@@ -318,13 +321,20 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   Widget _staticMap(double width, double height) {
     final center = _center;
     if (center == null) {
-      return const ColoredBox(
-          color: ApricotScaffold.paper,
+      final c = TodayColors.of(context);
+      return ColoredBox(
+          color: c.solidSurface,
           child: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.map_outlined, color: BingoPalette.muted, size: 44),
-            SizedBox(height: 12),
-            Text('正在定位，可先搜索地点', style: TextStyle(color: BingoPalette.muted)),
+            Icon(Icons.map_outlined, color: c.subInk, size: 40),
+            const SizedBox(height: 10),
+            Text(_busy && _locating ? '正在定位，可先搜索地点' : '搜索地点或重新定位',
+                style: TextStyle(color: c.subInk)),
+            if (!_busy)
+              TextButton.icon(
+                  onPressed: () => _locate(retry: true),
+                  icon: const Icon(Icons.my_location_rounded, size: 17),
+                  label: const Text('重新定位')),
           ])));
     }
     final uri = Uri.parse(widget.gateway.locationMapUrl(center, zoom: _zoom));
@@ -384,7 +394,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                     ? child
                     : const Center(
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: BingoPalette.mintPrimary)),
+                            strokeWidth: 2, color: StarryPalette.mintPrimary)),
                 errorBuilder: (_, error, trace) => Center(
                     child: TextButton.icon(
                         onPressed: () {
@@ -479,7 +489,12 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                               onPressed: () =>
                                                   Navigator.pop(context),
                                               style: TextButton.styleFrom(
-                                                  foregroundColor: Colors.white,
+                                                  backgroundColor:
+                                                      TodayColors.of(context)
+                                                          .solidSurface,
+                                                  foregroundColor:
+                                                      TodayColors.of(context)
+                                                          .mainInk,
                                                   padding: const EdgeInsets
                                                       .symmetric(
                                                       horizontal: 12),
@@ -520,7 +535,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                                 _locate(retry: true),
                                             icon: const Icon(
                                                 Icons.my_location_rounded,
-                                                color: BingoPalette
+                                                color: StarryPalette
                                                     .mintPrimary)))),
                                 if (_fromCache || _center == null)
                                   Positioned(
@@ -537,7 +552,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                               textAlign: TextAlign.end,
                                               style: const TextStyle(
                                                   fontSize: 10,
-                                                  color: BingoPalette.muted)))),
+                                                  color: StarryPalette.muted)))),
                               ]))),
                   Expanded(
                       child: Material(
@@ -556,8 +571,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                       counterText: '',
                                       filled: true,
                                       fillColor: const Color(0xFFF1F5F3),
-                                      prefixIcon:
-                                          const Icon(Icons.search_rounded),
+                                      prefixIcon: sketchIcon('search', 25),
                                       contentPadding:
                                           const EdgeInsets.symmetric(
                                               vertical: 10, horizontal: 14),
@@ -569,15 +583,15 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                           borderRadius:
                                               BorderRadius.circular(10),
                                           borderSide: const BorderSide(
-                                              color: BingoPalette.mintPrimary,
+                                              color: StarryPalette.mintPrimary,
                                               width: 1))),
                                 )),
                             SizedBox(
                                 height: 2,
                                 child: _busy
                                     ? const LinearProgressIndicator(
-                                        color: BingoPalette.mintPrimary,
-                                        backgroundColor: BingoPalette.mintTint)
+                                        color: StarryPalette.mintPrimary,
+                                        backgroundColor: StarryPalette.mintTint)
                                     : null),
                             Expanded(
                                 child: ListView(
@@ -590,7 +604,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                         child: Text(_error!,
                                             style: const TextStyle(
                                                 fontSize: 12,
-                                                color: BingoPalette.muted))),
+                                                color: StarryPalette.muted))),
                                   if (_busy && _places.isEmpty)
                                     Padding(
                                         padding: const EdgeInsets.all(20),
@@ -600,7 +614,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                                 : '正在查询地点…',
                                             style: const TextStyle(
                                                 fontSize: 12,
-                                                color: BingoPalette.muted))),
+                                                color: StarryPalette.muted))),
                                   if (!_busy &&
                                       _places.isEmpty &&
                                       _error == null)
@@ -609,7 +623,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                         child: Text('搜索一个地点，或在地图上选择位置',
                                             style: TextStyle(
                                                 fontSize: 12,
-                                                color: BingoPalette.muted))),
+                                                color: StarryPalette.muted))),
                                   for (final place in _places)
                                     Column(children: [
                                       ListTile(
@@ -630,12 +644,12 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                   fontSize: 12,
-                                                  color: BingoPalette.muted,
+                                                  color: StarryPalette.muted,
                                                   height: 1.6)),
                                           trailing: selected == place
                                               ? const Icon(Icons.check_rounded,
                                                   color:
-                                                      BingoPalette.mintPrimary,
+                                                      StarryPalette.mintPrimary,
                                                   size: 23)
                                               : null,
                                           onTap: _busy
@@ -678,7 +692,7 @@ class _LocationPin extends StatelessWidget {
         const Positioned(
             top: 0,
             child: Icon(Icons.location_on_rounded,
-                size: 54, color: BingoPalette.mintPrimary)),
+                size: 54, color: StarryPalette.mintPrimary)),
         Positioned(
             top: 13,
             child: Container(
@@ -692,7 +706,7 @@ class _LocationPin extends StatelessWidget {
                 width: 6,
                 height: 22,
                 decoration: BoxDecoration(
-                    color: BingoPalette.mintPrimary,
+                    color: StarryPalette.mintPrimary,
                     borderRadius: BorderRadius.circular(4)))),
       ]));
 }

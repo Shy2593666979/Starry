@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:bingo/features/chat/models/chat_location.dart';
+import 'package:starry/features/chat/models/chat_location.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 
 Future<void> prewarmCompanionMap() async {
   try {
-    await const MethodChannel('bingo/map_capability')
+    await const MethodChannel('starry/map_capability')
         .invokeMethod<void>('prewarm');
   } on MissingPluginException {
     return;
@@ -55,7 +55,7 @@ class _CompanionMapState extends State<CompanionMap> {
   }
 
   void _created(int id) {
-    _channel = MethodChannel('bingo/map/$id');
+    _channel = MethodChannel('starry/map/$id');
     _channel!.setMethodCallHandler((call) async {
       if (!mounted) return;
       switch (call.method) {
@@ -104,7 +104,7 @@ class _CompanionMapState extends State<CompanionMap> {
 
   @override
   Widget build(BuildContext context) => AndroidView(
-        viewType: 'bingo/companion_map',
+        viewType: 'starry/companion_map',
         onPlatformViewCreated: _created,
         creationParams: {
           'longitude': widget.center.longitude,

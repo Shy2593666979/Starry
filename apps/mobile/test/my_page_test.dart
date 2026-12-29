@@ -1,8 +1,8 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/settings/presentation/my_page.dart';
-import 'package:bingo/shared/widgets/companion_records_icon.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/settings/presentation/my_page.dart';
+import 'package:starry/shared/widgets/companion_records_icon.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,7 +23,7 @@ void main() {
     var userEdited = false;
     var settingsOpened = false;
     await tester.pumpWidget(MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: MyPage(
             profile: profile,
             onEditUser: (_) async {

@@ -1,15 +1,26 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/shared/widgets/today_avatars.dart';
 import 'package:flutter/material.dart';
 
 class PersonalityPage extends StatefulWidget {
-  const PersonalityPage(
-      {required this.options, required this.save, this.selected, super.key});
+  const PersonalityPage({
+    required this.options,
+    required this.save,
+    this.selected,
+    this.companionName,
+    this.companionRole,
+    super.key,
+  });
+
   final List<String> options;
   final String? selected;
   final Future<UserProfile> Function(String) save;
+  final String? companionName;
+  final String? companionRole;
 
   @override
   State<PersonalityPage> createState() => _PersonalityPageState();
@@ -24,14 +35,7 @@ class _PersonalityPageState extends State<PersonalityPage> {
     '沉稳克制': '有条理，也有耐心',
     '尖酸刻薄': '说话直接，偶尔犀利',
   };
-  static const _icons = {
-    '温柔体贴': Icons.favorite_border_rounded,
-    '理性严谨': Icons.article_outlined,
-    '幽默风趣': Icons.chat_bubble_outline_rounded,
-    '积极活泼': Icons.auto_awesome_outlined,
-    '沉稳克制': Icons.schedule_rounded,
-    '尖酸刻薄': Icons.volume_up_outlined,
-  };
+
   String? _selected;
   bool _busy = false;
 
@@ -54,7 +58,9 @@ class _PersonalityPageState extends State<PersonalityPage> {
     } on Exception catch (error) {
       if (mounted) {
         showCenterToast(
-            context, error is ApiException ? error.message : '暂时无法更新性格，请稍后重试');
+          context,
+          error is ApiException ? error.message : '暂时无法更新性格，请稍后重试',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -62,50 +68,87 @@ class _PersonalityPageState extends State<PersonalityPage> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
+    final name = widget.companionName ?? '甜甜';
+    final role = widget.companionRole ?? '女朋友';
+    return PopScope(
       canPop: !_busy,
       child: ApricotScaffold(
-        appBar: AppBar(title: const Text('性格与偏好'), centerTitle: true),
+        appBar: AppBar(title: const Text('星语'), centerTitle: true),
         body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-            children: [
-              const ApricotPanel(
-                  featured: true,
-                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 21),
-                  child: Column(children: [
-                    Text('说话风格',
-                        textAlign: TextAlign.center,
-                        style: ApricotScaffold.h1Style),
-                    SizedBox(height: 4),
-                    Text('选择你更喜欢的表达方式',
-                        textAlign: TextAlign.center,
-                        style: ApricotScaffold.smallStyle),
-                  ])),
-              const SizedBox(height: 12),
-              ApricotPanel(
-                  child: Column(children: [
-                for (var i = 0; i < widget.options.length; i++)
-                  Builder(builder: (context) {
-                    final option = widget.options[i];
-                    final selected = option == _selected;
-                    return ApricotRow(
-                        title: option,
-                        subtitle: _descriptions[option] ?? '选择你喜欢的回应方式',
-                        leading: ApricotCircleIcon(
-                            _icons[option] ?? Icons.auto_awesome_outlined),
-                        trailing: ApricotRadioIndicator(
-                            selected: selected, checkmark: true),
-                        showChevron: false,
-                        showDivider: i < widget.options.length - 1,
-                        onTap: _busy
-                            ? null
-                            : () => setState(() => _selected = option));
-                  }),
-              ])),
-            ]),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+          children: [
+            TodayPageHero(
+              subtitleSize: 18,
+              fontSize: 32,
+              top: 18,
+              title: '说话风格',
+              subtitle: '选择$name的说话风格，让对话更符合你的喜好。',
+              bottom: 22,
+            ),
+            TodayGlassCard(
+              radius: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Column(
+                children: [
+                  for (var i = 0; i < widget.options.length; i++)
+                    Builder(
+                      builder: (context) {
+                        final option = widget.options[i];
+                        final selected = option == _selected;
+                        return ApricotRow(
+                          leading: TodayCircleAvatar(role: role, size: 82),
+                          title: option,
+                          subtitle: _descriptions[option] ?? '选择你喜欢的回应方式',
+                          trailing: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color:
+                                  selected ? c.primaryBg : Colors.transparent,
+                              border: Border.all(
+                                color: selected
+                                    ? c.primaryBg
+                                    : c.textSecondary.withValues(alpha: 0.45),
+                                width: 1.6,
+                              ),
+                            ),
+                            child: selected
+                                ? const Center(
+                                    child: TodayIcon(
+                                      TodaySymbol.check,
+                                      size: 14,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          showChevron: false,
+                          showDivider: i < widget.options.length - 1,
+                          onTap: _busy
+                              ? null
+                              : () => setState(() => _selected = option),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
         bottomNavigationBar: ApricotFooter(
+          child: SizedBox(
+            width: double.infinity,
+            height: 54,
             child: FilledButton(
-                onPressed: _busy || _selected == null ? null : _save,
-                child: Text(_busy ? '正在保存…' : '保存'))),
-      ));
+              onPressed: _busy || _selected == null ? null : _save,
+              child: Text(_busy ? '正在保存…' : '保存'),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

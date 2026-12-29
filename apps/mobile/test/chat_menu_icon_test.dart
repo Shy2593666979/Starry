@@ -1,6 +1,6 @@
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/chat/presentation/widgets/chat_menu_icon.dart';
-import 'package:bingo/features/chat/presentation/widgets/companion_moment_card.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/chat/presentation/widgets/chat_menu_icon.dart';
+import 'package:starry/features/chat/presentation/widgets/companion_moment_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,7 +14,7 @@ void main() {
         (Canvas canvas) =>
             drawing.painter!.paint(canvas, const Size.square(24)),
         paints
-          ..circle(x: 12, y: 12, radius: 9, color: BingoPalette.chatMenuInk));
+          ..circle(x: 12, y: 12, radius: 9, color: StarryPalette.chatMenuInk));
   });
   for (final entry in {
     '一起专注': ChatMenuSymbol.focus,

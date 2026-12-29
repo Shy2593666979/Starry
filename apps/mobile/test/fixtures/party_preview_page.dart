@@ -1,12 +1,12 @@
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/entertainment/presentation/game_widgets.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/presentation/game_widgets.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'party_preview_session.dart';
 export 'party_preview_session.dart';
-import 'package:bingo/features/entertainment/presentation/party_table.dart';
+import 'package:starry/features/entertainment/presentation/party_table.dart';
 
 class GamePreviewPage extends StatefulWidget {
   const GamePreviewPage(

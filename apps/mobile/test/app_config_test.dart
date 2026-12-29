@@ -1,4 +1,4 @@
-import 'package:bingo/core/config/app_config.dart';
+import 'package:starry/core/config/app_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -14,12 +14,12 @@ void main() {
   test('supports a deployment-specific API prefix', () {
     final config = AppConfig(
       apiBaseUri: Uri.parse('https://agentchat.cloud'),
-      apiPrefix: '/bingo/api/v1',
+      apiPrefix: '/starry/api/v1',
     );
 
     expect(
       config.endpoint('/chat/stream').toString(),
-      'https://agentchat.cloud/bingo/api/v1/chat/stream',
+      'https://agentchat.cloud/starry/api/v1/chat/stream',
     );
   });
 }

@@ -1,8 +1,9 @@
-import 'package:bingo/features/chat/presentation/widgets/voice_playback_queue.dart';
-import 'package:bingo/features/chat/presentation/widgets/bubble_message_menu.dart';
+import 'package:starry/features/chat/presentation/widgets/voice_playback_queue.dart';
+import 'package:starry/features/chat/presentation/widgets/bubble_message_menu.dart';
 import 'dart:async';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/data/message_presentation_store.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/data/message_presentation_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -42,16 +43,16 @@ class _LocalMessageViewState extends State<LocalMessageView>
     final active = _queue.value == widget.messageKey;
     if (active == playing) return;
     if (active) {
-      pulse.repeat(reverse: true);
+      pulse.repeat();
     } else {
-      pulse.stop();
+      pulse.reset();
     }
     setState(() => playing = active);
   }
 
   (bool, bool, bool, Object?, Object?, bool, bool, bool)? _lastSignature;
   late final pulse = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 650));
+      vsync: this, duration: const Duration(milliseconds: 1080));
 
   @override
   void initState() {
@@ -228,6 +229,8 @@ class _LocalMessageViewState extends State<LocalMessageView>
     if (data['hidden'] == true) return const SizedBox.shrink();
     Widget? voice;
     if (widget.voiceClip != null || data['voice'] == true) {
+      final c = TodayColors.of(context);
+      final ink = c.bubbleText;
       final seconds =
           (((widget.voiceClip?['duration_ms'] ?? data['duration_ms']) as num? ??
                       1000) /
@@ -239,50 +242,55 @@ class _LocalMessageViewState extends State<LocalMessageView>
               !playing &&
               data['heard'] != true,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: widget.isUser
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Semantics(
                 label: '语音消息，$seconds 秒',
+                value: playing ? '正在播放，点击停止' : '点击播放',
                 button: true,
                 child: GestureDetector(
                   onTap: _play,
                   behavior: HitTestBehavior.opaque,
                   child: SizedBox(
-                    width: (106 + seconds * 2).clamp(118, 190).toDouble(),
-                    height: 32,
-                    child: Row(children: [
-                      DecoratedBox(
-                        decoration: const BoxDecoration(
-                          color: _voiceOrange,
-                          shape: BoxShape.circle,
-                        ),
-                        child: SizedBox.square(
-                          dimension: 24,
-                          child: Icon(
-                            playing
-                                ? Icons.stop_rounded
-                                : Icons.play_arrow_rounded,
-                            color: Colors.white,
-                            size: 19,
+                    width: (67 + seconds * 4).clamp(74, 176).toDouble(),
+                    height: 24,
+                    child: Row(
+                      textDirection:
+                          widget.isUser ? TextDirection.rtl : TextDirection.ltr,
+                      children: [
+                        RepaintBoundary(
+                          child: CustomPaint(
+                            key: const ValueKey('voice-arcs'),
+                            size: const Size.square(24),
+                            painter: _VoiceArcs(
+                              outgoing: widget.isUser,
+                              playing: playing,
+                              pulse: MediaQuery.disableAnimationsOf(context)
+                                  ? null
+                                  : pulse,
+                              color: c.isDark
+                                  ? const Color(0xffb7ccff)
+                                  : const Color(0xff425f9f),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _VoiceWave(playing: playing, pulse: pulse),
-                      ),
-                      const SizedBox(width: 9),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 46),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('$seconds″',
-                              style: const TextStyle(
-                                  fontSize: 15, color: Color(0xFF28201C))),
+                        const SizedBox(width: 9),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('$seconds″',
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    height: 1.2,
+                                    color: ink)),
+                          ),
                         ),
-                      ),
-                    ]),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -290,7 +298,8 @@ class _LocalMessageViewState extends State<LocalMessageView>
                 Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(_transcript,
-                        style: const TextStyle(fontSize: 14, height: 1.45))),
+                        style:
+                            TextStyle(fontSize: 14, height: 1.45, color: ink))),
             ],
           ));
     }
@@ -314,52 +323,70 @@ class VoiceBar extends StatelessWidget {
     return Stack(clipBehavior: Clip.none, children: [
       surface,
       Positioned(
-          right: -14,
-          top: 8,
+          right: -17,
+          top: 17,
           child: Semantics(
               label: '未收听',
               child: const DecoratedBox(
                   key: ValueKey('voice-unheard'),
                   decoration: BoxDecoration(
                       color: Color(0xfffa5151), shape: BoxShape.circle),
-                  child: SizedBox.square(dimension: 8)))),
+                  child: SizedBox.square(dimension: 9)))),
     ]);
   }
 }
 
-const _voiceOrange = Color(0xFFDF600E);
+class _VoiceArcs extends CustomPainter {
+  _VoiceArcs({
+    required this.outgoing,
+    required this.playing,
+    required this.pulse,
+    required this.color,
+  }) : super(repaint: pulse);
 
-class _VoiceWave extends StatelessWidget {
-  const _VoiceWave({required this.playing, required this.pulse});
-
+  final bool outgoing;
   final bool playing;
-  final Animation<double> pulse;
-  static const _heights = <double>[4, 8, 15, 21, 13, 6, 4, 8, 16, 10, 13, 7, 4];
+  final Animation<double>? pulse;
+  final Color color;
+
+  static final _arcs = [
+    Path()
+      ..moveTo(5, 9)
+      ..quadraticBezierTo(7.6, 12, 5, 15),
+    Path()
+      ..moveTo(10, 6)
+      ..quadraticBezierTo(15, 12, 10, 18),
+    Path()
+      ..moveTo(15, 2.5)
+      ..quadraticBezierTo(23, 12, 15, 21.5),
+  ];
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: pulse,
-        builder: (context, _) => Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (final (i, height) in _heights.indexed)
-              Flexible(
-                child: Container(
-                  width: 2.6,
-                  height: playing
-                      ? 3 +
-                          (height - 3) *
-                              (i.isEven
-                                  ? .4 + .6 * pulse.value
-                                  : 1 - .6 * pulse.value)
-                      : height,
-                  decoration: const BoxDecoration(
-                    color: _voiceOrange,
-                    borderRadius: BorderRadius.all(Radius.circular(2)),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
+  void paint(Canvas canvas, Size size) {
+    if (outgoing) {
+      canvas.save();
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    final phase = pulse?.value ?? 0;
+    for (var i = 0; i < _arcs.length; i++) {
+      final lit = !playing ||
+          i == 0 ||
+          (pulse == null ? i == 1 : phase >= i * .25 && phase < .94);
+      paint.color = lit ? color : color.withAlpha(41);
+      canvas.drawPath(_arcs[i], paint);
+    }
+    if (outgoing) canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_VoiceArcs old) =>
+      old.outgoing != outgoing ||
+      old.playing != playing ||
+      old.pulse != pulse ||
+      old.color != color;
 }

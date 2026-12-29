@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:bingo/features/chat/models/spoken_text.dart';
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/chat/models/spoken_text.dart';
+import 'package:starry/features/chat/data/reply_audio_player.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
 
 /// Keeps canonical messages intact while pacing only newly arriving AI bubbles.
 class GroupReplyPresenter extends ChangeNotifier {
@@ -232,7 +232,7 @@ class GroupReplyPresenter extends ChangeNotifier {
             row?.voiceReply == false &&
             row?.status == 'completed' &&
             hasSpokenText(row!.content) &&
-            !row.content.startsWith('[[bingo.sticker.v1]]') &&
+            !row.content.startsWith('[[starry.sticker.v1]]') &&
             gateway is GroupSpeechGateway) {
           final speech = gateway as GroupSpeechGateway;
           try {

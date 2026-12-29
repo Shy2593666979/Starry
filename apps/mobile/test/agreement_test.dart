@@ -1,4 +1,4 @@
-import 'package:bingo/features/chat/presentation/agreement_page.dart';
+import 'package:starry/features/chat/presentation/agreement_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,7 +41,8 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tap('删除约定');
-    await tap('删除');
+    await tester.tap(find.widgetWithText(FilledButton, '删除约定'));
+    await tester.pumpAndSettle();
     expect(rows, isEmpty);
   });
 }
