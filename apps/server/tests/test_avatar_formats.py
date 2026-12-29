@@ -4,7 +4,7 @@ import io
 import pytest
 from PIL import Image
 
-from bingo.schemas.avatar import validate_avatar
+from starry.schemas.avatar import validate_avatar
 
 
 def encoded_image(format="WEBP", size=(32, 32)):

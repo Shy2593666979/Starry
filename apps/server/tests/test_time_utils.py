@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from bingo.utils.time import format_current_time, format_message_time, time_period
+from starry.utils.time import format_current_time, format_message_time, time_period
 
 
 @pytest.mark.parametrize(

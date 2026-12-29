@@ -2,9 +2,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from bingo.background.service import EngagementService
-from bingo.config import Settings
-from bingo.db.models import (
+from starry.background.service import EngagementService
+from starry.config import Settings
+from starry.db.models import (
     CallInvitation,
     Conversation,
     MemoryCheckpoint,
@@ -12,11 +12,11 @@ from bingo.db.models import (
     ProactiveMessage,
     User,
 )
-from bingo.db.repositories import MemoryRepository
-from bingo.db.session import Database
-from bingo.db.time import beijing_now
-from bingo.main import create_app
-from bingo.roles import role_id
+from starry.db.repositories import MemoryRepository
+from starry.db.session import Database
+from starry.db.time import beijing_now
+from starry.main import create_app
+from starry.roles import role_id
 from tests.api_support import api_payload
 
 
@@ -42,7 +42,7 @@ def client(tmp_path):
             "/api/v1/me/profile",
             json={
                 "username": "小明",
-                "assistant_name": "Bingo",
+                "assistant_name": "Starry",
                 "personality": "温柔体贴",
                 "role": "女朋友",
             },
@@ -181,8 +181,8 @@ async def test_recommendations_and_follow_up_use_the_original_role(tmp_path):
         assert await service.get_recommendations(user.id, boyfriend.id) == ["男朋友话题"]
         from datetime import timedelta
 
-        from bingo.db.models.engagement import CompanionEvent
-        from bingo.db.time import beijing_now
+        from starry.db.models.engagement import CompanionEvent
+        from starry.db.time import beijing_now
 
         now = beijing_now().replace(hour=12)
         event = CompanionEvent(

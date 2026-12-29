@@ -4,13 +4,13 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from bingo.agent.context import build_context
-from bingo.config import MapsSettings
-from bingo.db.models import Message
-from bingo.schemas.chat import ChatRequest
-from bingo.schemas.maps import LocationInput
-from bingo.services.exceptions import ServiceError
-from bingo.services.maps import MapsService
+from starry.agent.context import build_context
+from starry.config import MapsSettings
+from starry.db.models import Message
+from starry.schemas.chat import ChatRequest
+from starry.schemas.maps import LocationInput
+from starry.services.exceptions import ServiceError
+from starry.services.maps import MapsService
 from tests.api_support import api_payload
 from tests.test_api import client as client
 
@@ -54,7 +54,7 @@ def test_location_history_retains_model_structure_and_user_role():
 
 
 def test_map_environment_key_overrides_blank_example_config(monkeypatch):
-    monkeypatch.setenv("BINGO_AMAP_API_KEY", "environment-key")
+    monkeypatch.setenv("STARRY_AMAP_API_KEY", "environment-key")
     assert MapsSettings(api_key="").api_key == "environment-key"
 
 

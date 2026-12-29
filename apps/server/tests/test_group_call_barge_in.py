@@ -3,7 +3,7 @@ from array import array
 
 import pytest
 
-from bingo.services.group_call_barge_in import BargeInEvidence
+from starry.services.group_call_barge_in import BargeInEvidence
 from tests.test_group_call_discussion import Scheduler, session
 
 

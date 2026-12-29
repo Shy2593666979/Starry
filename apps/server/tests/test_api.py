@@ -9,22 +9,22 @@ from typing import Any, cast
 import pytest
 from fastapi.testclient import TestClient
 
-from bingo.agent.model_client import (
+from starry.agent.model_client import (
     ModelMessage,
     ModelStreamEvent,
     ModelTextDelta,
     ModelToolCall,
     ModelToolCalls,
 )
-from bingo.agent.runtime import AgentRuntime
-from bingo.config import Settings
-from bingo.db.models import CallInvitation
-from bingo.db.time import beijing_now
-from bingo.main import create_app
-from bingo.services.chat_runs import ChatRunService
-from bingo.tools import create_tool_registry
-from bingo.tools.base import BaseTool, ToolContext, ToolResult
-from bingo.tools.registry import ToolRegistry
+from starry.agent.runtime import AgentRuntime
+from starry.config import Settings
+from starry.db.models import CallInvitation
+from starry.db.time import beijing_now
+from starry.main import create_app
+from starry.services.chat_runs import ChatRunService
+from starry.tools import create_tool_registry
+from starry.tools.base import BaseTool, ToolContext, ToolResult
+from starry.tools.registry import ToolRegistry
 from tests.api_support import api_payload
 
 
@@ -47,7 +47,7 @@ def client(tmp_path: Path) -> TestClient:
             "/api/v1/me/profile",
             json={
                 "username": "测试用户",
-                "assistant_name": "Bingo",
+                "assistant_name": "Starry",
                 "personality": "理性严谨",
                 "role": "同事",
             },
@@ -326,7 +326,7 @@ def test_rejects_empty_message(client: TestClient) -> None:
 
 @pytest.mark.parametrize("mode", ["complete", "stream", "spoken"])
 def test_assistant_dash_cleanup_is_shared_by_response_history_and_speech(client, mode):
-    from bingo.services.chat_speech import ChatSpeechService
+    from starry.services.chat_speech import ChatSpeechService
 
     chunks = ["抱抱你—", "—今天辛苦了。\n ", "——", "——\n慢慢聊。"]
     spoken = []
@@ -340,7 +340,7 @@ def test_assistant_dash_cleanup_is_shared_by_response_history_and_speech(client,
                 yield ModelTextDelta(chunk)
 
     runtime = AgentRuntime(
-        Model(), ToolRegistry(), assistant_name="Bingo", persona="温柔", timezone="Asia/Shanghai"
+        Model(), ToolRegistry(), assistant_name="Starry", persona="温柔", timezone="Asia/Shanghai"
     )
     client.app.state.runtime = runtime
     client.app.state.chat_runs = ChatRunService(client.app.state.database.session_factory, runtime)
@@ -388,7 +388,7 @@ def test_separator_only_reply_does_not_create_an_empty_assistant_bubble(client):
             yield ModelTextDelta("——\n")
 
     runtime = AgentRuntime(
-        Model(), ToolRegistry(), assistant_name="Bingo", persona="温柔", timezone="Asia/Shanghai"
+        Model(), ToolRegistry(), assistant_name="Starry", persona="温柔", timezone="Asia/Shanghai"
     )
     client.app.state.runtime = runtime
     client.app.state.chat_runs = ChatRunService(client.app.state.database.session_factory, runtime)
@@ -440,7 +440,7 @@ def test_image_references_resolve_before_streaming_and_history_storage(client):
     client.app.state.runtime = AgentRuntime(
         _ImageSelectionModel(),
         ToolRegistry([_ImageSearchTool()]),
-        assistant_name="Bingo",
+        assistant_name="Starry",
         persona="可靠",
         timezone="Asia/Shanghai",
     )
@@ -535,7 +535,7 @@ def test_alarm_tool_streams_approval_and_enforces_state(client: TestClient) -> N
     client.app.state.runtime = AgentRuntime(
         _AlarmModelClient(),
         create_tool_registry(),
-        assistant_name="Bingo",
+        assistant_name="Starry",
         persona="可靠",
         timezone="Asia/Shanghai",
     )
@@ -579,7 +579,7 @@ def test_assistant_can_invite_user_to_realtime_call(client: TestClient) -> None:
     client.app.state.runtime = AgentRuntime(
         _CallInviteModelClient(),
         create_tool_registry(),
-        assistant_name="Bingo",
+        assistant_name="Starry",
         persona="可靠",
         timezone="Asia/Shanghai",
     )
@@ -615,7 +615,7 @@ def test_expired_call_creates_one_missed_call_record(client: TestClient) -> None
     client.app.state.runtime = AgentRuntime(
         _CallInviteModelClient(),
         create_tool_registry(),
-        assistant_name="Bingo",
+        assistant_name="Starry",
         persona="可靠",
         timezone="Asia/Shanghai",
     )

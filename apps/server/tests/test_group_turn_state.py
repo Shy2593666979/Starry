@@ -1,7 +1,7 @@
 import json
 from types import SimpleNamespace
 
-from bingo.services.group_chat.turn_state import pending_handoffs
+from starry.services.group_chat.turn_state import pending_handoffs
 
 
 def message(sender, targets=(), *, identifier="message", all_members=False):

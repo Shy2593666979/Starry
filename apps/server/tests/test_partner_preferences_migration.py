@@ -2,8 +2,8 @@ import sqlite3
 
 import pytest
 
-from bingo.db.models import Role, RolePreference
-from bingo.db.session import Database
+from starry.db.models import Role, RolePreference
+from starry.db.session import Database
 
 
 @pytest.mark.asyncio
@@ -19,7 +19,7 @@ async def test_old_role_schema_upgrades_without_losing_private_partners(tmp_path
                 name="legacy-role",
                 display_name="旧伙伴",
                 owner_id="owner",
-                avatar="bingo_logo.png",
+                avatar="starry_logo.png",
                 prompt="认真倾听",
                 description="陪伴聊天",
             )

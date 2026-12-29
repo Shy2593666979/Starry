@@ -3,8 +3,8 @@ import base64
 import pytest
 from fastapi.testclient import TestClient
 
-from bingo.config import Settings
-from bingo.main import create_app
+from starry.config import Settings
+from starry.main import create_app
 from tests.api_support import api_payload
 
 

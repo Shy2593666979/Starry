@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-from bingo.agent.model_client import ModelTextDelta
-from bingo.schemas.moments import MomentRequest
-from bingo.services.moments import narrative_prompt
+from starry.agent.model_client import ModelTextDelta
+from starry.schemas.moments import MomentRequest
+from starry.services.moments import narrative_prompt
 from tests.api_support import api_payload
 from tests.test_role_conversations import client as client
 from tests.test_role_conversations import open_role
@@ -27,7 +27,7 @@ def test_five_minute_prompt_keeps_story_continuity_and_closes_final_part():
 
 
 def test_moments_have_their_own_api_routes(client):
-    from bingo.api import chat, moments
+    from starry.api import chat, moments
 
     assert not any(route.path.startswith("/moments/") for route in chat.router.routes)
     assert {route.path for route in moments.router.routes} == {"/moments/stream", "/moments/finish"}
@@ -115,7 +115,7 @@ def test_moment_endpoints_cannot_use_another_users_conversation(client):
         "/api/v1/me/profile",
         json={
             "username": "新用户",
-            "assistant_name": "Bingo",
+            "assistant_name": "Starry",
             "role": "男朋友",
             "personality": "温柔体贴",
         },

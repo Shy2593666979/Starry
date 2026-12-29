@@ -4,14 +4,14 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from bingo.config import Settings
-from bingo.db.models import Role, RolePreference, User
-from bingo.db.repositories import ConversationRepository
-from bingo.db.session import Database
-from bingo.main import create_app
-from bingo.roles import BUILTIN_ROLES, role_id
-from bingo.roles.catalog import BUILTIN_NICKNAMES, BUILTIN_PERSONALITIES
-from bingo.services.roles import response_for_user
+from starry.config import Settings
+from starry.db.models import Role, RolePreference, User
+from starry.db.repositories import ConversationRepository
+from starry.db.session import Database
+from starry.main import create_app
+from starry.roles import BUILTIN_ROLES, role_id
+from starry.roles.catalog import BUILTIN_NICKNAMES, BUILTIN_PERSONALITIES
+from starry.services.roles import response_for_user
 from tests.api_support import api_payload
 
 
@@ -166,7 +166,7 @@ async def test_legacy_database_upgrade_preserves_fields_and_preferences(tmp_path
         role = Role(
             code="old-friend",
             name="old-friend",
-            avatar="bingo_logo.png",
+            avatar="starry_logo.png",
             prompt="旧设定原文：经历和说话习惯混在一起，也不能丢。",
             voice="old-voice",
         )

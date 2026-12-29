@@ -6,8 +6,8 @@ import pytest
 from sqlmodel import select
 from starlette.websockets import WebSocketDisconnect
 
-from bingo.db.models.groups import GroupCall
-from bingo.services.group_call import GroupCallSession
+from starry.db.models.groups import GroupCall
+from starry.services.group_call import GroupCallSession
 from tests.api_support import api_payload
 from tests.test_group_chat import P, create, group_app, wait  # noqa: F401, F811
 
@@ -107,7 +107,7 @@ async def test_speech_interrupt_cancels_inflight_model_and_old_audio():
 
 
 def test_group_call_auth_membership_and_record(group_app, monkeypatch):  # noqa: F811
-    from bingo.api import group_calls
+    from starry.api import group_calls
 
     client, ((headers, user), (other, _)), roles, _ = group_app
     group = create(client, headers, roles[:2])
@@ -195,7 +195,7 @@ def test_group_media_persist_access_and_model_context(group_app):  # noqa: F811
 def test_discussion_commands_validate_and_persist_summary(group_app, monkeypatch):  # noqa: F811
     import json
 
-    from bingo.api import group_calls
+    from starry.api import group_calls
 
     client, ((headers, _), _), roles, _ = group_app
     group = create(client, headers, roles[:2])

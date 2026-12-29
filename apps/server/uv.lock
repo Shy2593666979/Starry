@@ -43,7 +43,7 @@ wheels = [
 ]
 
 [[package]]
-name = "bingo-server"
+name = "starry-server"
 version = "1.0"
 source = { virtual = "." }
 dependencies = [

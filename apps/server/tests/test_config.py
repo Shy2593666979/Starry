@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bingo.config import get_settings
+from starry.config import get_settings
 
 
 def test_loads_nested_yaml_configuration(tmp_path: Path) -> None:

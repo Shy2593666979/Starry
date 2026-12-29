@@ -4,7 +4,7 @@ import struct
 import threading
 import time
 
-from bingo.api.party_voice import playback_echo
+from starry.api.party_voice import playback_echo
 from tests.api_support import api_payload
 from tests.test_api import client as _base_client
 from tests.test_party_games import Decision, Model, wait_idle
@@ -52,7 +52,7 @@ def test_slow_tts_is_cancelled_and_pause_state_arrives_without_waiting(client, m
             finally:
                 cancelled.set()
 
-    monkeypatch.setattr("bingo.api.party_voice.RealtimeAsrProxy", ASR)
+    monkeypatch.setattr("starry.api.party_voice.RealtimeAsrProxy", ASR)
     client.app.state.services.chat_speech = SlowSpeech()
     with client.websocket_connect(f"/api/v1/games/{identifier}/voice") as socket:
         assert socket.receive_json()["type"] == "ready"
@@ -168,7 +168,7 @@ def test_voice_uses_real_protocol_and_does_not_advance_until_played(client, monk
 
     service.ai.decision = VoiceDecision()
     client.app.state.services.chat_speech = Speech()
-    monkeypatch.setattr("bingo.api.party_voice.RealtimeAsrProxy", ASR)
+    monkeypatch.setattr("starry.api.party_voice.RealtimeAsrProxy", ASR)
     with client.websocket_connect(f"/api/v1/games/{identifier}/voice") as socket:
         assert socket.receive_json()["type"] == "ready"
         socket.send_json({"type": "client_audio_ready", "playback_results": True})

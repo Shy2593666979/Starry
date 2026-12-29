@@ -4,9 +4,9 @@ import time
 import pytest
 from pydantic import ValidationError
 
-from bingo.config import GroupCallSettings
-from bingo.services.group_call import GroupCallSession, PlaybackResult
-from bingo.services.group_call_scheduler import TurnDecision
+from starry.config import GroupCallSettings
+from starry.services.group_call import GroupCallSession, PlaybackResult
+from starry.services.group_call_scheduler import TurnDecision
 from tests.test_group_calls import Speech, role
 
 
@@ -36,7 +36,7 @@ class Scheduler:
 
 @pytest.mark.asyncio
 async def test_decision_pause_skips_general_intent_and_stays_paused():
-    from bingo.services.group_call_scheduler import TurnScheduler
+    from starry.services.group_call_scheduler import TurnScheduler
 
     class Router:
         async def choose(self, state, candidates, **kwargs):
@@ -57,7 +57,7 @@ async def test_decision_pause_skips_general_intent_and_stays_paused():
 
 @pytest.mark.asyncio
 async def test_interrupted_draft_reaches_fresh_selection_and_rewritten_reply():
-    from bingo.services.group_call_scheduler import TurnScheduler
+    from starry.services.group_call_scheduler import TurnScheduler
 
     class Router:
         async def choose(self, state, candidates, **kwargs):
@@ -86,7 +86,7 @@ async def test_interrupted_draft_reaches_fresh_selection_and_rewritten_reply():
 
 @pytest.fixture
 def fast_sleep(monkeypatch):
-    import bingo.services.group_call as module
+    import starry.services.group_call as module
 
     real_sleep = asyncio.sleep
 
@@ -147,7 +147,7 @@ async def test_partial_preserves_count_final_resets_and_prioritizes_named_role(f
     await engine.task
     assert state.ai_silent_turns == 0 and state.call_total_ai_turns == 29
     assert state.episode_id == 1
-    from bingo.services.group_call_scheduler import TurnScheduler
+    from starry.services.group_call_scheduler import TurnScheduler
 
     chosen = await TurnScheduler().next_turn(engine, state)
     assert chosen.speaker_id == "乙"

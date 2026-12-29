@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from bingo.tools.search_sources import combine, similar_title
-from bingo.tools.web_search import WebSearchTool
+from starry.tools.search_sources import combine, similar_title
+from starry.tools.web_search import WebSearchTool
 
 
 @pytest.mark.parametrize("depth", ["basic", "deep", None])

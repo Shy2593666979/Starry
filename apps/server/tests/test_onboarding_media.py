@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from bingo.roles import BUILTIN_ROLES
+from starry.roles import BUILTIN_ROLES
 
 
 def test_bundled_introductions_match_current_distinct_role_voices():

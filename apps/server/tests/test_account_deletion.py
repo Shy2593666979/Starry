@@ -5,9 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 
-from bingo.background.service import EngagementService
-from bingo.config import Settings
-from bingo.db.models import (
+from starry.background.service import EngagementService
+from starry.config import Settings
+from starry.db.models import (
     CallInvitation,
     Conversation,
     DeviceAction,
@@ -22,11 +22,11 @@ from bingo.db.models import (
     RolePreference,
     VoiceJob,
 )
-from bingo.db.time import beijing_now
-from bingo.main import create_app
-from bingo.roles import BUILTIN_ROLES
-from bingo.roles.community_catalog import COMMUNITY_CHARACTERS
-from bingo.services import account_deletion
+from starry.db.time import beijing_now
+from starry.main import create_app
+from starry.roles import BUILTIN_ROLES
+from starry.roles.community_catalog import COMMUNITY_CHARACTERS
+from starry.services import account_deletion
 from tests.api_support import api_payload
 
 

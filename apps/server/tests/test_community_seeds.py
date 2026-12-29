@@ -9,24 +9,24 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlmodel import select
 
-from bingo.config import Settings
-from bingo.db.models import Conversation, Message, Role, RolePreference, User
-from bingo.db.models.community import CharacterFavorite, CharacterInstall, CharacterShare
-from bingo.db.models.groups import ChatGroup, GroupMember
-from bingo.db.models.welcome import WelcomeJob
-from bingo.db.repositories import RoleRepository
-from bingo.db.session import Database
-from bingo.main import create_app
-from bingo.roles import role_id
-from bingo.roles.community_catalog import (
+from starry.config import Settings
+from starry.db.models import Conversation, Message, Role, RolePreference, User
+from starry.db.models.community import CharacterFavorite, CharacterInstall, CharacterShare
+from starry.db.models.groups import ChatGroup, GroupMember
+from starry.db.models.welcome import WelcomeJob
+from starry.db.repositories import RoleRepository
+from starry.db.session import Database
+from starry.main import create_app
+from starry.roles import role_id
+from starry.roles.community_catalog import (
     BUILTIN_COMMUNITY_CHARACTERS,
     COMMUNITY_AUTHOR_ID,
     COMMUNITY_CHARACTERS,
     community_share_id,
 )
-from bingo.schemas.avatar import validate_avatar
-from bingo.schemas.roles import RolePayload
-from bingo.services.roles import response_for_user
+from starry.schemas.avatar import validate_avatar
+from starry.schemas.roles import RolePayload
+from starry.services.roles import response_for_user
 from tests.api_support import api_payload
 from tests.test_added_companion_welcome import WelcomeModel, drain, register
 
@@ -77,7 +77,7 @@ def test_defaults_stay_twelve_and_chairman_is_only_a_community_publication(clien
     assert listing["total"] == len(COMMUNITY_CHARACTERS) + len(BUILTIN_COMMUNITY_CHARACTERS)
     share = next(row for row in listing["items"] if row["id"] == community_share_id("chairman"))
     assert share["id"] == community_share_id("chairman")
-    assert share["name"] == CHARACTER.name and share["author_name"] == "Bingo 社区"
+    assert share["name"] == CHARACTER.name and share["author_name"] == "星语社区"
     assert share["installed_role_id"] is None
     assert share["has_avatar"] and not share["is_mine"]
     image = client.get(P + f"/community/characters/{share['id']}/avatar")
@@ -298,7 +298,7 @@ async def test_migrating_previous_default_keeps_chat_group_voice_and_private_sty
 
 @pytest.mark.asyncio
 async def test_multiple_community_characters_can_share_the_same_relationship(tmp_path, monkeypatch):
-    from bingo.db.seeds import community
+    from starry.db.seeds import community
 
     first = COMMUNITY_CHARACTERS[0]
     another = replace(
@@ -355,7 +355,7 @@ def test_unselected_builtin_companions_appear_in_community_and_can_be_added_with
     # Selected built-ins show as already added, unselected built-ins show as available to add.
     gf_share = by_id[community_share_id("girlfriend")]
     bestie_share = by_id[community_share_id("bestie")]
-    assert gf_share["author_name"] == "Bingo 官方"
+    assert gf_share["author_name"] == "星语官方"
     assert gf_share["installed_role_id"] == role_id("girlfriend")
     assert bestie_share["installed_role_id"] is None
 

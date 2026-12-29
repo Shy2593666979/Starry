@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from bingo.agent.model_client import ModelMessage, ModelStreamEvent, ModelTextDelta
-from bingo.agent.runtime import AgentRuntime
-from bingo.db.models import User
-from bingo.db.repositories import ConversationRepository
-from bingo.db.session import Database
-from bingo.tools.registry import ToolRegistry
+from starry.agent.model_client import ModelMessage, ModelStreamEvent, ModelTextDelta
+from starry.agent.runtime import AgentRuntime
+from starry.db.models import User
+from starry.db.repositories import ConversationRepository
+from starry.db.session import Database
+from starry.tools.registry import ToolRegistry
 
 
 class InterruptibleModel:
@@ -44,7 +44,7 @@ async def test_new_run_interrupts_and_preserves_partial_reply(tmp_path: Path) ->
     runtime = AgentRuntime(
         model,
         ToolRegistry(),
-        assistant_name="Bingo",
+        assistant_name="Starry",
         persona="可靠",
         timezone="Asia/Shanghai",
     )
@@ -53,7 +53,7 @@ async def test_new_run_interrupts_and_preserves_partial_reply(tmp_path: Path) ->
             phone="13800138088",
             password_hash="hash",
             username="测试用户",
-            assistant_name="Bingo",
+            assistant_name="Starry",
             personality="温柔体贴",
             role="同事",
             onboarding_complete=True,

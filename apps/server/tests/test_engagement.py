@@ -1,20 +1,20 @@
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 from sqlmodel import select
 
-from bingo.agent.model_client import ModelMessage
-from bingo.background.broker import BackgroundJob, InMemoryTaskBroker
-from bingo.background.service import EngagementService
-from bingo.db.models import Conversation, MemoryCheckpoint, Message, RolePreference, User
-from bingo.db.models.engagement import CompanionEvent
-from bingo.db.models.memories import EventCheckpoint
-from bingo.db.repositories import MemoryRepository, ProactiveMessageRepository, RoleRepository
-from bingo.db.session import Database
-from bingo.db.time import beijing_now
-from bingo.roles import role_id
+from starry.agent.model_client import ModelMessage
+from starry.background.broker import BackgroundJob, InMemoryTaskBroker
+from starry.background.service import EngagementService
+from starry.db.models import Conversation, MemoryCheckpoint, Message, RolePreference, User
+from starry.db.models.engagement import CompanionEvent
+from starry.db.models.memories import EventCheckpoint
+from starry.db.repositories import MemoryRepository, ProactiveMessageRepository, RoleRepository
+from starry.db.session import Database
+from starry.db.time import beijing_now
+from starry.roles import role_id
 
 
 class EngagementModel:
@@ -70,7 +70,7 @@ async def _build_service(tmp_path: Path) -> tuple[Database, EngagementService, s
     database = Database(f"sqlite+aiosqlite:///{tmp_path / 'engagement.db'}")
     await database.initialize()
     async with database.session_factory() as session:
-        user = User(phone="13800138001", password_hash="hash", assistant_name="Bingo")
+        user = User(phone="13800138001", password_hash="hash", assistant_name="Starry")
         session.add(user)
         await session.flush()
         conversation = Conversation(user_id=user.id, title="咖啡")
@@ -121,7 +121,7 @@ async def test_followup_uses_shared_system_context_at_generation_time(
     location_users = []
     current_time = "2026年10月8日（周四下午） 16:32:00"
 
-    def format_time(timezone):
+    def format_time(timezone, now=None):
         assert timezone == "Asia/Shanghai"
         return current_time
 
@@ -134,7 +134,7 @@ async def test_followup_uses_shared_system_context_at_generation_time(
             location_users.append(requested_user_id)
             return region
 
-    monkeypatch.setattr("bingo.agent.context.format_current_time", format_time)
+    monkeypatch.setattr("starry.agent.context.format_current_time", format_time)
     monkeypatch.setattr(service._llm, "complete", complete)
     service._location = Location()
     girlfriend_id = role_id("girlfriend")
@@ -466,7 +466,7 @@ async def test_recommendation_timer_resets_from_user_message_not_reply(tmp_path,
     database, service, user_id, conversation_id = await _build_service(tmp_path)
     service._recommendation_delay = 18000
     now = [100.0]
-    monkeypatch.setattr("bingo.background.broker.time.time", lambda: now[0])
+    monkeypatch.setattr("starry.background.broker.time.time", lambda: now[0])
     try:
         version = await service.record_user_activity(user_id, conversation_id)
         now[0] += 120
@@ -575,7 +575,7 @@ async def test_failed_background_recommendations_retry_without_entry_generation(
 ):
     database, service, user_id, conversation_id = await _build_service(tmp_path)
     now = [100.0]
-    monkeypatch.setattr("bingo.background.broker.time.time", lambda: now[0])
+    monkeypatch.setattr("starry.background.broker.time.time", lambda: now[0])
     calls = []
 
     async def complete(messages):
@@ -679,6 +679,55 @@ async def test_existing_checkpoint_seeds_event_progress_only_on_upgrade(tmp_path
         await db.initialize()
         await service._extract_events(payload)
         assert len(service._llm.prompts) == 2
+    finally:
+        await service.close()
+        await db.dispose()
+
+
+@pytest.mark.asyncio
+async def test_old_relative_date_keeps_its_send_time_in_background_prompts(tmp_path, monkeypatch):
+    db, service, uid, cid = await _build_service(tmp_path)
+    now = datetime.fromisoformat("2026-12-24T20:10:00+08:00")
+    monkeypatch.setattr("starry.background.service.beijing_now", lambda: now)
+    old_text = "明天去动物园，早上八点的，一次"
+    try:
+        async with db.session_factory() as session:
+            user, reply = (await session.exec(select(Message).order_by(Message.created_at))).all()
+            user.content = "推荐几首歌曲"
+            user.created_at = now - timedelta(seconds=24)
+            reply.created_at = now - timedelta(seconds=11)
+            session.add(
+                Message(
+                    conversation_id=cid,
+                    role="user",
+                    content=old_text,
+                    created_at=datetime.fromisoformat("2026-09-25T19:35:32+08:00"),
+                )
+            )
+            await session.commit()
+
+        payload = dict(user_id=uid, conversation_id=cid, completed_message_id="completed-message")
+        await service._extract_events(payload)
+        await service._extract_memories(payload)
+        await service._compose_contact(
+            CompanionEvent(
+                user_id=uid,
+                conversation_id=cid,
+                event_type="travel",
+                topic="出行",
+                content="出行",
+                next_check_at=now,
+                expires_at=now + timedelta(days=1),
+            )
+        )
+        prompts = service._llm.prompts
+        assert len(prompts) == 3
+        for prompt in prompts:
+            assert f"[2026年9月25日 晚上 19:35] 用户：{old_text}" in prompt
+            assert "[12月24日 今天 晚上 20:09] 用户：推荐几首歌曲" in prompt
+            assert "\n助手：记住了。" in prompt
+            assert "以该条用户消息的发送时间为基准" in prompt
+        assert "当前时间是判断相对时间的唯一基准" not in prompts[1]
     finally:
         await service.close()
         await db.dispose()

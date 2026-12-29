@@ -2,7 +2,7 @@ import json
 
 from sqlmodel import select
 
-from bingo.db.models.groups import ChatGroup, GroupMessage, GroupRun, GroupRunEvent
+from starry.db.models.groups import ChatGroup, GroupMessage, GroupRun, GroupRunEvent
 from tests.api_support import api_payload
 from tests.test_group_chat import P, create, group_app  # noqa: F401
 

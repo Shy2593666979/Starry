@@ -5,11 +5,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from bingo.config import Settings
-from bingo.db.models import Conversation, Message
-from bingo.db.models.community import CharacterShare
-from bingo.db.models.welcome import WelcomeJob
-from bingo.main import create_app
+from starry.config import Settings
+from starry.db.models import Conversation, Message
+from starry.db.models.community import CharacterShare
+from starry.db.models.welcome import WelcomeJob
+from starry.main import create_app
 from tests.api_support import api_payload
 
 PREFIX = "/api/v1"
@@ -152,7 +152,7 @@ def test_welcome_bubbles_progress_without_opening_chat_and_resume_safely(client,
             if action == "restart":
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
-                from bingo.services.companion_welcome import CompanionWelcomeService
+                from starry.services.companion_welcome import CompanionWelcomeService
 
                 restarted = CompanionWelcomeService(service.database, service.model, service.groups)
                 restarted.sleep = lambda _: asyncio.sleep(0)

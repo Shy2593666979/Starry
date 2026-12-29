@@ -2,13 +2,13 @@ import asyncio
 
 import pytest
 
-from bingo.agent.model_client import (
+from starry.agent.model_client import (
     AgentModelClient,
     ModelMessage,
     _chat_messages,
     _responses_input,
 )
-from bingo.config import Settings
+from starry.config import Settings
 
 
 def test_responses_input_combines_text_and_image_content() -> None:

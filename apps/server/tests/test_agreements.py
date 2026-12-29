@@ -1,7 +1,7 @@
-from bingo.agent.model_client import ModelTextDelta
-from bingo.background.agreements import tick
-from bingo.db.time import beijing_now
-from bingo.tools.agreements import Agreement
+from starry.agent.model_client import ModelTextDelta
+from starry.background.agreements import tick
+from starry.db.time import beijing_now
+from starry.tools.agreements import Agreement
 from tests.api_support import api_payload
 from tests.test_api import client as client
 
@@ -46,7 +46,7 @@ def test_agreements(client):
     assert len(records) == 1 and records[0]["content"] == "早点睡呀！"
 
     async def race():
-        from bingo.background.agreements import deliver
+        from starry.background.agreements import deliver
 
         factory = client.app.state.database.session_factory
         async with factory() as session:

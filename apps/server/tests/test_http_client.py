@@ -1,7 +1,7 @@
 import ssl
 from functools import lru_cache
 
-from bingo.utils import http_client
+from starry.utils import http_client
 
 
 def test_shared_tls_context_keeps_certificate_verification():

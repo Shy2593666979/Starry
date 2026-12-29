@@ -3,8 +3,8 @@ import re
 
 import pytest
 
-from bingo.agent.handoffs import initial_recipients, requested_handoffs
-from bingo.agent.model_client import ModelTextDelta
+from starry.agent.handoffs import initial_recipients, requested_handoffs
+from starry.agent.model_client import ModelTextDelta
 from tests.api_support import api_payload
 from tests.test_group_chat import P, create, group_app, wait  # noqa: F401
 from tests.test_group_v2 import v2  # noqa: F401

@@ -2,7 +2,7 @@ import io
 import logging
 import re
 
-from bingo.services.logging import BeijingFormatter, log_event, reset_request_id, set_request_id
+from starry.services.logging import BeijingFormatter, log_event, reset_request_id, set_request_id
 
 
 def test_formatter_uses_beijing_time_milliseconds_and_request_id() -> None:

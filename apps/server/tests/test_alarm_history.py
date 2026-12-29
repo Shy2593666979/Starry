@@ -3,9 +3,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from bingo.agent.runtime import AgentRuntime
-from bingo.services.chat_runs import ChatRunService
-from bingo.tools import create_tool_registry
+from starry.agent.runtime import AgentRuntime
+from starry.services.chat_runs import ChatRunService
+from starry.tools import create_tool_registry
 from tests.api_support import api_payload
 from tests.test_api import _AlarmModelClient
 from tests.test_api import client as client
@@ -24,7 +24,7 @@ class RecordingAlarmModel(_AlarmModelClient):
 @pytest.mark.parametrize(
     ("status", "result", "expected"),
     [
-        ("succeeded", "已由 Bingo 在设备本地创建闹钟", "设备已确认创建成功"),
+        ("succeeded", "已由 Starry 在设备本地创建闹钟", "设备已确认创建成功"),
         ("submitted", "已提交给系统时钟创建闹钟", "是否创建成功尚未确认"),
         ("failed", "没有闹钟权限", "创建失败"),
         ("rejected", None, "用户已取消，未创建"),
@@ -35,7 +35,7 @@ def test_alarm_card_history_and_model_context(client: TestClient, status, result
     runtime = AgentRuntime(
         model,
         create_tool_registry(),
-        assistant_name="Bingo",
+        assistant_name="Starry",
         persona="可靠",
         timezone="Asia/Shanghai",
     )
@@ -79,7 +79,7 @@ def test_alarm_card_history_and_model_context(client: TestClient, status, result
 
 @pytest.mark.asyncio
 async def test_upgrade_old_device_action_database(tmp_path):
-    from bingo.db.session import Database
+    from starry.db.session import Database
 
     database = Database(f"sqlite+aiosqlite:///{tmp_path / 'old.db'}")
     await database.initialize()

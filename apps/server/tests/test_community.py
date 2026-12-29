@@ -6,16 +6,16 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from bingo.config import Settings
-from bingo.db.models import Memory, Role
-from bingo.db.models.community import (
+from starry.config import Settings
+from starry.db.models import Memory, Role
+from starry.db.models.community import (
     CharacterFavorite,
     CharacterInstall,
     CharacterShare,
     CommunityReport,
 )
-from bingo.main import create_app
-from bingo.roles.community_catalog import (
+from starry.main import create_app
+from starry.roles.community_catalog import (
     BUILTIN_COMMUNITY_CHARACTERS,
     COMMUNITY_CHARACTERS,
     community_share_id,
@@ -513,7 +513,7 @@ def test_account_deletion_removes_public_data_but_keeps_other_users_copies(commu
     )
 
     async def delete_data():
-        from bingo.services.community import delete_user_community_data
+        from starry.services.community import delete_user_community_data
 
         async with client.app.state.database.session_factory() as session:
             await delete_user_community_data(session, alice_id)

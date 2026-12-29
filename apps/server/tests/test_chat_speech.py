@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from bingo.services.chat_speech import ChatSpeechService, split_speech_text
-from bingo.utils.speech_text import spoken_text
+from starry.services.chat_speech import ChatSpeechService, split_speech_text
+from starry.utils.speech_text import spoken_text
 
 
 def test_spoken_text_removes_images_and_urls_but_keeps_link_labels():
@@ -220,7 +220,7 @@ async def test_bubble_speech_is_indexed_and_generated_before_later_text_finishes
 async def test_synthesizer_tags_all_chunks_and_ends_only_after_whole_bubble(monkeypatch):
     import json
 
-    import bingo.services.chat_speech as speech_module
+    import starry.services.chat_speech as speech_module
 
     class Socket:
         def __init__(self):

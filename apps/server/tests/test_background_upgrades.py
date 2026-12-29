@@ -6,13 +6,13 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlmodel import select
 
-from bingo.background import memory_changes
-from bingo.background.service import EngagementService
-from bingo.db.models import Conversation, Memory, User
-from bingo.db.models.engagement import CompanionEvent
-from bingo.db.session import Database
-from bingo.db.time import beijing_now
-from bingo.roles import role_id
+from starry.background import memory_changes
+from starry.background.service import EngagementService
+from starry.db.models import Conversation, Memory, User
+from starry.db.models.engagement import CompanionEvent
+from starry.db.session import Database
+from starry.db.time import beijing_now
+from starry.roles import role_id
 
 pytestmark = pytest.mark.asyncio
 

@@ -4,8 +4,8 @@ import json
 import httpx
 import pytest
 
-from bingo.db.models.conversations import ReplyClip
-from bingo.services.reply_tts import ReplyTTS
+from starry.db.models.conversations import ReplyClip
+from starry.services.reply_tts import ReplyTTS
 from tests.api_support import api_payload
 from tests.test_api import client as client
 from tests.test_group_chat import create, wait
@@ -120,7 +120,7 @@ def test_transient_http_error_retries_only_failed_stage(client, monkeypatch, sta
     from types import SimpleNamespace
 
     monkeypatch.setattr(
-        "bingo.services.reply_tts.TinyTag.get", lambda **_: SimpleNamespace(duration=2)
+        "starry.services.reply_tts.TinyTag.get", lambda **_: SimpleNamespace(duration=2)
     )
     clip = client.portal.call(render)
     assert clip.segment == 3

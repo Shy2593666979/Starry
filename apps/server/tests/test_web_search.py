@@ -5,8 +5,8 @@ from typing import Any
 import httpx
 import pytest
 
-from bingo.tools import web_search
-from bingo.tools.base import ToolResult
+from starry.tools import web_search
+from starry.tools.base import ToolResult
 
 
 @pytest.fixture(autouse=True)
@@ -362,7 +362,7 @@ class _Client:
 
 @pytest.mark.asyncio
 async def test_web_search_reuses_client_and_registry_releases_it(monkeypatch):
-    from bingo.tools.registry import ToolRegistry
+    from starry.tools.registry import ToolRegistry
 
     clients = []
 

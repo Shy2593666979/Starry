@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from bingo.agent.decision_model_client import DecisionModelClient
-from bingo.config import DecisionModelSettings
-from bingo.services.group_call_scheduler import TurnScheduler
+from starry.agent.decision_model_client import DecisionModelClient
+from starry.config import DecisionModelSettings
+from starry.services.group_call_scheduler import TurnScheduler
 
 
 def client(handler):

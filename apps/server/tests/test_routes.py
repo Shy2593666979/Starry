@@ -1,13 +1,13 @@
 import json
 import re
 
-from bingo.agent.model_client import ModelMessage, ModelTextDelta, ModelToolCall, ModelToolCalls
-from bingo.agent.runtime import AgentRuntime
-from bingo.services.chat_runs import ChatRunService
-from bingo.services.routes import RouteSnapshot
-from bingo.tools.registry import ToolRegistry
-from bingo.tools.route_planning import RoutePlanningTool
-from bingo.utils.speech_text import spoken_text
+from starry.agent.model_client import ModelMessage, ModelTextDelta, ModelToolCall, ModelToolCalls
+from starry.agent.runtime import AgentRuntime
+from starry.services.chat_runs import ChatRunService
+from starry.services.routes import RouteSnapshot
+from starry.tools.registry import ToolRegistry
+from starry.tools.route_planning import RoutePlanningTool
+from starry.utils.speech_text import spoken_text
 from tests.api_support import api_payload
 from tests.test_api import client as base_client
 
@@ -57,7 +57,7 @@ def test_route(client, monkeypatch):
     runtime = AgentRuntime(
         Model(),
         ToolRegistry([RoutePlanningTool(maps)]),
-        assistant_name="Bingo",
+        assistant_name="Starry",
         persona="温柔",
         timezone="Asia/Shanghai",
     )

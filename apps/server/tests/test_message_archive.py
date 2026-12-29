@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine, text
 
-from bingo.db.session import _upgrade_chat_settings
+from starry.db.session import _upgrade_chat_settings
 from tests.api_support import api_payload
 from tests.test_chat_info import client, open_chat  # noqa: F401
 from tests.test_group_chat import create, group_app, wait  # noqa: F401

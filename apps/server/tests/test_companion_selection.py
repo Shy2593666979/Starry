@@ -4,9 +4,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from bingo.config import Settings
-from bingo.main import create_app
-from bingo.roles import BUILTIN_ROLES
+from starry.config import Settings
+from starry.main import create_app
+from starry.roles import BUILTIN_ROLES
 from tests.api_support import api_payload
 
 
@@ -32,7 +32,7 @@ def drain_welcomes(client):
     async def drain():
         from sqlmodel import select
 
-        from bingo.db.models.welcome import WelcomeJob
+        from starry.db.models.welcome import WelcomeJob
 
         service = client.app.state.services.companion_welcome
         async with service.database.session_factory() as session:
@@ -218,7 +218,7 @@ def test_model_failure_retries_without_any_canned_greeting(client):
 
 
 def test_failed_welcome_transaction_leaves_selection_retryable(client, monkeypatch):
-    from bingo.services import companion_selection
+    from starry.services import companion_selection
 
     original = companion_selection.create_welcome_chats
 
@@ -244,7 +244,7 @@ def test_failed_welcome_transaction_leaves_selection_retryable(client, monkeypat
 def test_restart_recovers_saved_generation_without_another_model_call(client):
     from sqlmodel import select
 
-    from bingo.db.models.welcome import WelcomeJob
+    from starry.db.models.welcome import WelcomeJob
 
     register(client)
     details(client)
@@ -281,8 +281,8 @@ def test_restart_recovers_saved_generation_without_another_model_call(client):
 def test_waiting_welcome_does_not_block_user_or_publish_after_user_speaks(client):
     from sqlmodel import select
 
-    from bingo.db.models.groups import ChatGroup, GroupMessage
-    from bingo.db.models.welcome import WelcomeJob
+    from starry.db.models.groups import ChatGroup, GroupMessage
+    from starry.db.models.welcome import WelcomeJob
 
     register(client)
     details(client)
@@ -352,10 +352,10 @@ def test_waiting_welcome_does_not_block_user_or_publish_after_user_speaks(client
 async def test_existing_database_upgrade_keeps_account_and_builtin_access(tmp_path):
     import sqlite3
 
-    from bingo.db.models import User
-    from bingo.db.repositories import RoleRepository
-    from bingo.db.session import Database
-    from bingo.roles import role_id
+    from starry.db.models import User
+    from starry.db.repositories import RoleRepository
+    from starry.db.session import Database
+    from starry.roles import role_id
 
     path = tmp_path / "legacy.db"
     database = Database(f"sqlite+aiosqlite:///{path}")

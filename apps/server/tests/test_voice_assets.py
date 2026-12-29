@@ -7,12 +7,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Column, MetaData, Table, create_engine
 from sqlmodel import select
 
-from bingo.config import Settings
-from bingo.db.models import Role, RolePreference, User, Voice, VoiceJob
-from bingo.db.session import Database
-from bingo.main import create_app
-from bingo.services.voice_cloning import VoiceCloningService, pcm_wav
-from bingo.services.voices import effective_role
+from starry.config import Settings
+from starry.db.models import Role, RolePreference, User, Voice, VoiceJob
+from starry.db.session import Database
+from starry.main import create_app
+from starry.services.voice_cloning import VoiceCloningService, pcm_wav
+from starry.services.voices import effective_role
 from tests.api_support import api_payload
 
 P = "/api/v1"
@@ -264,7 +264,7 @@ async def test_pre_asset_database_columns_upgrade_without_losing_legacy_audio(tm
             name="old-role",
             code="old-role",
             owner_id="old-user",
-            avatar="bingo_logo.png",
+            avatar="starry_logo.png",
             voice="legacy-provider-id",
             owned_voice="legacy-provider-id",
         ).model_dump(exclude={"voice_id"})

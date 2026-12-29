@@ -3,12 +3,12 @@ import re
 
 import pytest
 
-from bingo.agent.handoffs import (
+from starry.agent.handoffs import (
     agent_broadcast_targets,
     ensure_human_mention,
     normalize_agent_addresses,
 )
-from bingo.agent.model_client import ModelTextDelta
+from starry.agent.model_client import ModelTextDelta
 from tests.api_support import api_payload
 from tests.test_group_chat import P, create, wait
 from tests.test_group_chat import group_app as group_app

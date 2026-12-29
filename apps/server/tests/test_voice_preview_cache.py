@@ -3,8 +3,8 @@ from contextlib import aclosing
 
 import pytest
 
-from bingo.config import Settings
-from bingo.services.voice_cloning import VoiceCloningService
+from starry.config import Settings
+from starry.services.voice_cloning import VoiceCloningService
 
 
 @pytest.mark.asyncio
@@ -30,7 +30,7 @@ async def test_preview_reuses_success_and_coalesces_requests(monkeypatch):
 @pytest.mark.parametrize("started_at", [0.0, 30.0, 86400.0])
 async def test_preview_failure_can_retry_and_expired_cache_regenerates(monkeypatch, started_at):
     now = started_at
-    monkeypatch.setattr("bingo.services.voice_cloning.monotonic", lambda: now)
+    monkeypatch.setattr("starry.services.voice_cloning.monotonic", lambda: now)
     service = VoiceCloningService(None, Settings())
     calls = []
 

@@ -1,7 +1,7 @@
 [project]
-name = "bingo-server"
+name = "starry-server"
 version = "1.0"
-description = "Local-first backend for the Bingo personal assistant"
+description = "Local-first backend for the Starry personal assistant"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -28,10 +28,10 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["bingo*"]
+include = ["starry*"]
 
 [tool.setuptools.package-data]
-"bingo.roles" = ["avatars/*.png"]
+"starry.roles" = ["avatars/*.png"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

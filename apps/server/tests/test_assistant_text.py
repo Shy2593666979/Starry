@@ -1,6 +1,6 @@
 import pytest
 
-from bingo.utils.assistant_text import AssistantTextCleaner, clean_assistant_text
+from starry.utils.assistant_text import AssistantTextCleaner, clean_assistant_text
 
 CASES = [
     ("抱抱你——今天辛苦了。", "抱抱你，今天辛苦了。"),

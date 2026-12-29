@@ -4,10 +4,10 @@ import json
 import pytest
 from sqlmodel import select
 
-from bingo.agent.model_client import AgentModelClient, create_group_model_client
-from bingo.agent.social_runtime import ReplyHeader
-from bingo.config import Settings
-from bingo.db.models.groups import GroupMessage, GroupRun
+from starry.agent.model_client import AgentModelClient, create_group_model_client
+from starry.agent.social_runtime import ReplyHeader
+from starry.config import Settings
+from starry.db.models.groups import GroupMessage, GroupRun
 from tests.api_support import api_payload
 from tests.test_group_chat import P, create, group_app, wait  # noqa: F401
 from tests.test_group_v2 import IndependentModel, v2  # noqa: F401

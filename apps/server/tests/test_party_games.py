@@ -7,14 +7,14 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from bingo.agent.decision_model_client import DecisionModelClient
-from bingo.api.party_games import GameAction, GameCreate
-from bingo.db.models import Role, User
-from bingo.db.session import Database
-from bingo.services import party_rules as r
-from bingo.services.exceptions import ServiceError
-from bingo.services.party_ai import context
-from bingo.services.party_games import PartyGameService
+from starry.agent.decision_model_client import DecisionModelClient
+from starry.api.party_games import GameAction, GameCreate
+from starry.db.models import Role, User
+from starry.db.session import Database
+from starry.services import party_rules as r
+from starry.services.exceptions import ServiceError
+from starry.services.party_ai import context
+from starry.services.party_games import PartyGameService
 
 
 def game(mode="wolf", n=6, identity=None):
@@ -241,7 +241,7 @@ async def test_late_generation_cannot_overwrite_user_interruption(tmp_path):
             {"id": "self", "name": "玩家"}
         ]
         state.update(phase="answer", actor=roles[0].id, alive=[p["id"] for p in state["people"]])
-        from bingo.db.models import PartyGame
+        from starry.db.models import PartyGame
 
         row = PartyGame(user_id=user.id, state_json=json.dumps(state))
         async with db.session_factory() as session:
@@ -277,7 +277,7 @@ async def test_late_generation_cannot_overwrite_user_interruption(tmp_path):
 
 @pytest.mark.asyncio
 async def test_voice_turn_waits_for_exact_played_ack_and_old_ack_is_rejected(tmp_path):
-    from bingo.db.models import PartyGame
+    from starry.db.models import PartyGame
 
     db, user, roles, service = await fixture(tmp_path)
     try:
@@ -347,7 +347,7 @@ async def test_user_answer_gets_a_reply_and_followup_waits_instead_of_skipping()
 
 @pytest.mark.asyncio
 async def test_vote_accepts_same_stage_after_ai_votes_but_rejects_old_round(tmp_path):
-    from bingo.db.models import PartyGame
+    from starry.db.models import PartyGame
 
     db, user, _, service = await fixture(tmp_path)
     try:
@@ -442,7 +442,7 @@ async def test_full_wolf_game_reaches_actual_winner_without_scripted_outcome(sea
 
 @pytest.mark.asyncio
 async def test_party_speech_source_and_read_aloud_setting(tmp_path):
-    from bingo.db.models import PartyGame
+    from starry.db.models import PartyGame
 
     db, user, roles, service = await fixture(tmp_path)
     try:

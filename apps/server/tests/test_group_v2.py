@@ -6,11 +6,11 @@ import httpx
 import pytest
 from sqlmodel import select
 
-from bingo.agent.decision_model_client import DecisionModelClient
-from bingo.agent.model_client import ModelTextDelta
-from bingo.agent.social_runtime import parse_intent
-from bingo.config import DecisionModelSettings
-from bingo.db.models.groups import ChatGroup, GroupRun
+from starry.agent.decision_model_client import DecisionModelClient
+from starry.agent.model_client import ModelTextDelta
+from starry.agent.social_runtime import parse_intent
+from starry.config import DecisionModelSettings
+from starry.db.models.groups import ChatGroup, GroupRun
 from tests.api_support import api_payload
 from tests.test_group_chat import P, create, group_app, wait  # noqa: F401
 
@@ -449,8 +449,8 @@ def test_archive_invalidates_stream_preserves_settings_and_only_user_resumes(v2)
     count = len(model.generations)
 
     async def proactive():
-        from bingo.db.models import User
-        from bingo.schemas.group_chat import GroupSend
+        from starry.db.models import User
+        from starry.schemas.group_chat import GroupSend
 
         service = client.app.state.services.group_chat
         async with client.app.state.database.session_factory() as session:
@@ -489,7 +489,7 @@ def test_tolerant_decision_json_parser():
 def test_upgrade_old_group_tables_keeps_records_and_is_idempotent():
     from sqlalchemy import create_engine
 
-    from bingo.db.session import _upgrade_group_v2
+    from starry.db.session import _upgrade_group_v2
 
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
@@ -512,7 +512,7 @@ def test_upgrade_old_group_tables_keeps_records_and_is_idempotent():
 def test_quote_time_migration_backfills_original_time_without_changing_history():
     from sqlalchemy import create_engine
 
-    from bingo.db.session import _upgrade_group_v2
+    from starry.db.session import _upgrade_group_v2
 
     engine = create_engine("sqlite://")
     with engine.begin() as connection:

@@ -1,13 +1,13 @@
-# Bingo 服务端
+# Starry 服务端
 
 用于本地开发的 FastAPI 服务。将 `config/config.example.yaml` 复制为 `config/config.yaml`，然后在当前目录运行：
 
 ```powershell
 uv sync --extra dev
-uv run python -m bingo
+uv run python -m starry
 ```
 
-`config/config.yaml` 按组件组织配置。默认模型提供商是 `echo`；连接真实模型时，将 `model.provider` 设置为 `openai_compat`，并填写接口地址、密钥和模型。只有当配置文件位于默认位置之外时，才需要设置 `BINGO_CONFIG_FILE`。如果本地配置文件不存在，Bingo 会使用带有安全默认值的 `config/config.example.yaml`。
+`config/config.yaml` 按组件组织配置。默认模型提供商是 `echo`；连接真实模型时，将 `model.provider` 设置为 `openai_compat`，并填写接口地址、密钥和模型。只有当配置文件位于默认位置之外时，才需要设置 `STARRY_CONFIG_FILE`。如果本地配置文件不存在，Starry 会使用带有安全默认值的 `config/config.example.yaml`。
 
 推送通知默认关闭。关于个推和小米/OPPO/vivo 离线通道的配置，请参阅 [`../../docs/push.md`](../../docs/push.md)。
 
@@ -32,4 +32,11 @@ partial 只打断，不清零。无最终转写时，连续 8 秒没有新的 pa
 `type=discussion_summary, version=1` 的统计记录，不将讨论摘要写入角色长期记忆。
 部署新服务端后需配套更新客户端，才能验证自主讨论与严格播放回执；回声误打断仍须真机测试。
 
-运行日志默认写入 `logs/bingo.log` 和 `logs/access.log`。日志使用北京时间，每天轮换，并保留 14 天。可以在 `config/config.yaml` 的 `logging` 部分配置；如果生产环境由 Docker 或 systemd 收集标准输出，请将两个文件名都设置为 `null`。请求日志不会包含查询字符串或请求体，业务事件必须使用 `bingo.services.logging.log_event` 暴露的安全字段。
+运行日志默认写入 `logs/starry.log` 和 `logs/access.log`。日志使用北京时间，每天轮换，并保留 14 天。可以在 `config/config.yaml` 的 `logging` 部分配置；如果生产环境由 Docker 或 systemd 收集标准输出，请将两个文件名都设置为 `null`。请求日志不会包含查询字符串或请求体，业务事件必须使用 `starry.services.logging.log_event` 暴露的安全字段。
+
+## 访客聊天页
+
+源码部署时请将 `apps/web/guest` 和 `apps/server` 一起同步，保留两者的相对位置。
+服务端直接挂载静态页面到 API 前缀下的 `/visit/`，无需单独启动前端服务。
+从仓库根目录运行 `python scripts/sync_guest_emoji.py` 可更新表情资源。
+在 `apps/server` 执行 `uv build` 时，源码包和 wheel 都会包含访客页。

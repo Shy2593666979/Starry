@@ -4,13 +4,13 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from bingo.config import Settings
-from bingo.db.models import User, VoiceJob
-from bingo.db.repositories import ConversationRepository
-from bingo.db.time import beijing_now
-from bingo.main import create_app
-from bingo.roles import BUILTIN_ROLES
-from bingo.services.voice_cloning import VoiceCloningService
+from starry.config import Settings
+from starry.db.models import User, VoiceJob
+from starry.db.repositories import ConversationRepository
+from starry.db.time import beijing_now
+from starry.main import create_app
+from starry.roles import BUILTIN_ROLES
+from starry.services.voice_cloning import VoiceCloningService
 from tests.api_support import api_payload
 
 
@@ -31,7 +31,7 @@ def client(tmp_path, monkeypatch):
         realtime_call={"api_key": "test-key"},
         voice_cloning={
             "sample_host": "public_url",
-            "public_base_url": "https://bingo.example/api/v1",
+            "public_base_url": "https://starry.example/api/v1",
         },
     )
     with TestClient(create_app(settings)) as connection:
@@ -288,7 +288,7 @@ def test_custom_role_selection_and_builtin_compatibility(client):
         "/api/v1/me/profile",
         json={
             "username": "小明",
-            "assistant_name": "Bingo",
+            "assistant_name": "Starry",
             "personality": "温柔体贴",
             "role": "男朋友",
         },
@@ -321,7 +321,7 @@ def test_legacy_child_name_still_selects_the_same_builtin_role(client):
         "/api/v1/me/profile",
         json={
             "username": "小明",
-            "assistant_name": "Bingo",
+            "assistant_name": "Starry",
             "personality": "温柔体贴",
             "role": "小孩",
         },
@@ -518,7 +518,7 @@ def test_failed_clone_retry_recovers_existing_provider_voice_without_recreating(
     async def provider(self, action, **values):
         if action == "list_voice":
             if created:
-                identifier = f"{self.settings.realtime_call.model}-{values['prefix']}-existing"
+                identifier = f"cosyvoice-v3.5-flash-{values['prefix']}-existing"
                 recovered.append(identifier)
                 return {"voice_list": [{"voice_id": identifier, "status": "OK"}]}
             return {"voice_list": []}
@@ -567,7 +567,7 @@ def test_bad_avatar_rejected(client):
 
 
 @pytest.mark.parametrize("provider_fails", [False, True])
-def test_yukisbox_clone_passes_uploaded_url_and_always_cleans_it(
+def test_clone_sends_wav_directly_even_with_legacy_config(
     client, monkeypatch, provider_fails
 ):
     events = []
@@ -587,7 +587,10 @@ def test_yukisbox_clone_passes_uploaded_url_and_always_cleans_it(
         if action == "list_voice":
             return {"voice_list": []}
         assert action == "create_voice"
-        assert values["url"] == sample_url
+        assert "url" not in values
+        assert values["audio"].startswith("data:audio/wav;base64,")
+        assert values["target_model"] == "cosyvoice-v3.5-flash"
+        assert values["max_prompt_audio_length"] == 30.0
         events.append("create")
         if provider_fails:
             raise ValueError("provider rejected sample")
@@ -616,4 +619,4 @@ def test_yukisbox_clone_passes_uploaded_url_and_always_cleans_it(
     client.portal.call(finish_jobs)
     status = api_payload(client.get(f"/api/v1/voice-jobs/{api_payload(response)['id']}"))["status"]
     assert status == ("failed" if provider_fails else "ready")
-    assert events == ["upload", "create", "cleanup"]
+    assert events == ["create"]

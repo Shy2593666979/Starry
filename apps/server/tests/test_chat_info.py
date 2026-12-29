@@ -4,12 +4,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from bingo.config import Settings
-from bingo.db.models import Conversation, Memory, Message, ProactiveMessage, User
-from bingo.db.repositories import ProactiveMessageRepository, PushDeviceRepository
-from bingo.db.session import Database
-from bingo.main import create_app
-from bingo.push.service import PushService
+from starry.config import Settings
+from starry.db.models import Conversation, Memory, Message, ProactiveMessage, User
+from starry.db.repositories import ProactiveMessageRepository, PushDeviceRepository
+from starry.db.session import Database
+from starry.main import create_app
+from starry.push.service import PushService
 from tests.api_support import api_payload
 from tests.test_push import RecordingPushProvider
 

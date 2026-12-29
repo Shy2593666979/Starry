@@ -5,18 +5,25 @@ import pytest
 from sqlalchemy import update
 from sqlmodel import select
 
-from bingo.background import morning
-from bingo.background.morning import MorningGreetingService
-from bingo.db.models import Conversation, Message, MorningGreeting, PushOutbox, RolePreference, User
-from bingo.db.repositories import (
+from starry.background import morning
+from starry.background.morning import MorningGreetingService
+from starry.db.models import (
+    Conversation,
+    Message,
+    MorningGreeting,
+    PushOutbox,
+    RolePreference,
+    User,
+)
+from starry.db.repositories import (
     MemoryRepository,
     ProactiveMessageRepository,
     PushDeviceRepository,
     RoleRepository,
 )
-from bingo.db.session import Database
-from bingo.db.time import BEIJING_TIMEZONE
-from bingo.push.service import PushService
+from starry.db.session import Database
+from starry.db.time import BEIJING_TIMEZONE
+from starry.push.service import PushService
 
 
 class MorningModel:

@@ -6,11 +6,11 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from redis.exceptions import ConnectionError
 
-from bingo.agent.context import build_context
-from bingo.config import Settings
-from bingo.main import create_app
-from bingo.schemas.location import RegionLocation
-from bingo.services.location import LocationService
+from starry.agent.context import build_context
+from starry.config import Settings
+from starry.main import create_app
+from starry.schemas.location import RegionLocation
+from starry.services.location import LocationService
 
 
 class RegionCache:
@@ -126,8 +126,8 @@ def test_location_routes_require_login_and_return_envelope(tmp_path: Path):
         assert set(invalid.json()) == {"code", "message", "data"}
         from unittest.mock import AsyncMock
 
-        from bingo.schemas.maps import LocationInput, LocationResults
-        from bingo.services.exceptions import ServiceError
+        from starry.schemas.maps import LocationInput, LocationResults
+        from starry.services.exceptions import ServiceError
 
         maps = client.app.state.services.maps
         maps.reverse = AsyncMock(
@@ -163,14 +163,14 @@ async def test_fix_age_conversion_and_tools(monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    from bingo.db.time import beijing_now
-    from bingo.schemas.location import DeviceFix
-    from bingo.services.exceptions import ServiceError
-    from bingo.services.routes import device_start
-    from bingo.tools.nearby_search import center
+    from starry.db.time import beijing_now
+    from starry.schemas.location import DeviceFix
+    from starry.services.exceptions import ServiceError
+    from starry.services.routes import device_start
+    from starry.tools.nearby_search import center
 
     now = beijing_now()
-    monkeypatch.setattr("bingo.services.location.beijing_now", lambda: now)
+    monkeypatch.setattr("starry.services.location.beijing_now", lambda: now)
     service = LocationService(None)
     service.cache = RegionCache()
     point = SimpleNamespace(
@@ -189,7 +189,7 @@ async def test_fix_age_conversion_and_tools(monkeypatch):
     ctx = SimpleNamespace(user=SimpleNamespace(id="one"))
     for hours in (0, 23.999, 24, 167.999, 168):
         monkeypatch.setattr(
-            "bingo.services.location.beijing_now", lambda h=hours: now + timedelta(hours=h)
+            "starry.services.location.beijing_now", lambda h=hours: now + timedelta(hours=h)
         )
         value = await service.current("one")
         if hours == 168:

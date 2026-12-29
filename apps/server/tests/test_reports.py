@@ -1,8 +1,8 @@
 import json
 
-from bingo.agent.model_client import ModelToolCall, ModelToolCalls
-from bingo.tools.base import ToolResult
-from bingo.tools.reports import ReportTool
+from starry.agent.model_client import ModelToolCall, ModelToolCalls
+from starry.tools.base import ToolResult
+from starry.tools.reports import ReportTool
 from tests.api_support import api_payload
 from tests.test_api import AgentRuntime, ChatRunService, ToolRegistry, _NoopTool
 from tests.test_api import client as client
@@ -43,7 +43,7 @@ def test_report(client):
     state.runtime = AgentRuntime(
         Model(),
         ToolRegistry([Search(), ReportTool()]),
-        assistant_name="Bingo",
+        assistant_name="Starry",
         persona="可靠",
         timezone="Asia/Shanghai",
     )
@@ -83,12 +83,12 @@ def test_report(client):
 def test_scheduled_report(client):
     from sqlmodel import select
 
-    from bingo.agent.model_client import ModelMessage
-    from bingo.background.agreements import tick
-    from bingo.db.models import Message
-    from bingo.db.time import beijing_now
-    from bingo.tools.agreements import Agreement
-    from bingo.tools.reports import expand_report_history, recent_sources
+    from starry.agent.model_client import ModelMessage
+    from starry.background.agreements import tick
+    from starry.db.models import Message
+    from starry.db.time import beijing_now
+    from starry.tools.agreements import Agreement
+    from starry.tools.reports import expand_report_history, recent_sources
 
     cid = api_payload(client.post("/api/v1/chat", json={"content": "hello"}))["conversation_id"]
     item = api_payload(
@@ -131,7 +131,7 @@ def test_scheduled_report(client):
 async def test_report_search_budget(monkeypatch):
     from types import SimpleNamespace
 
-    from bingo.tools.web_search import WebSearchTool
+    from starry.tools.web_search import WebSearchTool
 
     tool = WebSearchTool()
     requests = []
@@ -154,8 +154,8 @@ async def test_report_size_and_second_search(monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from bingo.tools.reports import index_search
-    from bingo.tools.web_search import WebSearchTool
+    from starry.tools.reports import index_search
+    from starry.tools.web_search import WebSearchTool
 
     tool = WebSearchTool()
 

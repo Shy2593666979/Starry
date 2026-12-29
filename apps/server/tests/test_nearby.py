@@ -2,17 +2,17 @@ import json
 import re
 from datetime import timedelta
 
-from bingo.agent.model_client import ModelMessage, ModelTextDelta, ModelToolCall, ModelToolCalls
-from bingo.agent.runtime import AgentRuntime
-from bingo.db.models import User
-from bingo.db.models.conversations import Message
-from bingo.db.time import beijing_now
-from bingo.services.chat_runs import ChatRunService
-from bingo.tools.base import ToolContext
-from bingo.tools.nearby_search import NearbySearchTool, PlaceSnapshot, card
-from bingo.tools.registry import ToolRegistry
-from bingo.utils.speech_text import spoken_text
-from bingo.utils.stickers.content import preview_content
+from starry.agent.model_client import ModelMessage, ModelTextDelta, ModelToolCall, ModelToolCalls
+from starry.agent.runtime import AgentRuntime
+from starry.db.models import User
+from starry.db.models.conversations import Message
+from starry.db.time import beijing_now
+from starry.services.chat_runs import ChatRunService
+from starry.tools.base import ToolContext
+from starry.tools.nearby_search import NearbySearchTool, PlaceSnapshot, card
+from starry.tools.registry import ToolRegistry
+from starry.utils.speech_text import spoken_text
+from starry.utils.stickers.content import preview_content
 from tests.api_support import api_payload
 from tests.test_api import client as base_client
 
@@ -72,7 +72,7 @@ def test_nearby(client, monkeypatch):
     tool = NearbySearchTool(maps)
     registry = ToolRegistry([tool])
     runtime = AgentRuntime(
-        Model(), registry, assistant_name="Bingo", persona="温柔", timezone="Asia/Shanghai"
+        Model(), registry, assistant_name="Starry", persona="温柔", timezone="Asia/Shanghai"
     )
     state.runtime = runtime
     state.chat_runs = ChatRunService(state.database.session_factory, runtime)
@@ -175,9 +175,9 @@ def test_device_origin_is_transient_and_scoped():
     import asyncio
     from types import SimpleNamespace
 
-    from bingo.schemas.group_chat import GroupSend
-    from bingo.services.nearby_context import device_origin, nearby_context
-    from bingo.tools.nearby_search import center
+    from starry.schemas.group_chat import GroupSend
+    from starry.services.nearby_context import device_origin, nearby_context
+    from starry.tools.nearby_search import center
 
     payload = GroupSend(
         client_message_id="group-fix-01", content="附近餐厅", nearby_origin={"status": "denied"}

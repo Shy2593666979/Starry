@@ -5,11 +5,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from bingo.agent.model_client import ModelTextDelta
-from bingo.config import Settings
-from bingo.db.models import Memory
-from bingo.db.models.groups import ChatGroup, GroupMemory, GroupMessage, GroupRun
-from bingo.main import create_app
+from starry.agent.model_client import ModelTextDelta
+from starry.config import Settings
+from starry.db.models import Memory
+from starry.db.models.groups import ChatGroup, GroupMemory, GroupMessage, GroupRun
+from starry.main import create_app
 from tests.api_support import api_payload
 
 P = "/api/v1"

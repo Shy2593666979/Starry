@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from bingo.utils.reply_images import ReplyImageReferences
-from bingo.utils.segments import split_complete_segments
-from bingo.utils.speech_text import spoken_text
+from starry.utils.reply_images import ReplyImageReferences
+from starry.utils.segments import split_complete_segments
+from starry.utils.speech_text import spoken_text
 
 
 def register(resolver, urls):

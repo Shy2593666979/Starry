@@ -7,11 +7,11 @@ import pytest
 from sqlalchemy import create_engine
 from sqlmodel import select
 
-from bingo.db.models import Role
-from bingo.db.models.groups import ChatGroup, GroupMessage
-from bingo.db.session import _upgrade_chat_settings
-from bingo.services.chat_speech import ChatSpeechService
-from bingo.services.group_chat import GroupChatService
+from starry.db.models import Role
+from starry.db.models.groups import ChatGroup, GroupMessage
+from starry.db.session import _upgrade_chat_settings
+from starry.services.chat_speech import ChatSpeechService
+from starry.services.group_chat import GroupChatService
 from tests.api_support import api_payload
 from tests.test_group_chat import P, create, wait
 from tests.test_group_chat import group_app as group_app
@@ -114,7 +114,7 @@ def test_group_speech_uses_persisted_body_and_role_voice_with_owner_check(v2, mo
 
     async def set_voice():
         async with client.app.state.database.session_factory() as session:
-            from bingo.db.models import Voice
+            from starry.db.models import Voice
 
             asset = Voice(
                 name="测试群聊音色",

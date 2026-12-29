@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from bingo.services.realtime_call import RealtimeCallProxy, derive_realtime_url
+from starry.services.realtime_call import RealtimeCallProxy, derive_realtime_url
 
 
 class _Client:

@@ -3,9 +3,9 @@ import base64
 import httpx
 import pytest
 
-from bingo.config import Settings
-from bingo.db.models import VoiceJob
-from bingo.services.voice_cloning import VoiceCloningService, VoiceProviderError, pcm_has_signal
+from starry.config import Settings
+from starry.db.models import VoiceJob
+from starry.services.voice_cloning import VoiceCloningService, VoiceProviderError, pcm_has_signal
 
 
 @pytest.mark.asyncio
@@ -51,11 +51,11 @@ async def test_upload_502_falls_back_to_public_backend(monkeypatch):
         user_id="user",
         role_id="role",
         sample=base64.b64encode(b"wav").decode(),
-        public_base_url="https://agentchat.cloud/bingo/api/v1",
+        public_base_url="https://agentchat.cloud/starry/api/v1",
         sample_token="random",
     )
     url, uploaded = await service.sample_url(job)
-    assert url == "https://agentchat.cloud/bingo/api/v1/role-voice-samples/random"
+    assert url == "https://agentchat.cloud/starry/api/v1/role-voice-samples/random"
     assert uploaded is None
 
 

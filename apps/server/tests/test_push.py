@@ -4,11 +4,11 @@ from pathlib import Path
 import pytest
 from sqlmodel import select
 
-from bingo.db.models import Conversation, PushOutbox, User
-from bingo.db.repositories import ProactiveMessageRepository, PushDeviceRepository
-from bingo.db.session import Database
-from bingo.push.provider import PushDelivery
-from bingo.push.service import PushService
+from starry.db.models import Conversation, PushOutbox, User
+from starry.db.repositories import ProactiveMessageRepository, PushDeviceRepository
+from starry.db.session import Database
+from starry.push.provider import PushDelivery
+from starry.push.service import PushService
 
 
 class RecordingPushProvider:
@@ -35,7 +35,7 @@ async def test_proactive_message_is_delivered_through_outbox(tmp_path: Path) -> 
     service = PushService(database.session_factory, provider, poll_seconds=0.01)
     try:
         async with database.session_factory() as session:
-            user = User(phone="13800138003", password_hash="hash", assistant_name="Bingo")
+            user = User(phone="13800138003", password_hash="hash", assistant_name="Starry")
             session.add(user)
             await session.flush()
             conversation = Conversation(user_id=user.id, title="问候")
@@ -56,10 +56,26 @@ async def test_proactive_message_is_delivered_through_outbox(tmp_path: Path) -> 
                 1,
             )
 
-        assert await service.enqueue(proactive, "Bingo", "早上好，今天想先做什么？") == 1
+        assert await service.enqueue(proactive, "Starry", "早上好，今天想先做什么？") == 1
+        # A pending notification must never follow an installation to another account.
+        async with database.session_factory() as session:
+            other = User(phone="13800138004", password_hash="hash")
+            session.add(other)
+            await session.flush()
+            await PushDeviceRepository(session).upsert(
+                user_id=other.id, installation_id="installation-001", provider="getui",
+                client_id="getui-client-001", manufacturer=None, model=None, app_version=None,
+            )
+            assert not await service._deliver_one()
+            await PushDeviceRepository(session).upsert(
+                user_id=user.id, installation_id="installation-001", provider="getui",
+                client_id="getui-client-001", manufacturer=None, model=None, app_version=None,
+            )
         assert await service._deliver_one()
 
         assert len(provider.deliveries) == 1
+        assert provider.deliveries[0].title == "星语"
+        assert provider.deliveries[0].payload["conversation_id"] == conversation.id
         assert provider.deliveries[0].client_id == "getui-client-001"
         assert provider.deliveries[0].payload["message_id"] == proactive.message_id
 
@@ -70,4 +86,38 @@ async def test_proactive_message_is_delivered_through_outbox(tmp_path: Path) -> 
             assert json.loads(outbox.payload_json)["type"] == "proactive_message"
     finally:
         await service.close()
+        await database.dispose()
+
+
+@pytest.mark.asyncio
+async def test_group_notifications_respect_muting_and_read_state(tmp_path: Path) -> None:
+    from starry.db.models.groups import ChatGroup, GroupMessage
+    database = Database(f"sqlite+aiosqlite:///{tmp_path / 'group.db'}")
+    await database.initialize()
+    provider = RecordingPushProvider()
+    service = PushService(database.session_factory, provider, poll_seconds=0.01)
+    try:
+        async with database.session_factory() as session:
+            user = User(phone="13800138005", password_hash="hash")
+            session.add(user)
+            group = ChatGroup(owner_id=user.id, name="周末", muted=True)
+            session.add(group)
+            session.add(GroupMessage(group_id=group.id, run_id="run", seq=2,
+                sender_type="assistant", sender_name="小晴", content="看晚霞"))
+            await session.commit()
+            await PushDeviceRepository(session).upsert(
+                user_id=user.id, installation_id="phone-001", provider="getui",
+                client_id="cid", manufacturer=None, model=None, app_version="1.0+portrait1",
+            )
+            await service.notify_group_topic(group.id, "run")
+            assert not provider.deliveries
+            group.muted = False
+            await session.commit()
+            await service.notify_group_topic(group.id, "run")
+            group.last_read_seq = 2
+            await session.commit()
+            await service.notify_group_topic(group.id, "run")
+            assert len(provider.deliveries) == 1
+            assert provider.deliveries[0].payload == {"group_id": group.id}
+    finally:
         await database.dispose()

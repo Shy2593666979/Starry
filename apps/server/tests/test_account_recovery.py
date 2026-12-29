@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from bingo.config import Settings
-from bingo.main import create_app
+from starry.config import Settings
+from starry.main import create_app
 from tests.api_support import api_payload
 
 
@@ -23,7 +23,7 @@ def client(tmp_path):
             "/api/v1/me/profile",
             json={
                 "username": "小明",
-                "assistant_name": "Bingo",
+                "assistant_name": "Starry",
                 "personality": "温柔体贴",
                 "role": "女朋友",
             },
@@ -91,7 +91,7 @@ def test_reset_rejects_invalid_password_without_changing_login(client):
 def test_legacy_recovery_hash_is_not_required(client):
     import asyncio
 
-    from bingo.db.repositories import UserRepository
+    from starry.db.repositories import UserRepository
 
     recovery(client)
 

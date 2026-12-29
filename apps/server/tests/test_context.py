@@ -1,8 +1,8 @@
 from datetime import datetime
 
-from bingo.agent.context import build_context
-from bingo.db.models import Memory, Message
-from bingo.prompts import SYSTEM_PROMPT
+from starry.agent.context import build_context
+from starry.db.models import Memory, Message
+from starry.prompts import SYSTEM_PROMPT
 
 
 def test_context_explicitly_labels_dynamic_user_nickname() -> None:
@@ -29,7 +29,7 @@ def test_context_cleans_only_assistant_text_and_keeps_user_and_memory_unchanged(
         messages,
         [memory],
         username="用户",
-        assistant_name="Bingo",
+        assistant_name="Starry",
         personality="温柔",
         role="朋友",
         timezone="Asia/Shanghai",
@@ -63,7 +63,7 @@ def test_only_user_context_gets_timestamp_without_changing_messages_or_memories(
         messages,
         memories,
         username="小明",
-        assistant_name="Bingo",
+        assistant_name="Starry",
         personality="温柔",
         role="朋友",
         timezone="Asia/Shanghai",
@@ -85,7 +85,7 @@ def test_location_is_a_system_template_field() -> None:
         [],
         [],
         username="小明",
-        assistant_name="Bingo",
+        assistant_name="Starry",
         personality="温柔体贴",
         role="朋友",
         timezone="Asia/Shanghai",
@@ -102,14 +102,14 @@ def test_context_contains_persona_time_and_memory() -> None:
         [],
         [Memory(content="用户喜欢浅烘咖啡")],
         username="小明",
-        assistant_name="Bingo",
+        assistant_name="Starry",
         personality="温柔体贴",
         role="朋友",
         timezone="Asia/Shanghai",
     )
 
     prompt = context[0].content
-    assert "你是 Bingo" in prompt
+    assert "你是 Starry" in prompt
     assert "小明" in prompt
     assert "温柔体贴" in prompt
     assert "朋友" in prompt
@@ -137,7 +137,7 @@ def test_context_excludes_call_timeline_records() -> None:
         ],
         [],
         username="user",
-        assistant_name="Bingo",
+        assistant_name="Starry",
         personality="kind",
         role="friend",
         timezone="Asia/Shanghai",
@@ -156,7 +156,7 @@ def test_context_separates_memory_scopes_and_prioritizes_current_role() -> None:
             Memory(content="用户称老师为导师", scope="user_role"),
         ],
         username="小明",
-        assistant_name="Bingo",
+        assistant_name="Starry",
         personality="温柔体贴",
         role="老师",
         role_prompt="耐心指导用户。",

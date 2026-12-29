@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from bingo.db.repositories import RoleRepository
-from bingo.db.session import Database
-from bingo.roles import BUILTIN_ROLES, role_id
+from starry.db.repositories import RoleRepository
+from starry.db.session import Database
+from starry.roles import BUILTIN_ROLES, role_id
 
 
 @pytest.mark.parametrize(
@@ -20,7 +20,7 @@ from bingo.roles import BUILTIN_ROLES, role_id
 async def test_relationship_update_preserves_existing_companion_and_chat(
     tmp_path, code, old_label, new_label, old_nickname, new_nickname
 ):
-    from bingo.db.models import Conversation, Message, Role, RolePreference, User, UserCompanion
+    from starry.db.models import Conversation, Message, Role, RolePreference, User, UserCompanion
 
     database = Database(f"sqlite+aiosqlite:///{tmp_path / 'relationship.db'}")
     await database.initialize()
@@ -165,9 +165,9 @@ async def test_existing_role_table_is_upgraded_and_seeded_with_voices(tmp_path: 
 async def test_chairman_is_seeded_once_with_portrait_and_independent_voice(tmp_path):
     import base64
 
-    from bingo.roles.community_catalog import COMMUNITY_CHARACTERS
-    from bingo.schemas.avatar import validate_avatar
-    from bingo.services.roles import role_response
+    from starry.roles.community_catalog import COMMUNITY_CHARACTERS
+    from starry.schemas.avatar import validate_avatar
+    from starry.services.roles import role_response
 
     database = Database(f"sqlite+aiosqlite:///{tmp_path / 'chairman.db'}")
     try:
@@ -175,7 +175,7 @@ async def test_chairman_is_seeded_once_with_portrait_and_independent_voice(tmp_p
         await database.initialize()
         async with database.session_factory() as session:
             roles = await RoleRepository(session).list_enabled()
-            from bingo.db.models import Role
+            from starry.db.models import Role
 
             assert all(role.code != "chairman" for role in roles)
             role = await session.get(Role, role_id("chairman"))

@@ -2,7 +2,7 @@ decision_model:
   # 独立 System One HTTP 接口
   enabled: false
   endpoint: "" # https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone
-  api_key: "" # 推荐环境变量 BINGO_DECISION_API_KEY
+  api_key: "" # 推荐环境变量 STARRY_DECISION_API_KEY
   model: decision-model
   timeout_seconds: 3
 
@@ -11,8 +11,10 @@ group_call:
   max_silent_turns: 30
 
 app:
-  name: Bingo
+  name: Starry
   environment: development
+  # Isolated test database only. Returns verification codes to the requesting app.
+  preview_codes: false
   timezone: Asia/Shanghai
 
 server:
@@ -23,10 +25,10 @@ server:
     - "*"
 
 database:
-  url: sqlite+aiosqlite:///./data/bingo.db
+  url: sqlite+aiosqlite:///./data/starry.db
 
 agent:
-  assistant_name: Bingo
+  assistant_name: 星语
   assistant_persona: 简洁、可靠、主动，但不替用户编造事实或声称完成未执行的操作。
 
 model:
@@ -89,8 +91,8 @@ push:
   provider: disabled
   worker_poll_seconds: 2
   android:
-    channel_id: bingo_companion
-    channel_name: Bingo 陪伴消息
+    channel_id: starry_companion
+    channel_name: 星语陪伴消息
   getui:
     base_url: https://restapi.getui.com
     app_id: ""
@@ -105,7 +107,7 @@ logging:
   level: INFO
   console: true
   directory: ./logs
-  application_file: bingo.log
+  application_file: starry.log
   access_file: access.log
   rotation: daily
   retention_days: 14

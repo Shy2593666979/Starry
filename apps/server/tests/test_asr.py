@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from bingo.services.asr import RealtimeAsrProxy, _combine_transcript
-from bingo.services.file_asr import _is_silent_pcm_wav
+from starry.services.asr import RealtimeAsrProxy, _combine_transcript
+from starry.services.file_asr import _is_silent_pcm_wav
 
 
 class _FailingConnection:
@@ -32,7 +32,7 @@ async def test_realtime_asr_bypasses_environment_proxy(monkeypatch: pytest.Monke
         options.update(kwargs)
         return _FailingConnection()
 
-    monkeypatch.setattr("bingo.services.asr.connect", fake_connect)
+    monkeypatch.setattr("starry.services.asr.connect", fake_connect)
     client = _Client()
     proxy = RealtimeAsrProxy(
         api_key="test-key",

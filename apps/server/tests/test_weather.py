@@ -3,7 +3,7 @@ from datetime import date
 import httpx
 import pytest
 
-from bingo.services import weather
+from starry.services import weather
 
 
 @pytest.mark.asyncio
