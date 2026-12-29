@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
-import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/entertainment/presentation/party_reply_presenter.dart';
+import 'package:starry/features/chat/data/reply_audio_player.dart';
+import 'package:starry/features/entertainment/data/party_game_gateway.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/presentation/party_reply_presenter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakePlayer extends ReplyAudioPlayer {

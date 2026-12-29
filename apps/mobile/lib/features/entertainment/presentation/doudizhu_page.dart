@@ -1,16 +1,17 @@
+import 'package:starry/core/theme/app_theme.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:bingo/core/design/bingo_icon.dart';
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/entertainment/data/doudizhu_audio.dart';
-import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
-import 'package:bingo/features/entertainment/domain/doudizhu_engine.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/design/starry_icon.dart';
+import 'package:starry/core/role_avatar_store.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/entertainment/data/doudizhu_audio.dart';
+import 'package:starry/features/entertainment/data/party_game_gateway.dart';
+import 'package:starry/features/entertainment/domain/doudizhu_engine.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -274,8 +275,7 @@ class _DoudizhuPageState extends State<DoudizhuPage>
     // Never interrupt or overlap an in-flight / currently speaking AI phrase.
     if (_aiVoiceBusy) return;
 
-    final shouldSpeak =
-        speak && _soundOn && _voiceOn && widget.speech != null;
+    final shouldSpeak = speak && _soundOn && _voiceOn && widget.speech != null;
     _aiVoiceBusy = true;
     final voiceGen = ++_aiVoiceGeneration;
     final roundAtStart = _round;
@@ -303,25 +303,25 @@ class _DoudizhuPageState extends State<DoudizhuPage>
     int? activeEpoch;
     unawaited(_audio
         .speakPhrase(
-          roleId: widget.companions[seat - 1].id,
-          text: message,
-          gateway: widget.speech,
-          onAudioStarted: () {
-            if (!mounted ||
-                voiceGen != _aiVoiceGeneration ||
-                roundAtStart != _round) {
-              return;
-            }
-            revealed = true;
-            _bubbleTimers[1]?.cancel();
-            _bubbleTimers[2]?.cancel();
-            activeEpoch = ++_bubbleEpochs[seat];
-            setState(() {
-              _seatBubbles[1] = seat == 1 ? message : null;
-              _seatBubbles[2] = seat == 2 ? message : null;
-            });
-          },
-        )
+      roleId: widget.companions[seat - 1].id,
+      text: message,
+      gateway: widget.speech,
+      onAudioStarted: () {
+        if (!mounted ||
+            voiceGen != _aiVoiceGeneration ||
+            roundAtStart != _round) {
+          return;
+        }
+        revealed = true;
+        _bubbleTimers[1]?.cancel();
+        _bubbleTimers[2]?.cancel();
+        activeEpoch = ++_bubbleEpochs[seat];
+        setState(() {
+          _seatBubbles[1] = seat == 1 ? message : null;
+          _seatBubbles[2] = seat == 2 ? message : null;
+        });
+      },
+    )
         .whenComplete(() {
       if (voiceGen != _aiVoiceGeneration) return;
       _aiVoiceBusy = false;
@@ -800,7 +800,7 @@ class _DoudizhuPageState extends State<DoudizhuPage>
                 const SizedBox(height: 10),
                 ListTile(
                   leading: const Icon(Icons.refresh_rounded,
-                      color: Color(0xFFDC5B31)),
+                      color: StarryPalette.primary),
                   title: const Text('重新发牌'),
                   onTap: () {
                     Navigator.pop(sheet);
@@ -809,9 +809,10 @@ class _DoudizhuPageState extends State<DoudizhuPage>
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.music_note_rounded,
-                      color: Color(0xFFDC5B31)),
+                      color: StarryPalette.primary),
                   title: const Text('背景音乐'),
-                  activeThumbColor: const Color(0xFFEA6320),
+                  activeThumbColor: StarryPalette.primary,
+                  activeTrackColor: StarryPalette.blush,
                   value: _soundOn && _bgmOn,
                   onChanged: (v) {
                     setState(() {
@@ -824,9 +825,10 @@ class _DoudizhuPageState extends State<DoudizhuPage>
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.record_voice_over_outlined,
-                      color: Color(0xFFDC5B31)),
+                      color: StarryPalette.primary),
                   title: const Text('搭子语音与音效'),
-                  activeThumbColor: const Color(0xFFEA6320),
+                  activeThumbColor: StarryPalette.primary,
+                  activeTrackColor: StarryPalette.blush,
                   value: _soundOn && _voiceOn,
                   onChanged: (v) {
                     setState(() {
@@ -839,7 +841,7 @@ class _DoudizhuPageState extends State<DoudizhuPage>
                 ),
                 ListTile(
                   leading: const Icon(Icons.menu_book_outlined,
-                      color: Color(0xFFDC5B31)),
+                      color: StarryPalette.primary),
                   title: const Text('斗地主牌型规则'),
                   onTap: () {
                     Navigator.pop(sheet);
@@ -921,6 +923,14 @@ class _DoudizhuPageState extends State<DoudizhuPage>
                   ),
                 ),
 
+                // Keep the warm illustration behind the table controls.
+                Positioned.fill(
+                    child: IgnorePointer(
+                        child: ColoredBox(
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                    ? const Color(0x880f192d)
+                                    : const Color(0x18233d59)))),
                 // 2. Two selected companions sitting in the sunlit chairs right behind the curved table
                 Positioned(
                   left: 0,
@@ -1393,13 +1403,13 @@ class _DoudizhuPageState extends State<DoudizhuPage>
           const Spacer(),
           _RoundIconPill(
             tooltip: '快捷表情',
-            symbol: BingoSymbol.smile,
+            symbol: StarrySymbol.smile,
             onTap: () => _openQuickChat(phrases: false),
           ),
           const SizedBox(width: 10),
           _RoundIconPill(
             tooltip: '快捷语',
-            symbol: BingoSymbol.chat,
+            symbol: StarrySymbol.chat,
             onTap: () => _openQuickChat(phrases: true),
           ),
         ],
@@ -1583,7 +1593,7 @@ class _CompanionSeatWidget extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final portraitHeight =
-            (constraints.maxHeight * 0.62).clamp(110.0, 210.0);
+            (constraints.maxHeight * 0.55).clamp(96.0, 185.0);
         return Stack(
           alignment: Alignment.bottomCenter,
           clipBehavior: Clip.none,
@@ -2320,12 +2330,12 @@ class _IvoryPlayingCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: selected ? const Color(0xFFF28228) : const Color(0xFFE7D7C2),
+          color: selected ? StarryPalette.primary : const Color(0xFFE7D7C2),
           width: selected ? 2.2 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: selected ? const Color(0x45E56B1E) : const Color(0x286D431E),
+            color: selected ? const Color(0x45224B76) : const Color(0x286D431E),
             blurRadius: selected ? 10 : 6,
             offset: Offset(0, selected ? 5 : 3),
           ),
@@ -2378,14 +2388,7 @@ class _IvoryPlayingCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 1),
-              Text(
-                card.suitSymbol,
-                style: TextStyle(
-                  fontSize: compact ? 19 : 22,
-                  height: 1.0,
-                  color: ink,
-                ),
-              ),
+              _CardSuitMark(card.suit, ink, compact ? 16 : 19),
             ],
           ],
         ),
@@ -2449,18 +2452,103 @@ class _MiniBottomCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 1),
-          Text(
-            card.isJoker ? '王' : card.suitSymbol,
-            style: TextStyle(
-              fontSize: card.isJoker ? 9.5 : 11,
-              height: 1.0,
-              color: ink,
-            ),
-          ),
+          if (card.isJoker)
+            Text('王', style: TextStyle(fontSize: 9.5, height: 1, color: ink))
+          else
+            _CardSuitMark(card.suit, ink, 10),
         ],
       ),
     );
   }
+}
+
+// Card suits must stay distinct even when the device font lacks their glyphs.
+class _CardSuitMark extends StatelessWidget {
+  const _CardSuitMark(this.suit, this.ink, this.size);
+  final CardSuit suit;
+  final Color ink;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+      label: switch (suit) {
+        CardSuit.spade => '黑桃',
+        CardSuit.heart => '红桃',
+        CardSuit.club => '梅花',
+        CardSuit.diamond => '方块',
+        CardSuit.joker => '王'
+      },
+      child: CustomPaint(
+          size: Size.square(size), painter: _SuitPainter(suit, ink)));
+}
+
+class _SuitPainter extends CustomPainter {
+  const _SuitPainter(this.suit, this.ink);
+  final CardSuit suit;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = ink;
+    canvas.save();
+    canvas.scale(size.width / 20, size.height / 20);
+    switch (suit) {
+      case CardSuit.diamond:
+        canvas.drawPath(
+            Path()
+              ..moveTo(10, 0)
+              ..lineTo(18, 10)
+              ..lineTo(10, 20)
+              ..lineTo(2, 10)
+              ..close(),
+            paint);
+      case CardSuit.club:
+        for (final center in const [
+          Offset(10, 5.7),
+          Offset(5.4, 11.3),
+          Offset(14.6, 11.3)
+        ]) {
+          canvas.drawCircle(center, 4.9, paint);
+        }
+      case CardSuit.heart:
+        canvas.drawPath(
+            Path()
+              ..moveTo(10, 19)
+              ..cubicTo(7, 16, 0, 11, 0.6, 6)
+              ..cubicTo(1, 0, 7, 0, 10, 5)
+              ..cubicTo(13, 0, 19, 0, 19.4, 6)
+              ..cubicTo(20, 11, 13, 16, 10, 19)
+              ..close(),
+            paint);
+      case CardSuit.spade:
+        canvas.drawPath(
+            Path()
+              ..moveTo(10, 0)
+              ..cubicTo(7, 4, 0.5, 7, 0.5, 11)
+              ..cubicTo(.5, 16, 6, 18, 10, 13)
+              ..cubicTo(14, 18, 19.5, 16, 19.5, 11)
+              ..cubicTo(19.5, 7, 13, 4, 10, 0)
+              ..close(),
+            paint);
+      case CardSuit.joker:
+        break;
+    }
+    if (suit == CardSuit.club || suit == CardSuit.spade) {
+      canvas.drawPath(
+          Path()
+            ..moveTo(9, 11)
+            ..quadraticBezierTo(9, 17, 6, 19.5)
+            ..lineTo(14, 19.5)
+            ..quadraticBezierTo(11, 17, 11, 11)
+            ..close(),
+          paint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_SuitPainter oldDelegate) =>
+      oldDelegate.suit != suit || oldDelegate.ink != ink;
 }
 
 class _MiniPlayedRow extends StatelessWidget {
@@ -2711,7 +2799,7 @@ class _RoundIconPill extends StatelessWidget {
   });
 
   final String tooltip;
-  final BingoSymbol symbol;
+  final StarrySymbol symbol;
   final VoidCallback onTap;
 
   @override
@@ -2743,7 +2831,7 @@ class _RoundIconPill extends StatelessWidget {
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: Center(
-              child: BingoIcon(
+              child: StarryIcon(
                 symbol,
                 size: 22,
                 color: const Color(0xFF473124),

@@ -1,7 +1,7 @@
-import 'package:bingo/core/role_avatar_store.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/shared/widgets/assistant_avatar.dart';
-import 'package:bingo/shared/widgets/avatar_frame.dart';
+import 'package:starry/core/role_avatar_store.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/shared/widgets/assistant_avatar.dart';
+import 'package:starry/shared/widgets/avatar_frame.dart';
 import 'package:flutter/material.dart';
 
 /// The original transparent project portraits, without a square avatar frame.

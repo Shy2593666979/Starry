@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
 
 abstract interface class PartyGameGateway {
   Future<Map<String, dynamic>> createPartyGame(GameSetup setup);
@@ -19,6 +19,10 @@ abstract interface class PartySpeechGateway {
 
 abstract interface class CardDecisionGateway {
   Future<int?> decideCards(Map<String, dynamic> state);
+}
+
+abstract interface class GomokuCommentGateway {
+  Future<String?> gomokuComment(Map<String, dynamic> position);
 }
 
 abstract interface class DoudizhuSpeechGateway {

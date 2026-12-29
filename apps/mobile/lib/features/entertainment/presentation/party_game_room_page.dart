@@ -1,22 +1,24 @@
-import 'package:bingo/core/design/apricot_scaffold.dart';
+import 'package:starry/core/widgets/starry_confirm_dialog.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/core/design/apricot_scaffold.dart';
 import 'dart:async';
 import 'dart:io';
-import 'package:bingo/core/appearance/chat_appearance.dart';
-import 'package:bingo/core/design/chat_scene.dart';
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/chat/data/message_presentation_store.dart';
-import 'package:bingo/features/chat/presentation/widgets/local_message_view.dart';
-import 'package:bingo/features/chat/presentation/widgets/message_input.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/entertainment/presentation/game_widgets.dart';
-import 'package:bingo/features/entertainment/presentation/party_reply_presenter.dart';
-import 'package:bingo/features/entertainment/presentation/party_table.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/group_chat/presentation/group_call_page.dart';
-import 'package:bingo/shared/widgets/speaking_wave.dart';
+import 'package:starry/core/appearance/chat_appearance.dart';
+import 'package:starry/core/design/chat_scene.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/chat/data/message_presentation_store.dart';
+import 'package:starry/features/chat/presentation/widgets/local_message_view.dart';
+import 'package:starry/features/chat/presentation/widgets/message_input.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/entertainment/data/party_game_gateway.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/presentation/game_widgets.dart';
+import 'package:starry/features/entertainment/presentation/party_reply_presenter.dart';
+import 'package:starry/features/entertainment/presentation/party_table.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/group_chat/presentation/group_call_page.dart';
+import 'package:starry/shared/widgets/speaking_wave.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -69,6 +71,9 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
   bool get paused => s['paused'] == true;
   bool get readAloud => _localReadAloud ?? (s['read_aloud'] != false);
   bool get nightMode => !truth && s['phase'] == 'night';
+
+  // Visual contrast must never change the game's phase or message privacy.
+  bool get _darkRoom => nightMode || TodayColors.of(context).isDark;
   SpeechGateway get _speechGateway => widget.gateway is SpeechGateway
       ? widget.gateway as SpeechGateway
       : const _NoopSpeechGateway();
@@ -415,14 +420,14 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
     showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: nightMode ? const Color(0xFF1B2033) : Colors.white,
+        backgroundColor: _darkRoom ? const Color(0xFF1B2033) : Colors.white,
         shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         builder: (context) {
-          final ink = nightMode ? const Color(0xFFF2F0F7) : gameInk;
-          final muted = nightMode ? const Color(0xFFA2A8C2) : gameMuted;
+          final ink = _darkRoom ? const Color(0xFFF2F0F7) : gameInk;
+          final muted = _darkRoom ? const Color(0xFFA2A8C2) : gameMuted;
           final cardBg =
-              nightMode ? const Color(0xFF252B42) : const Color(0xFFF9F6F8);
+              _darkRoom ? const Color(0xFF252B42) : const Color(0xFFF9F6F8);
           final accent = meta?.color ?? gameRose;
           return SafeArea(
               child: SingleChildScrollView(
@@ -573,7 +578,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
 
   Widget controls() {
     if (_replies.busy) return const SizedBox.shrink();
-    final night = nightMode;
+    final night = _darkRoom;
     final ink = night ? const Color(0xFFF2F0F7) : gameInk;
     final muted = night ? const Color(0xFFA2A8C2) : gameMuted;
     final line = night ? const Color(0xFF2E3550) : gameLine;
@@ -680,8 +685,10 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                             label: choices['truth'].toString(),
                             subtitle: '走心聊点真实的',
                             icon: Icons.favorite_rounded,
-                            accent: gameRose,
-                            bg: const Color(0xFFFFF0F6),
+                            accent: night ? const Color(0xffffadbd) : gameRose,
+                            bg: night
+                                ? const Color(0xff392636)
+                                : const Color(0xFFFFF0F6),
                             onTap: busy || paused || retry != null
                                 ? null
                                 : () => act('choice', 'truth'));
@@ -689,8 +696,12 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                             label: choices['dare'].toString(),
                             subtitle: '来个轻松小挑战',
                             icon: Icons.auto_awesome_rounded,
-                            accent: const Color(0xFF7B61FF),
-                            bg: const Color(0xFFF4F0FF),
+                            accent: night
+                                ? const Color(0xffc8baff)
+                                : const Color(0xFF7B61FF),
+                            bg: night
+                                ? const Color(0xff30294b)
+                                : const Color(0xFFF4F0FF),
                             onTap: busy || paused || retry != null
                                 ? null
                                 : () => act('choice', 'dare'));
@@ -724,7 +735,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
   Future<void> _openActionModal() async {
     if (_sheetOpen || !_hasModalAction || !mounted) return;
     _sheetOpen = true;
-    final night = nightMode;
+    final night = _darkRoom;
     final isVote = s['phase'] == 'vote';
     final isWitch = _isWitchPanel;
     final snapshotChoices = Map<String, dynamic>.from(choices);
@@ -744,7 +755,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
           final line =
               night ? const Color(0xFF313958) : const Color(0xFFEEE8EE);
           final accent = isVote
-              ? gameRose
+              ? const Color(0xff224b76)
               : isWitch
                   ? const Color(0xFF2FA88E)
                   : const Color(0xFFA78BFA);
@@ -1356,8 +1367,9 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                         Text(subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 11, color: gameMuted)),
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: TodayColors.of(context).subInk)),
                       ])),
                 ]))));
   }
@@ -1375,9 +1387,15 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
             gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: dare
-                    ? const [Color(0xFFF6F2FF), Color(0xFFFFFAFD)]
-                    : const [Color(0xFFFFF1F7), Color(0xFFFFFBFD)]),
+                colors: _darkRoom
+                    ? [
+                        Color.alphaBlend(accent.withValues(alpha: .14),
+                            TodayColors.of(context).solidSurface),
+                        TodayColors.of(context).solidSurface
+                      ]
+                    : dare
+                        ? const [Color(0xFFF6F2FF), Color(0xFFFFFAFD)]
+                        : const [Color(0xFFFFF1F7), Color(0xFFFFFBFD)]),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: accent.withValues(alpha: .28)),
             boxShadow: [
@@ -1401,7 +1419,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                       color: Colors.white),
                   const SizedBox(width: 4),
                   Text(dare ? '大冒险' : '真心话',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: Colors.white)),
@@ -1411,20 +1429,20 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                 child: Text(actor == 'self' ? '轮到你来回应' : '轮到 $responder 回应',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: gameMuted))),
+                        color: TodayColors.of(context).subInk))),
           ]),
           const SizedBox(height: 7),
           Text(question,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 14,
                   height: 1.45,
                   fontWeight: FontWeight.w600,
-                  color: gameInk)),
+                  color: TodayColors.of(context).mainInk)),
         ]));
   }
 
@@ -1434,12 +1452,15 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
         margin: const EdgeInsets.only(top: 16, bottom: 8),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-            gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFFFF2F8), Color(0xFFFFFFFF)]),
+            gradient: _darkRoom
+                ? null
+                : const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFF2F8), Color(0xFFFFFFFF)]),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFFF3DCE7)),
+            color: TodayColors.of(context).solidSurface,
+            border: Border.all(color: TodayColors.of(context).divider),
             boxShadow: const [
               BoxShadow(
                   color: Color(0x0D9D5871),
@@ -1461,13 +1482,14 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  const Text('小聚圆满结束',
+                  Text('小聚圆满结束',
                       style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: gameInk)),
+                          color: TodayColors.of(context).mainInk)),
                   Text('共完成 $totalRounds 轮真心话大冒险 · 聊天记录已保存',
-                      style: const TextStyle(fontSize: 12, color: gameMuted)),
+                      style: TextStyle(
+                          fontSize: 12, color: TodayColors.of(context).subInk)),
                 ])),
           ]),
           const SizedBox(height: 14),
@@ -1487,10 +1509,10 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                         child: Text(person.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: gameInk))),
+                                color: TodayColors.of(context).mainInk))),
                   ])),
           ]),
         ]));
@@ -1516,7 +1538,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
         ? (_lastActivePhase ?? (truth ? 'answer' : 'speech'))
         : phase;
     final paused = s['paused'] == true;
-    final night = nightMode;
+    final night = _darkRoom;
     final bg = night ? const Color(0xFF141826) : Colors.transparent;
     final barBg = night ? const Color(0xFF1A1F31) : ApricotScaffold.canvas;
     final ink = night ? const Color(0xFFF2F0F7) : gameInk;
@@ -1613,32 +1635,23 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
                   icon: Transform.translate(
                       offset: const Offset(0, 12),
                       child: Icon(Icons.more_horiz, color: ink)),
-                  onSelected: (v) {
+                  onSelected: (v) async {
                     if (v == 'voice') {
-                      startVoice();
+                      await startVoice();
                     } else if (v == 'read_aloud') {
-                      _toggleReadAloud();
+                      await _toggleReadAloud();
                     } else if (v == 'identity') {
                       identity();
                     } else if (v == 'end') {
-                      showDialog<void>(
-                          context: context,
-                          builder: (dialog) => AlertDialog(
-                                  title: const Text('结束本局？'),
-                                  content: const Text('当前记录会保留，结束后不能继续本局。'),
-                                  actions: [
-                                    TextButton(
-                                        onPressed: () => Navigator.pop(dialog),
-                                        child: const Text('再玩一会')),
-                                    TextButton(
-                                        onPressed: () {
-                                          Navigator.pop(dialog);
-                                          act('end');
-                                        },
-                                        child: const Text('结束'))
-                                  ]));
+                      final ok = await showStarryConfirmDialog(context,
+                          title: '结束本局？',
+                          message: '当前记录会保留，结束后不能继续本局。',
+                          cancelLabel: paused ? '保留本局' : '继续游戏',
+                          confirmLabel: '结束本局',
+                          destructive: true);
+                      if (mounted && ok == true) await act('end');
                     } else {
-                      act(v);
+                      await act(v);
                     }
                   },
                   itemBuilder: (_) => [
@@ -2207,7 +2220,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
       return const SizedBox.shrink();
     }
     final isPrivate = m['private'] == true || text.startsWith('查验结果：');
-    final night = nightMode;
+    final night = _darkRoom;
     final ink = night ? const Color(0xFFF2F0F7) : gameInk;
     final muted = night ? const Color(0xFF9EA5C0) : gameMuted;
 
@@ -2358,8 +2371,11 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
           margin: const EdgeInsets.symmetric(vertical: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                  colors: [Color(0xFFFFEEF5), Color(0xFFF6F1FF)]),
+              color: night ? const Color(0xff30294b) : null,
+              gradient: night
+                  ? null
+                  : const LinearGradient(
+                      colors: [Color(0xFFFFEEF5), Color(0xFFF6F1FF)]),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: gameRose.withValues(alpha: .22))),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -2368,10 +2384,10 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
             Flexible(
                 child: Text(text,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: gameInk))),
+                        color: ink))),
           ]));
     }
 
@@ -2424,7 +2440,7 @@ class _PartyGameRoomPageState extends State<PartyGameRoomPage>
     if (speaker == null) return _systemCard(m);
     final self = speaker == 'self';
     final isPrivate = m['private'] == true;
-    final night = nightMode;
+    final night = _darkRoom;
     final person = people.where((p) => p.id == speaker).firstOrNull;
     final seat = _seatTag(speaker);
     final msgId = m['id'] as String;

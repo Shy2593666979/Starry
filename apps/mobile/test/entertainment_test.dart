@@ -1,16 +1,15 @@
-import 'package:bingo/features/entertainment/presentation/party_home.dart';
-import 'package:bingo/core/design/reference_design.dart';
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
-import 'package:bingo/features/entertainment/presentation/party_game_room_page.dart';
-import 'package:bingo/features/entertainment/presentation/entertainment_page.dart';
+import 'package:starry/features/entertainment/presentation/party_home.dart';
+import 'package:starry/core/design/reference_design.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/data/party_game_gateway.dart';
+import 'package:starry/features/entertainment/presentation/party_game_room_page.dart';
+import 'package:starry/features/entertainment/presentation/entertainment_page.dart';
 import 'fixtures/party_preview_page.dart';
-import 'package:bingo/features/entertainment/presentation/game_setup_page.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
-import 'package:bingo/features/entertainment/presentation/party_decoration.dart';
+import 'package:starry/features/entertainment/presentation/game_setup_page.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,7 +110,7 @@ Future<void> surface(WidgetTester tester, Widget child,
   await tester.binding.setSurfaceSize(Size(width, 844));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(MaterialApp(
-      theme: buildBingoTheme(),
+      theme: buildStarryTheme(),
       builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
@@ -121,6 +120,37 @@ Future<void> surface(WidgetTester tester, Widget child,
 }
 
 void main() {
+  testWidgets('wolf identity stays inline and resets when witch is unavailable',
+      (tester) async {
+    await surface(tester, GameSetupPage(
+        game: CompanionGame.wolf, people: companions, groups: const [],
+        profile: profile, onCreateRole: () {}), width: 320);
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    Future<void> choose(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+    Finder identity(String id) => find.byKey(ValueKey('identity-$id'));
+    bool selected(String id) => tester.widget<ChoiceChip>(identity(id)).selected;
+    expect(selected('random'), isTrue);
+    await choose(identity('witch'));
+    expect(selected('witch'), isTrue);
+    await choose(find.text('5 人小局'));
+    expect(identity('witch'), findsNothing);
+    expect(selected('random'), isTrue);
+    expect(tester.getTopLeft(identity('random')).dx,
+        tester.getTopLeft(identity('seer')).dx);
+    expect(tester.getTopLeft(identity('wolf')).dx,
+        tester.getTopLeft(identity('villager')).dx);
+    await choose(identity('seer'));
+    await choose(find.text('7 人标准局'));
+    expect(selected('seer'), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
       'setup rejects duplicates and wrong player counts, protects selected list',
       () {
@@ -197,11 +227,12 @@ void main() {
             onCreate: () {},
             onCreateRole: () {}),
         width: 320);
-    expect(find.text('一起坐坐'), findsNothing);
-    expect(find.text('和熟悉的搭子，玩点不一样的'), findsNothing);
+    expect(find.text('最近一起玩'), findsNothing);
+    expect(find.text('五子棋'), findsOneWidget);
+    expect(find.text('性格测试'), findsOneWidget);
     expect(find.text('我的搭子'), findsNothing);
-    expect(find.byTooltip('创建搭子或群聊'), findsNothing);
-    expect(find.text('斗地主'), findsOneWidget);
+    expect(find.text('真心话大冒险'), findsWidgets);
+    expect(find.text('狼人杀'), findsOneWidget);
     await tester.tap(find.text('真心话大冒险').first);
     await tester.pumpAndSettle();
     expect(find.byType(GameSetupPage), findsOneWidget);
@@ -405,44 +436,44 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox());
   });
-  testWidgets('hub starts below the cutout and uses the resume space for cards',
+  testWidgets('hub starts below the cutout and shows resume session cleanly',
       (tester) async {
-    Future<double> render(bool resume) async {
+    Future<void> render(bool resume) async {
       await surface(
           tester,
           MediaQuery(
               data: const MediaQueryData(
                   size: Size(390, 844), padding: EdgeInsets.only(top: 48)),
               child: EntertainmentHome(
-                  people: companions,
                   loading: false,
                   failed: false,
                   onRefresh: () async {},
-                  onCreate: () {},
-                  onCreateRole: () {},
+                  onQuiz: () {}, onGomoku: () {},
                   onStart: (_) {},
                   resumeTitle: resume ? '搭子推理局' : null,
                   resumeSubtitle: '第1轮',
                   onResume: () {})));
-      final first = find.text('真心话大冒险');
-      final art = find.byWidgetPredicate((w) =>
-          w is PartyDecoration && w.kind == PartyDecorationKind.truth);
-      expect(tester.getTopRight(first).dx, lessThan(tester.getTopLeft(art).dx));
+      final first = find.text('真心话大冒险').first;
       expect(tester.getTopLeft(first).dy, greaterThan(48));
+      expect(find.text('狼人杀'), findsOneWidget);
+      final wolf = tester.getTopLeft(find.text('狼人杀'));
+      final cards = tester.getTopLeft(find.text('斗地主'));
+      expect(tester.getTopLeft(first).dx, wolf.dx);
+      expect(wolf.dx, cards.dx);
+      expect(tester.getTopLeft(first).dy, lessThan(wolf.dy));
+      expect(wolf.dy, lessThan(cards.dy));
+      expect(find.text('我的搭子'), findsNothing);
+      expect(find.text('最近一起玩'), resume ? findsOneWidget : findsNothing);
       if (resume) {
-        final title = find.text('搭子推理局');
-        expect(tester.getTopLeft(title).dy, greaterThan(48));
-        expect(tester.getBottomLeft(title).dy,
-            lessThan(tester.getTopLeft(first).dy));
+        expect(tester.getTopLeft(find.text('搭子推理局')).dy, lessThan(tester.getTopLeft(first).dy));
       } else {
-        expect(find.text('继续 · '), findsNothing);
+        expect(find.text('搭子推理局'), findsNothing);
       }
-      return tester.getTopLeft(find.text('狼人杀')).dy -
-          tester.getTopLeft(find.text('真心话大冒险')).dy;
+      expect(tester.takeException(), isNull);
     }
 
-    final withResume = await render(true);
-    expect(await render(false), greaterThan(withResume));
+    await render(true);
+    await render(false);
   });
   testWidgets('hub and configuration handle narrow layouts and larger text',
       (tester) async {

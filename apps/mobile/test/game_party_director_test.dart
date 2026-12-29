@@ -1,4 +1,4 @@
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
 import 'fixtures/party_preview_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 

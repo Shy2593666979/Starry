@@ -1,428 +1,330 @@
-import 'package:bingo/core/theme/home_palette.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/entertainment/presentation/game_widgets.dart';
-import 'package:bingo/features/entertainment/presentation/party_decoration.dart';
-import 'package:bingo/features/roles/presentation/home_editorial_art.dart';
+import 'package:starry/features/entertainment/presentation/play_scene.dart';
+import 'package:starry/core/design/sketch_controls.dart';
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
 import 'package:flutter/material.dart';
 
 class EntertainmentHome extends StatelessWidget {
-  const EntertainmentHome(
-      {required this.people,
-      required this.loading,
-      required this.failed,
-      required this.onRefresh,
-      required this.onCreate,
-      required this.onCreateRole,
-      required this.onStart,
-      this.username = '我',
-      this.userAvatarData,
-      this.resumeTitle,
-      this.resumeSubtitle = '回到上次的小聚',
-      this.onResume,
-      super.key});
-  final List<GameCompanion> people;
+  const EntertainmentHome({
+    required this.loading,
+    required this.failed,
+    required this.onRefresh,
+    required this.onGomoku,
+    required this.onQuiz,
+    this.boardTitle,
+    this.onBoard,
+    required this.onStart,
+    this.resumeTitle,
+    this.resumeSubtitle = '回到上次的小聚',
+    this.onResume,
+    super.key,
+  });
+
   final bool loading, failed;
-  final String username;
-  final String? userAvatarData, resumeTitle;
+  final String? resumeTitle;
   final String resumeSubtitle;
   final Future<void> Function() onRefresh;
-  final VoidCallback onCreate, onCreateRole;
+  final VoidCallback onGomoku, onQuiz;
+  final String? boardTitle;
+  final VoidCallback? onBoard;
   final ValueChanged<CompanionGame> onStart;
   final VoidCallback? onResume;
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    return Material(
-        color: const Color(0xfffff7ef),
-        child: LayoutBuilder(builder: (context, box) {
-          final width = box.maxWidth.clamp(0.0, 560.0);
-          final hero = (width * .49).clamp(top + 110, 320.0);
-          final remaining = box.maxHeight - hero - 30;
-          final height = (remaining / 3).clamp(144.0, 240.0) -
-              (resumeTitle == null ? 0 : 18);
-          return RefreshIndicator(
-              onRefresh: onRefresh,
-              color: HomePalette.accent,
-              edgeOffset: top,
-              child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  child: Center(
-                      child: SizedBox(
-                          width: width,
-                          child: Column(children: [
-                            SizedBox(
-                                height: hero,
-                                child: Stack(fit: StackFit.expand, children: [
-                                  Padding(
-                                      padding: EdgeInsets.only(
-                                          top: (top - 33).clamp(0, 26)),
-                                      child: Image.asset(
-                                          'assets/entertainment/sprout_sofa.webp',
-                                          fit: BoxFit.fill,
-                                          excludeFromSemantics: true)),
-                                  DecoratedBox(
-                                      decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: const [
-                                        Color(0xfffff7ef),
-                                        Color(0x00fff7ef),
-                                        Color(0x00fff7ef),
-                                        Color(0xfffff7ef)
-                                      ],
-                                              stops: [
-                                        (top - 33).clamp(0, 26) / hero,
-                                        (top - 33).clamp(0, 26) / hero + .11,
-                                        .85,
-                                        1
-                                      ]))),
-                                  Positioned(
-                                      left: width * .055,
-                                      width: width * .515,
-                                      top: top + (hero - top) * .08,
-                                      child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerLeft,
-                                          child: const Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text('今天，玩点什么？',
-                                                    style: TextStyle(
-                                                        fontSize: 26,
-                                                        fontWeight:
-                                                            FontWeight.w900,
-                                                        color:
-                                                            Color(0xff341908))),
-                                                SizedBox(height: 5),
-                                                Text('和搭子开一局吧',
-                                                    style: TextStyle(
-                                                        fontSize: 16,
-                                                        color:
-                                                            Color(0xff684734)))
-                                              ])))
-                                ])),
-                            Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 10),
-                                child: Column(children: [
-                                  if (loading)
-                                    const Padding(
-                                      padding: EdgeInsets.only(bottom: 10),
-                                      child: LinearProgressIndicator(
-                                        minHeight: 2,
-                                        color: HomePalette.accent,
-                                        backgroundColor: HomePalette.pillIdle,
-                                      ),
-                                    ),
-                                  if (failed)
-                                    Padding(
-                                      padding:
-                                          const EdgeInsets.only(bottom: 10),
-                                      child: Row(
-                                        children: [
-                                          const Expanded(
-                                            child: Text(
-                                              '搭子暂时没读到，稍后重试。',
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  color: gameMuted),
-                                            ),
-                                          ),
-                                          TextButton(
-                                            onPressed: onRefresh,
-                                            style: TextButton.styleFrom(
-                                              foregroundColor:
-                                                  HomePalette.accent,
-                                            ),
-                                            child: const Text('重试'),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  if (resumeTitle != null) ...[
-                                    _ResumePillBar(
-                                      title: resumeTitle!,
-                                      subtitle: resumeSubtitle,
-                                      onResume: onResume,
-                                    ),
-                                    const SizedBox(height: 8),
-                                  ],
-                                  for (final game in CompanionGame.values) ...[
-                                    _ActivityCard(
-                                        game: game,
-                                        height: height,
-                                        onTap: loading
-                                            ? null
-                                            : () => onStart(game)),
-                                    const SizedBox(height: 8)
-                                  ],
-                                  const SizedBox(height: 6)
-                                ]))
-                          ])))));
-        }));
-  }
-}
-
-class _ResumePillBar extends StatelessWidget {
-  const _ResumePillBar({
-    required this.title,
-    required this.subtitle,
-    required this.onResume,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback? onResume;
-
-  String get _compactSuffix {
-    final trimmed = subtitle.trim();
-    if (trimmed.isEmpty) return '';
-    final cleaned = trimmed.replaceFirst('上次玩到', '').replaceAll(' ', '').trim();
-    return cleaned.isEmpty ? '' : ' $cleaned';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final suffix = _compactSuffix;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: HomePalette.controlShadow,
-      ),
-      child: Material(
-        color: HomePalette.recentSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: HomePalette.entryBorder.withValues(alpha: .75),
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onResume,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
-            child: Row(
-              children: [
-                const EditorialNavIcon(
-                  slot: 2,
-                  selected: false,
-                  size: 20,
-                  color: HomePalette.accent,
+    final c = TodayColors.of(context);
+    final hasResume = resumeTitle != null && onResume != null;
+    final bannerHeight = (MediaQuery.sizeOf(context).width - 16) *
+        (hasResume || boardTitle != null ? .38 : .41);
+    return PaperBackdrop.tab(
+      child: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: onRefresh,
+          color: c.primaryBg,
+          backgroundColor: c.solidSurface,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 138),
+            children: [
+              if (loading)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 9),
+                  child: LinearProgressIndicator(
+                    minHeight: 2,
+                    color: c.primaryBg,
+                    backgroundColor: c.buttonBg,
+                  ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
+              if (failed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 9),
                   child: Row(
                     children: [
-                      const Text(
-                        '继续 · ',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: HomePalette.ink,
-                        ),
-                      ),
-                      Flexible(
+                      Expanded(
                         child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: HomePalette.ink,
-                          ),
+                          '搭子暂时没读到，稍后重试。',
+                          style:
+                              TextStyle(fontSize: 12, color: c.textSecondary),
                         ),
                       ),
-                      if (suffix.isNotEmpty)
-                        Flexible(
-                          child: Text(
-                            suffix,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: HomePalette.ink,
-                            ),
-                          ),
-                        ),
+                      TextButton(
+                        onPressed: onRefresh,
+                        child: const Text('重试'),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 19,
-                  color: Color(0xFF7D6D63),
-                ),
-              ],
-            ),
+              if (boardTitle != null && onBoard != null)
+                _resumeCard(c, boardTitle!, onBoard!),
+              if (hasResume)
+                _resumeCard(c, resumeTitle!, onResume!,
+                    subtitle: resumeSubtitle),
+              Row(children: [
+                Expanded(
+                    child: _FeatureCard(PlayArt.stones, '五子棋', '一对一对弈',
+                        loading || failed ? null : onGomoku)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child:
+                        _FeatureCard(PlayArt.cards, '性格测试', '10 道趣味题', onQuiz)),
+              ]),
+              const SizedBox(height: 10),
+              _GameHeroCard(
+                game: CompanionGame.truth,
+                subtitle: '敢不敢说出真心话？',
+                cta: '开始游戏',
+                height: bannerHeight,
+                darkCard: false,
+                onTap: loading ? null : () => onStart(CompanionGame.truth),
+              ),
+              _GameHeroCard(
+                game: CompanionGame.wolf,
+                subtitle: '谁是隐藏的狼人？',
+                cta: '开始游戏',
+                height: bannerHeight,
+                darkCard: true,
+                onTap: loading ? null : () => onStart(CompanionGame.wolf),
+              ),
+              _GameHeroCard(
+                game: CompanionGame.doudizhu,
+                subtitle: '经典牌局，欢乐对战！',
+                cta: '开始游戏',
+                height: bannerHeight,
+                darkCard: false,
+                onTap: loading ? null : () => onStart(CompanionGame.doudizhu),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _resumeCard(TodayColors c, String title, VoidCallback action,
+          {String subtitle = ''}) =>
+      TodayGlassCard(
+          radius: 20,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          margin: const EdgeInsets.only(bottom: 10),
+          onTap: action,
+          child: Row(children: [
+            sketchIcon('room', 56),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text('最近一起玩',
+                      style: TextStyle(fontSize: 13, color: c.subInk)),
+                  const SizedBox(height: 2),
+                  Text(title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: c.mainInk)),
+                  if (subtitle.isNotEmpty)
+                    Text(subtitle,
+                        style: TextStyle(fontSize: 12, color: c.subInk)),
+                ])),
+            const SizedBox(width: 6),
+            const SketchLabel('继续', art: 'send', compact: true)
+          ]));
 }
 
-class _ActivityCard extends StatelessWidget {
-  const _ActivityCard(
-      {required this.game, required this.onTap, required this.height});
-  final double height;
+class _FeatureCard extends StatelessWidget {
+  const _FeatureCard(this.art, this.title, this.caption, this.onTap);
+  final PlayArt art;
+  final String title, caption;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    const ink = Color(0xff132341);
+    return Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: ClipRRect(
+            borderRadius: BorderRadius.circular(19),
+            child: Stack(children: [
+              Positioned.fill(child: PlayScene(art)),
+              Positioned.fill(
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(19),
+                          border:
+                              Border.all(color: Colors.white, width: 1.2)))),
+              Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                      onTap: onTap,
+                      child: Container(
+                          width: double.infinity,
+                          constraints: const BoxConstraints(minHeight: 137),
+                          padding: const EdgeInsets.fromLTRB(13, 13, 10, 13),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(title,
+                                    style: const TextStyle(
+                                        fontSize: 20,
+                                        height: 1.3,
+                                        fontWeight: FontWeight.w700,
+                                        color: ink)),
+                                const SizedBox(height: 3),
+                                Text(caption,
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        height: 1.35,
+                                        color: ink)),
+                                const SizedBox(height: 14),
+                                Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                        color: Colors.white70,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: ink)),
+                                    child: const Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 19,
+                                        color: ink))
+                              ]))))
+            ])));
+  }
+}
+
+class _GameHeroCard extends StatelessWidget {
+  const _GameHeroCard({
+    required this.game,
+    required this.subtitle,
+    required this.cta,
+    required this.height,
+    required this.darkCard,
+    required this.onTap,
+  });
+
   final CompanionGame game;
+  final String subtitle;
+  final String cta;
+
+  final double height;
+  final bool darkCard;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final truth = game == CompanionGame.truth;
-    final doudizhu = game == CompanionGame.doudizhu;
-    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final subtitleText = switch (game) {
-      CompanionGame.truth => '聊真心，做挑战，更了解彼此',
-      CompanionGame.wolf => '天黑请闭眼，找出隐藏的狼人',
-      CompanionGame.doudizhu => '和两位搭子凑一桌，随时开局',
-    };
-    final ctaText = switch (game) {
-      CompanionGame.truth => '去玩一玩',
-      CompanionGame.wolf => '去组局',
-      CompanionGame.doudizhu => '去开一局',
-    };
-
-    final wolf = game == CompanionGame.wolf;
-    final kind = truth
-        ? PartyDecorationKind.truth
-        : wolf
-            ? PartyDecorationKind.masks
-            : PartyDecorationKind.table;
-    final accent = wolf ? const Color(0xff38291f) : const Color(0xffe85025);
-    return DecoratedBox(
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x16bd642d), blurRadius: 9, offset: Offset(0, 4))
-            ]),
-        child: Material(
-            color: Colors.transparent,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(22),
-                side: const BorderSide(color: Colors.white)),
-            child: Ink(
-                decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: truth
-                            ? const [Color(0xffffeada), Color(0xffffc8a7)]
-                            : doudizhu
-                                ? const [Color(0xfffff1df), Color(0xffffdfbf)]
-                                : const [
-                                    Color(0xfffff2d6),
-                                    Color(0xffffdfa9)
-                                  ])),
+    final titleColor = darkCard ? Colors.white : const Color(0xFF0F1D36);
+    final subColor =
+        darkCard ? const Color(0xE6EAEFFF) : const Color(0xFF263E5E);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          constraints: BoxConstraints(minHeight: height),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color:
+                  darkCard ? const Color(0x28FFFFFF) : const Color(0xB3FFFFFF),
+              width: 1,
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                  child: Image.asset('assets/ink/${game.name}.webp',
+                      fit: BoxFit.fill, excludeFromSemantics: true)),
+              Material(
+                color: Colors.transparent,
                 child: InkWell(
-                    onTap: onTap,
-                    child: LayoutBuilder(builder: (context, box) {
-                      final w = box.maxWidth;
-                      final large = textScale > 1.2;
-                      return ConstrainedBox(
-                          constraints:
-                              BoxConstraints(minWidth: w, minHeight: height),
-                          child:
-                              Stack(alignment: Alignment.centerLeft, children: [
-                            Positioned(
-                                right: w * (truth ? .04 : wolf ? .020 : .009),
-                                width: w * (truth ? .395 : wolf ? .498 : .516),
-                                top: 5,
-                                bottom: 6,
-                                child: Center(
-                                    child: AspectRatio(
-                                        aspectRatio: truth
-                                            ? 1.12
-                                            : wolf
-                                                ? 438 / 314
-                                                : 454 / 332,
-                                        child: RepaintBoundary(
-                                            child: PartyDecoration(kind))))),
-                            Padding(
-                                padding:
-                                    EdgeInsets.fromLTRB(w * .055, 12, 0, 12),
-                                child: SizedBox(
-                                    width: w * .46,
-                                    child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(game.title,
-                                              style: TextStyle(
-                                                  fontSize:
-                                                      (w * .071).clamp(20, 28),
-                                                  height: 1.24,
-                                                  fontWeight: FontWeight.w900,
-                                                  color:
-                                                      const Color(0xff391b0b))),
-                                          const SizedBox(height: 5),
-                                          Text(subtitleText,
-                                              style: TextStyle(
-                                                  fontSize:
-                                                      (w * .034).clamp(11, 14),
-                                                  height: 1.4,
-                                                  color:
-                                                      const Color(0xff62402c))),
-                                          SizedBox(height: height * .09),
-                                          DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                  border: Border.all(
-                                                      color: Colors.white70),
-                                                  borderRadius:
-                                                      BorderRadius.circular(40),
-                                                  gradient: LinearGradient(
-                                                      begin: Alignment.topLeft,
-                                                      end:
-                                                          Alignment.bottomRight,
-                                                      colors: [
-                                                        wolf
-                                                            ? const Color(
-                                                                0xff584639)
-                                                            : const Color(
-                                                                0xffff7945),
-                                                        accent
-                                                      ])),
-                                              child: Padding(
-                                                  padding: EdgeInsets.symmetric(
-                                                      horizontal:
-                                                          large ? 9 : 18,
-                                                      vertical: 7),
-                                                  child: Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Flexible(
-                                                            child: Text(ctaText,
-                                                                style: const TextStyle(
-                                                                    fontSize:
-                                                                        15,
-                                                                    height: 1.2,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .bold,
-                                                                    color: Colors
-                                                                        .white))),
-                                                        const SizedBox(
-                                                            width: 5),
-                                                        const Icon(
-                                                            Icons
-                                                                .chevron_right_rounded,
-                                                            color: Colors.white,
-                                                            size: 19)
-                                                      ])))
-                                        ])))
-                          ]));
-                    })))));
+                  onTap: onTap,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: height),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(15, 10, 15, 10),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => Align(
+                          alignment: Alignment.centerLeft,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: (constraints.maxWidth * 0.68)
+                                  .clamp(150.0, 250.0),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  game.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.w600,
+                                    color: titleColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w400,
+                                    color: subColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SketchLabel(cta,
+                                    compact: true,
+                                    art: 'play',
+                                    tint: switch (game) {
+                                      CompanionGame.wolf =>
+                                        const Color(0xffdedbff),
+                                      CompanionGame.truth =>
+                                        const Color(0xfffff1f6),
+                                      CompanionGame.doudizhu =>
+                                        const Color(0xffffefbd)
+                                    }),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

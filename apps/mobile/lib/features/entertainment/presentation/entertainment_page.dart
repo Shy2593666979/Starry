@@ -1,15 +1,19 @@
-import 'package:bingo/core/widgets/center_toast.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/chat/data/chat_gateway.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
-import 'package:bingo/features/entertainment/presentation/doudizhu_page.dart';
-import 'package:bingo/features/entertainment/presentation/party_game_room_page.dart';
-import 'package:bingo/features/entertainment/presentation/game_setup_page.dart';
-import 'package:bingo/features/entertainment/presentation/party_home.dart';
-import 'package:bingo/features/entertainment/presentation/entertainment_art.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
+import 'package:starry/core/widgets/starry_confirm_dialog.dart';
+import 'package:starry/core/widgets/center_toast.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/chat/data/chat_gateway.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/data/party_game_gateway.dart';
+import 'package:starry/features/entertainment/presentation/doudizhu_page.dart';
+import 'package:starry/features/entertainment/presentation/party_game_room_page.dart';
+import 'package:starry/features/entertainment/presentation/game_setup_page.dart';
+import 'package:starry/features/entertainment/presentation/party_home.dart';
+import 'package:starry/features/entertainment/presentation/entertainment_art.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
 import 'package:flutter/material.dart';
+import 'package:starry/features/entertainment/domain/gomoku.dart';
+import 'package:starry/features/entertainment/presentation/gomoku_page.dart';
+import 'package:starry/features/entertainment/presentation/personality_page.dart';
 
 class EntertainmentPage extends StatefulWidget {
   const EntertainmentPage(
@@ -49,6 +53,40 @@ class EntertainmentPageState extends State<EntertainmentPage> {
   int _generation = 0;
   Map<String, dynamic>? _session;
   bool _starting = false;
+  Gomoku? _board;
+  String? _opponentId;
+
+  Future<void> _playGomoku([GameCompanion? previous]) async {
+    final person = previous ??
+        await Navigator.push<GameCompanion>(
+            context,
+            MaterialPageRoute(
+                builder: (_) => OpponentPage(
+                    people: _people, onCreate: widget.onCreateRole)));
+    if (!mounted || person == null) return;
+    // A cancelled challenge must not displace an unfinished game.
+    final board = _opponentId == person.id && _board?.finished == false
+        ? _board!
+        : Gomoku();
+    await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+            builder: (_) => GomokuPage(
+                game: board,
+                person: person,
+                profile: widget.profile,
+                speech: widget.roles is DoudizhuSpeechGateway
+                    ? widget.roles as DoudizhuSpeechGateway
+                    : null)));
+    if (!mounted) return;
+    if (board.ready || identical(board, _board)) {
+      setState(() {
+        _opponentId = person.id;
+        _board = board.finished ? null : board;
+      });
+    }
+  }
+
   PartyGameGateway? get games => widget.roles is PartyGameGateway
       ? widget.roles as PartyGameGateway
       : null;
@@ -155,19 +193,13 @@ class EntertainmentPageState extends State<EntertainmentPage> {
       return;
     }
     if (_session != null && _session!['phase'] != 'finished') {
-      final replace = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-                  title: const Text('开始新的一局？'),
-                  content: const Text('开始新局会结束原局，聊天记录会保留。取消后可以继续原局。'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('保留原局')),
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('重新开始'))
-                  ]));
+      final previous = _session!['mode'] == 'truth' ? '真心话小聚' : '搭子推理局';
+      final replace = await showStarryConfirmDialog(context,
+          title: '结束「$previous」并开新局？',
+          message: '原局结束后不能继续，聊天记录会保留。',
+          cancelLabel: '保留原局',
+          confirmLabel: '结束并开新局',
+          destructive: true);
       if (replace != true || !mounted) return;
     }
     setState(() => _starting = true);
@@ -206,23 +238,26 @@ class EntertainmentPageState extends State<EntertainmentPage> {
   }
 
   @override
-  Widget build(BuildContext context) => EntertainmentHome(
-        people: _people,
-        username: widget.profile.username?.trim().isNotEmpty == true
-            ? widget.profile.username!
-            : '我',
-        userAvatarData: widget.profile.userAvatarData,
-        loading: _loading || _starting,
-        failed: _failed,
-        onRefresh: refresh,
-        onCreate: widget.onCreate,
-        onCreateRole: widget.onCreateRole,
-        onStart: _start,
-        resumeTitle: _session != null && _session!['phase'] != 'finished'
-            ? (_session!['mode'] == 'truth' ? '真心话小聚' : '搭子推理局')
-            : null,
-        resumeSubtitle:
-            _session == null ? '' : '上次玩到 第 ${_session!['round']} 轮',
-        onResume: _resume,
-      );
+  Widget build(BuildContext context) {
+    final opponent = _people.where((p) => p.id == _opponentId).firstOrNull;
+    final boardActive =
+        opponent != null && _board?.ready == true && _board?.finished == false;
+    return EntertainmentHome(
+      loading: _loading || _starting,
+      failed: _failed,
+      onRefresh: refresh,
+      onGomoku: () => _playGomoku(),
+      onQuiz: () => Navigator.push<void>(
+          context, MaterialPageRoute(builder: (_) => const PersonalityPage())),
+      boardTitle: boardActive ? '和${opponent.name}下五子棋' : null,
+      onBoard: boardActive ? () => _playGomoku(opponent) : null,
+      onStart: _start,
+      resumeTitle: _session != null && _session!['phase'] != 'finished'
+          ? (_session!['mode'] == 'truth' ? '真心话小聚' : '搭子推理局')
+          : null,
+      resumeSubtitle:
+          _session?['round'] == null ? '' : '第 ${_session!['round']} 轮',
+      onResume: _resume,
+    );
+  }
 }

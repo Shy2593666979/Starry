@@ -1,8 +1,8 @@
 import 'dart:math' as math;
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/entertainment/presentation/entertainment_art.dart';
-import 'package:bingo/features/entertainment/presentation/game_widgets.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/presentation/entertainment_art.dart';
+import 'package:starry/features/entertainment/presentation/game_widgets.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 
 /// Shared seating for the invitation, preparation and conversation views.
@@ -112,13 +112,16 @@ class PartyTable extends StatelessWidget {
     final active = activeId == (user ? 'self' : person!.id);
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Container(
-          padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white,
-              border: Border.all(
-                  color: active ? gameRose : const Color(0xFFF0E2E9),
-                  width: active ? 2 : 1)),
+              boxShadow: active
+                  ? [
+                      BoxShadow(
+                          color: gameRose.withValues(alpha: .45),
+                          blurRadius: 8,
+                          spreadRadius: 2)
+                    ]
+                  : null),
           child: ClipOval(
               child: user
                   ? UserAvatar(
@@ -188,13 +191,15 @@ class PartySeatStrip extends StatelessWidget {
     final height = (112 + (textScale - 1) * 34).clamp(112.0, 168.0);
     final ink = nightMode ? const Color(0xFFF1EFF9) : gameInk;
     final muted = nightMode ? const Color(0xFF9EA5C0) : gameMuted;
-    final border = nightMode ? const Color(0xFF282E46) : const Color(0xFFF1EDF0);
+    final border =
+        nightMode ? const Color(0xFF282E46) : const Color(0xFFF1EDF0);
     final ringIdle =
         nightMode ? const Color(0xFF343C5A) : const Color(0xFFF0E2E9);
     final activeColor = nightMode ? const Color(0xFFA78BFA) : gameRose;
     return Container(
         height: height,
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: border))),
+        decoration:
+            BoxDecoration(border: Border(bottom: BorderSide(color: border))),
         child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
             scrollDirection: Axis.horizontal,
@@ -261,8 +266,10 @@ class PartySeatStrip extends StatelessWidget {
                                             decoration: BoxDecoration(
                                                 color: eliminated
                                                     ? (nightMode
-                                                        ? const Color(0xFF2B3046)
-                                                        : const Color(0xFFDAD5D9))
+                                                        ? const Color(
+                                                            0xFF2B3046)
+                                                        : const Color(
+                                                            0xFFDAD5D9))
                                                     : active
                                                         ? activeColor
                                                         : (nightMode
@@ -314,19 +321,10 @@ class PartySeatStrip extends StatelessWidget {
                                     Positioned(
                                         bottom: 0,
                                         child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 7, vertical: 2),
-                                            decoration: BoxDecoration(
-                                                color: nightMode
-                                                    ? const Color(0xFF31374F)
-                                                    : const Color(0xFF8E878D),
-                                                borderRadius:
-                                                    BorderRadius.circular(12)),
-                                            child: const Text('出局',
-                                                style: TextStyle(
-                                                    fontSize: 9,
-                                                    height: 1.2,
-                                                    color: Colors.white)))),
+                                            padding:
+                                                const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                            decoration: BoxDecoration(color: nightMode ? const Color(0xFF31374F) : const Color(0xFF8E878D), borderRadius: BorderRadius.circular(12)),
+                                            child: const Text('出局', style: TextStyle(fontSize: 9, height: 1.2, color: Colors.white)))),
                                 ])),
                         const SizedBox(height: 5),
                         Text(user ? '你' : person!.name,
@@ -335,9 +333,8 @@ class PartySeatStrip extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 12,
                                 height: 1.25,
-                                fontWeight: active
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
+                                fontWeight:
+                                    active ? FontWeight.w600 : FontWeight.w400,
                                 color: eliminated
                                     ? muted
                                     : active

@@ -1,6 +1,7 @@
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/entertainment/presentation/entertainment_art.dart';
-import 'package:bingo/shared/widgets/user_avatar.dart';
+import 'package:starry/core/theme/today_theme.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/presentation/entertainment_art.dart';
+import 'package:starry/shared/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 
 const gameInk = Color(0xFF1E1C1A);
@@ -43,18 +44,11 @@ class GameSurface extends StatelessWidget {
   final bool lilac;
   final EdgeInsetsGeometry padding;
   @override
-  Widget build(BuildContext context) => Container(
-      padding: padding,
-      decoration: BoxDecoration(
-          gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: lilac
-                  ? const [Color(0xFFF6EFE8), Color(0xFFFCF7F0)]
-                  : const [Color(0xFFFDEEE4), Color(0xFFFCF7F0)]),
-          border: Border.all(color: lilac ? const Color(0xFFE7DBD0) : gameLine),
-          borderRadius: BorderRadius.circular(22)),
-      child: child);
+  Widget build(BuildContext context) => TodayGlassCard(
+        radius: 23,
+        padding: padding,
+        child: child,
+      );
 }
 
 class GameButton extends StatelessWidget {
@@ -65,19 +59,20 @@ class GameButton extends StatelessWidget {
   final bool outlined;
   @override
   Widget build(BuildContext context) {
+    final c = TodayColors.of(context);
     final child = Text(label,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600));
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500));
     return SizedBox(
         width: double.infinity,
         child: outlined
             ? OutlinedButton(
                 onPressed: onPressed,
                 style: OutlinedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFCF7F0),
-                    foregroundColor: gameRose,
+                    backgroundColor: c.buttonBg,
+                    foregroundColor: c.buttonFg,
                     minimumSize: const Size(0, 52),
-                    side: const BorderSide(color: gameLine),
+                    side: BorderSide.none,
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 12)),
@@ -85,8 +80,8 @@ class GameButton extends StatelessWidget {
             : FilledButton(
                 onPressed: onPressed,
                 style: FilledButton.styleFrom(
-                    backgroundColor: gameRose,
-                    foregroundColor: Colors.white,
+                    backgroundColor: c.primaryBg,
+                    foregroundColor: c.primaryFg,
                     minimumSize: const Size(0, 52),
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(
@@ -103,9 +98,9 @@ class GamePortrait extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
       dimension: size,
       child: ClipRRect(
-          borderRadius: BorderRadius.circular(size * .22),
+          borderRadius: BorderRadius.circular(size / 2),
           child: ColoredBox(
-              color: const Color(0xFFF3E7DC),
+              color: TodayColors.of(context).avatarBg,
               child: EntertainmentPortrait(person,
                   cacheWidth: (size * 3).ceil().clamp(120, 240)))));
 }

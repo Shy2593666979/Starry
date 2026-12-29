@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:bingo/core/theme/app_theme.dart';
-import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/entertainment/domain/doudizhu_engine.dart';
-import 'package:bingo/features/entertainment/domain/game_setup.dart';
-import 'package:bingo/features/entertainment/presentation/doudizhu_page.dart';
+import 'package:starry/core/theme/app_theme.dart';
+import 'package:starry/features/entertainment/data/party_game_gateway.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/entertainment/domain/doudizhu_engine.dart';
+import 'package:starry/features/entertainment/domain/game_setup.dart';
+import 'package:starry/features/entertainment/presentation/doudizhu_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -231,7 +231,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildBingoTheme(),
+        theme: buildStarryTheme(),
         home: DoudizhuPage(
           companions: companions,
           profile: profile,
@@ -319,7 +319,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final channelCalls = <MethodCall>[];
-    const channel = MethodChannel('bingo/device_tools');
+    const channel = MethodChannel('starry/device_tools');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
         (call) async {
       channelCalls.add(call);
@@ -348,7 +348,7 @@ void main() {
     ];
 
     await tester.pumpWidget(MaterialApp(
-      theme: buildBingoTheme(),
+      theme: buildStarryTheme(),
       home: DoudizhuPage(
         companions: companions,
         profile: profile,
@@ -418,7 +418,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    const channel = MethodChannel('bingo/device_tools');
+    const channel = MethodChannel('starry/device_tools');
     tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (_) async => null);
     addTearDown(() => tester.binding.defaultBinaryMessenger
@@ -448,7 +448,7 @@ void main() {
     ];
 
     await tester.pumpWidget(MaterialApp(
-      theme: buildBingoTheme(),
+      theme: buildStarryTheme(),
       home: DoudizhuPage(
         companions: companions,
         profile: profile,

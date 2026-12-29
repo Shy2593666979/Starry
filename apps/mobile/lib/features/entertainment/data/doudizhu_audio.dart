@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
-import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
+import 'package:starry/features/chat/data/reply_audio_player.dart';
+import 'package:starry/features/entertainment/data/party_game_gateway.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -15,7 +15,7 @@ class DoudizhuAudioController {
     this.duckedVolume = 0.07,
   });
 
-  static const _channel = MethodChannel('bingo/device_tools');
+  static const _channel = MethodChannel('starry/device_tools');
   static const _maxCacheEntries = 32;
 
   final String bgmAsset;

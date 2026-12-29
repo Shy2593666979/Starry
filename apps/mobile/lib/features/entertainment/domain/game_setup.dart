@@ -1,5 +1,5 @@
-import 'package:bingo/features/auth/models/auth_models.dart';
-import 'package:bingo/features/group_chat/data/group_gateway.dart';
+import 'package:starry/features/auth/models/auth_models.dart';
+import 'package:starry/features/group_chat/data/group_gateway.dart';
 
 enum CompanionGame {
   truth('真心话大冒险', '聊点没聊过的，发现搭子的另一面。', '约 3～8 分钟'),

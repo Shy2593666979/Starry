@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'package:bingo/features/chat/data/reply_audio_player.dart';
-import 'package:bingo/features/entertainment/data/party_game_gateway.dart';
+import 'package:starry/features/chat/data/reply_audio_player.dart';
+import 'package:starry/features/entertainment/data/party_game_gateway.dart';
 import 'package:flutter/foundation.dart';
 
 /// Paces newly arriving game messages in strict chronological order,
