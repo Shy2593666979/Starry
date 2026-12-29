@@ -3,6 +3,7 @@ import json
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from importlib.resources import files
+from pathlib import Path
 from uuid import uuid4
 
 from sqlalchemy import event, inspect
@@ -40,6 +41,14 @@ class Database:
         )
 
     async def initialize(self) -> None:
+        url = self.engine.url
+        if (
+            self.engine.dialect.name == "sqlite"
+            and url.database
+            and url.database != ":memory:"
+            and not url.database.startswith("file:")
+        ):
+            Path(url.database).parent.mkdir(parents=True, exist_ok=True)
         async with self.engine.begin() as connection:
             # Only seed on upgrade. Subsequent restarts must not skip failed event extractions.
             seed_events = await connection.run_sync(

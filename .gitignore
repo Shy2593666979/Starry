@@ -12,10 +12,8 @@ __pycache__/
 *.egg-info/
 
 # Runtime data
-apps/server/data/*
-!apps/server/data/.gitkeep
-apps/server/logs/*
-!apps/server/logs/.gitkeep
+apps/server/data/
+apps/server/logs/
 
 # Flutter / Dart
 .dart_tool/
