@@ -116,8 +116,11 @@ async def register(payload: RegistrationCredentials, session: AsyncSession) -> A
     if await users.get_by_phone(payload.phone):
         log_event(logger, logging.WARNING, "auth.registration_failed", error_type="PhoneExists")
         raise ServiceError(status_code=409, detail="该手机号已注册")
-    user = await users.create(payload.phone, hash_password(payload.password),
-                              selective_companions=payload.companion_selection)
+    user = await users.create(
+        payload.phone,
+        hash_password(payload.password),
+        selective_companions=payload.companion_selection,
+    )
     token = await AuthSessionRepository(session).create(user.id)
     log_event(logger, logging.INFO, "auth.registered", user_id=user.id)
     return AuthResponse(access_token=token, user=await user_response(user, session))
@@ -202,3 +205,25 @@ async def profile_options(session: AsyncSession, user: User) -> ProfileOptionsRe
         roles=tuple(role.visible_name for role in roles),
         role_details=[await response_for_user(session, user, role) for role in roles],
     )
+
+
+async def verify_phone(session: AsyncSession, phone: str, *, reset: bool) -> dict | None:
+    user = await UserRepository(session).get_by_phone(phone)
+    if not user:
+        raise ServiceError(400, "该手机号尚未注册")
+    if reset:
+        return None
+    token = await AuthSessionRepository(session).create(user.id)
+    return AuthResponse(access_token=token, user=await user_response(user, session)).model_dump()
+
+
+async def reset_verified_password(session: AsyncSession, phone: str, password: str) -> dict:
+    user = await UserRepository(session).get_by_phone(phone)
+    if not user:
+        raise ServiceError(400, "账号不存在")
+    await session.exec(
+        update(User).where(User.id == user.id).values(password_hash=hash_password(password))
+    )
+    await session.exec(delete(AuthSession).where(AuthSession.user_id == user.id))
+    await session.commit()
+    return {}

@@ -5,7 +5,6 @@ import json
 import time
 from collections import OrderedDict
 
-from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -14,12 +13,13 @@ from starry.agent.model_client import ModelMessage
 from starry.db.models import GuestLink, Role, User
 from starry.db.repositories.roles import RoleRepository
 from starry.schemas.guest import Turn
+from starry.services.exceptions import ServiceError
 
 
 async def share(identifier: str, user: User, session: AsyncSession) -> dict:
     role = await session.get(Role, identifier)
     if not await RoleRepository(session).can_access(user, role):
-        raise HTTPException(404, "搭子不存在")
+        raise ServiceError(404, "搭子不存在")
     key = (user.id, identifier)
     link = await session.get(GuestLink, key)
     if not link:
@@ -51,7 +51,7 @@ def limit(key, maximum):
     minute = int(time.monotonic() // 60)
     bucket = (minute, key)
     if _buckets.get(bucket, 0) >= maximum:
-        raise HTTPException(429, "消息太快啦，请稍后再试")
+        raise ServiceError(429, "消息太快啦，请稍后再试")
     _buckets[bucket] = _buckets.get(bucket, 0) + 1
     if len(_buckets) > 8192:
         _buckets.popitem(last=False)
@@ -66,12 +66,12 @@ async def resolve(session: AsyncSession, token: str, ip: str) -> Role:
         if owner and await RoleRepository(session).can_access(owner, role):
             limit(("link", token), 120)
             return role
-    raise HTTPException(404, "分享链接已失效")
+    raise ServiceError(404, "分享链接已失效")
 
 
 async def reply(turn: Turn, role: Role, session: AsyncSession, model) -> dict:
     if not turn.text.strip():
-        raise HTTPException(422, "请输入消息")
+        raise ServiceError(422, "请输入消息")
     # Never include private prompts, stories, account preferences or owner history.
     persona = json.dumps([role.nickname, json.loads(role.traits_json)], ensure_ascii=False)
     await session.rollback()
@@ -116,7 +116,7 @@ async def reply(turn: Turn, role: Role, session: AsyncSession, model) -> dict:
         async with asyncio.timeout(45):
             text = (await model.complete(messages)).strip()
     except Exception as error:
-        raise HTTPException(503, "暂时没能回复，请重试") from error
+        raise ServiceError(503, "暂时没能回复，请重试") from error
     if not text:
-        raise HTTPException(503, "暂时没能回复，请重试")
+        raise ServiceError(503, "暂时没能回复，请重试")
     return {"text": text, "summary": summary, "folded": folded}

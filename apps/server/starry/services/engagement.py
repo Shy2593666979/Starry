@@ -1,9 +1,11 @@
+from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from starry.background import EngagementService
-from starry.db.models import User
+from starry.db.models import PushDevice, User
 from starry.db.repositories import ProactiveMessageRepository
 from starry.schemas.engagement import ProactiveMessageResponse, RecommendationsResponse
+from starry.services import auth
 from starry.services.context import ServiceContext
 from starry.services.exceptions import ServiceError
 
@@ -48,3 +50,20 @@ async def clear_recommendations(
     if service is not None:
         await service.clear_recommendations(user.id, conversation_id)
     return None
+
+
+async def stream_owner(database, token: str, installation: str) -> str | None:
+    user = await auth.authenticated_user(database, token)
+    if not user:
+        return None
+    async with database.session_factory() as session:
+        return (
+            await session.exec(
+                select(PushDevice.user_id).where(
+                    PushDevice.user_id == user.id,
+                    PushDevice.active.is_(True),
+                    PushDevice.installation_id == installation,
+                    PushDevice.app_version.endswith("+portrait1"),
+                )
+            )
+        ).first()

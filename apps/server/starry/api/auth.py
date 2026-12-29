@@ -4,7 +4,6 @@ from typing import Literal
 
 from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, update
 
 from starry.api.dependencies import (
     AccessTokenDependency,
@@ -13,8 +12,6 @@ from starry.api.dependencies import (
     get_service_context,
 )
 from starry.api.response import EnvelopeRoute
-from starry.db.models import AuthSession, User
-from starry.db.repositories import AuthSessionRepository, UserRepository
 from starry.schemas.auth import (
     AccountDeletion,
     AuthResponse,
@@ -33,7 +30,6 @@ from starry.schemas.auth import (
 from starry.services import auth as auth_service
 from starry.services.account_deletion import delete_account
 from starry.services.exceptions import ServiceError
-from starry.services.security import hash_password
 
 router = APIRouter(tags=["auth"], route_class=EnvelopeRoute)
 
@@ -133,34 +129,21 @@ async def verify_code(payload: CodeCheck, request: Request, session: SessionDepe
     if payload.purpose == "register":
         raise ServiceError(400, "请在注册时验证")
     consume(request, payload.phone, payload.purpose, payload.code)
-    user = await UserRepository(session).get_by_phone(payload.phone)
-    if not user:
-        raise ServiceError(400, "该手机号尚未注册")
-    if payload.purpose == "reset":
-        codes, now = challenges(request)
-        ticket = secrets.token_urlsafe(32)
-        codes[(payload.phone, "ticket")] = (now + 300, ticket, 1)
-        return {"ticket": ticket}
-    token = await AuthSessionRepository(session).create(user.id)
-    return AuthResponse(
-        access_token=token, user=await auth_service.user_response(user, session)
-    ).model_dump()
+    result = await auth_service.verify_phone(
+        session, payload.phone, reset=payload.purpose == "reset"
+    )
+    if result is not None:
+        return result
+    codes, now = challenges(request)
+    ticket = secrets.token_urlsafe(32)
+    codes[(payload.phone, "ticket")] = (now + 300, ticket, 1)
+    return {"ticket": ticket}
 
 
 @router.post("/auth/code-reset")
 async def code_reset(payload: CodeReset, request: Request, session: SessionDependency) -> dict:
     consume(request, payload.phone, "ticket", payload.ticket)
-    user = await UserRepository(session).get_by_phone(payload.phone)
-    if not user:
-        raise ServiceError(400, "账号不存在")
-    await session.exec(
-        update(User)
-        .where(User.id == user.id)
-        .values(password_hash=hash_password(payload.new_password))
-    )
-    await session.exec(delete(AuthSession).where(AuthSession.user_id == user.id))
-    await session.commit()
-    return {}
+    return await auth_service.reset_verified_password(session, payload.phone, payload.new_password)
 
 
 @router.post("/auth/reset-password")

@@ -3,13 +3,10 @@ import logging
 import os
 
 from fastapi import APIRouter, Request, Response, WebSocket, WebSocketDisconnect, status
-from sqlmodel import select
 
 from starry.api.dependencies import CurrentUserDependency, SessionDependency, get_service_context
 from starry.api.response import EnvelopeRoute
-from starry.db.models import PushDevice
 from starry.schemas.engagement import ProactiveMessageResponse, RecommendationsResponse
-from starry.services import auth
 from starry.services import engagement as engagement_service
 
 router = APIRouter(tags=["engagement"], route_class=EnvelopeRoute)
@@ -63,18 +60,7 @@ async def proactive_stream(socket: WebSocket) -> None:
         await socket.close(code=4401)
         return
 
-    async def owner():
-        user = await auth.authenticated_user(database, token)
-        if not user:
-            return None
-        async with database.session_factory() as session:
-            return (await session.exec(select(PushDevice.user_id).where(
-                PushDevice.user_id == user.id, PushDevice.active.is_(True),
-                PushDevice.installation_id == installation,
-                PushDevice.app_version.endswith("+portrait1"),
-            ))).first()
-
-    user_id = await owner()
+    user_id = await engagement_service.stream_owner(database, token, installation)
     if not user_id:
         await socket.close(code=4403)
         return
@@ -94,7 +80,10 @@ async def proactive_stream(socket: WebSocket) -> None:
             frame = await queue.get()
             if not frame or streams.get(key) is not queue:
                 return
-            if await owner() != user_id or streams.get(key) is not queue:
+            if (
+                await engagement_service.stream_owner(database, token, installation) != user_id
+                or streams.get(key) is not queue
+            ):
                 return
             await asyncio.wait_for(socket.send_text(frame), timeout=5)
             logger.info("push.stream.sent")
