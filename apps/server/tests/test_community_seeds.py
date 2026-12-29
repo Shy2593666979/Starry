@@ -73,8 +73,9 @@ def test_defaults_stay_twelve_and_chairman_is_only_a_community_publication(clien
     assert len(roles) == len(candidates) == 12
     assert all(role["id"] != role_id("chairman") for role in roles + candidates)
     assert client.post(P + f"/roles/{role_id('chairman')}/conversation").status_code == 404
-    listing = api_payload(client.get(P + "/community/characters"))
-    assert listing["total"] == len(COMMUNITY_CHARACTERS) + len(BUILTIN_COMMUNITY_CHARACTERS)
+    total = len(COMMUNITY_CHARACTERS) + len(BUILTIN_COMMUNITY_CHARACTERS)
+    listing = api_payload(client.get(P + "/community/characters", params={"limit": total}))
+    assert listing["total"] == total
     share = next(row for row in listing["items"] if row["id"] == community_share_id("chairman"))
     assert share["id"] == community_share_id("chairman")
     assert share["name"] == CHARACTER.name and share["author_name"] == "星语社区"
