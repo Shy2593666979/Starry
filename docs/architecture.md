@@ -1,13 +1,13 @@
 # 系统架构
 
-![Bingo 技术架构](media/bingo-architecture-v2.webp)
+![Starry 技术架构](media/starry-architecture-v2.webp)
 
 ## 客户端与接入
 
 - Flutter Android 提供陪伴空间、角色独立聊天、伙伴编辑、个人资料及陪伴玩法。
 - Android 负责录音、音频播放、实时通话、定位、通知和经用户确认的设备操作。
 - 本地 SQLite 保存按用户隔离的会话副本；伙伴卡片顺序也在本地保存。
-- 公网部署由 Nginx 提供 HTTPS，并将 `/bingo/api/v1` 转发至 FastAPI；开发环境可配置其他地址和 API 前缀。
+- 公网部署由 Nginx 提供 HTTPS，并将 `/starry/api/v1` 转发至 FastAPI；开发环境可配置其他地址和 API 前缀。
 - 普通 HTTP 接口使用 `EnvelopeRoute` 统一响应；WebSocket 保留事件协议，不套用 HTTP 响应封装。
 
 ## 服务端分层
@@ -27,7 +27,7 @@
 ### 后端代码组织
 
 - `db/models/` 按用户、角色、会话、记忆、群聊、社区、表情和欢迎任务等业务域定义模型。包入口统一注册模型元数据；调整目录不改变现有表名、字段或数据库数据。
-- `db/repositories/` 按业务域组织仓库，`bingo.db.repositories` 保留统一导入入口。每个仓库继续使用调用方提供的数据库会话。
+- `db/repositories/` 按业务域组织仓库，`starry.db.repositories` 保留统一导入入口。每个仓库继续使用调用方提供的数据库会话。
 - `services/group_chat/service.py` 管理群组、成员和对外业务接口；`runs.py` 管运行状态与取消，`scheduling.py` 管参与决策和接话，`context.py` 组装上下文与校验引用，`speaking.py` 管消息间隔、流式生成和事件落库，`memory.py` 与 `proactive.py` 分别负责记忆提取和空闲话题。
 - 群聊组件共用服务实例的锁、模型和任务登记，保持原有事务边界。`agent/social_runtime.py` 通过明确的决策预算、上下文、意图校验和模型调用回调工作，不访问群聊服务的私有方法。
 - `api/group_calls.py` 处理 WebSocket 与 ASR 协议；`services/group_call_lifecycle.py` 校验参会成员、暂停文字生成并保存通话及系统消息。欢迎消息重试和群聊图片读取也由服务层执行。
@@ -37,7 +37,7 @@
 
 - 文本与视觉模型通过可配置的模型客户端接入，不限定单一模型供应商。
 - 语音服务包含录音识别、流式朗读、声音复刻、中文试听与实时通话；每位伙伴可以选择自己的音色。
-- 实时通话通过已鉴权的 Bingo WebSocket 传输音频，服务端适配上游实时语音协议。
+- 实时通话通过已鉴权的 Starry WebSocket 传输音频，服务端适配上游实时语音协议。
 - 地图服务负责高德位置检索等能力；用户主动发送的地点与提示词使用的地区缓存分别处理。
 - 个推由服务端发送消息，Android 负责通知权限、显示及点击跳转。送达仍受系统后台限制与厂商通道影响。
 
@@ -55,4 +55,4 @@
 - 模型可以提出设备操作请求，执行仍需用户在 Android 端确认。
 - 生产部署使用 HTTPS；明文 HTTP 仅用于本地开发。
 
-架构图是当前代码的概览，不代表每个方框之间都有直接调用。生成提示词见[架构图素材说明](media/bingo-architecture-v2-prompt.md)。
+架构图是当前代码的概览，不代表每个方框之间都有直接调用。生成提示词见[架构图素材说明](media/starry-architecture-v2-prompt.md)。

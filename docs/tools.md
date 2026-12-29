@@ -1,6 +1,6 @@
 # 工具
 
-服务端工具位于 `apps/server/bingo/tools`。
+服务端工具位于 `apps/server/starry/tools`。
 
 ```text
 tools/

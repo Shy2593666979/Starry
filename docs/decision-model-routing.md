@@ -1,10 +1,10 @@
 # 群聊决策模型
 
-实现文件：`apps/server/bingo/agent/decision_model_client.py`。
+实现文件：`apps/server/starry/agent/decision_model_client.py`。
 使用项目已有的 `httpx` 直接 POST System One，不依赖 DashScope SDK，
 也不经过普通聊天模型的 Responses / Chat Completions 适配器。
 
-在服务端配置中增加以下内容，并在运行服务的环境中设置 `BINGO_DECISION_API_KEY`：
+在服务端配置中增加以下内容，并在运行服务的环境中设置 `STARRY_DECISION_API_KEY`：
 
 ```yaml
 decision_model:

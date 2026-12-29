@@ -15,7 +15,7 @@
 
 ## 官方目录
 
-`bingo/roles/catalog.py` 的每个 `RoleDefinition` 使用具名参数一次性定义人物资料。
+`starry/roles/catalog.py` 的每个 `RoleDefinition` 使用具名参数一次性定义人物资料。
 昵称、旧性格预设及分类/标签映射从定义自动生成。角色 `code`、稳定 ID、顺序和音色不变。
 目录中的 `name` 已明确指人物名称，落入旧数据库的 `roles.name` 仍保留关系/内部名称语义，
 以兼容历史会话、用户资料和旧客户端。新界面使用 `character_name` 和 `relationship`。

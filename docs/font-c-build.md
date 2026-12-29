@@ -16,13 +16,13 @@
 
 字体 SHA-256：`39ad71264b588165b469e35e6afb162a378dacd1f95348160240ba9038ac3009`。
 
-默认使用手写方案。构建时加入 `--dart-define=BINGO_FONT_STYLE=system` 可以恢复原系统字体，不用删除手写方案。仅切换该参数仍会包含字库资源；彻底恢复原包体积需使用上述原版本备份。
+默认使用手写方案。构建时加入 `--dart-define=STARRY_FONT_STYLE=system` 可以恢复原系统字体，不用删除手写方案。仅切换该参数仍会包含字库资源；彻底恢复原包体积需使用上述原版本备份。
 
 ## 手机构建
 
-ARM64 release，构建号 6038，连接 `https://agentchat.cloud/bingo/api/v1`。保留现有签名配置和定位页实现；高德动态地图仍需单独 Android Key，与字体试用无关。完整中文字体与原生地图 SDK 会增加包体积，以构建产物实际大小为准。
+ARM64 release，构建号 6038，连接 `https://agentchat.cloud/starry/api/v1`。保留现有签名配置和定位页实现；高德动态地图仍需单独 Android Key，与字体试用无关。完整中文字体与原生地图 SDK 会增加包体积，以构建产物实际大小为准。
 
-产物：`apps/mobile/build/distributions/bingo-phone-arm64-release-v6038-wenkai-c.apk`。
+产物：`apps/mobile/build/distributions/starry-phone-arm64-release-v6038-wenkai-c.apk`。
 
 - 实际 Android versionCode：8038（ARM64 ABI 构建号偏移）。
 - 文件大小：66,779,914 字节，约 63.7 MiB / 66.8 MB。

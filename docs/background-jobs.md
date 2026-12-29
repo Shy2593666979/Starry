@@ -23,11 +23,11 @@ engagement.worker_concurrency 默认值为 4，允许配置为 1 至 32，按服
 Redis 使用以下固定键名：
 
 ```text
-bingo:jobs:scheduled
-bingo:job:{job_id}
-bingo:user:{user_id}:activity_version
-bingo:user:{user_id}:last_active_at
-bingo:user:{user_id}:recommendations
+starry:jobs:scheduled
+starry:job:{job_id}
+starry:user:{user_id}:activity_version
+starry:user:{user_id}:last_active_at
+starry:user:{user_id}:recommendations
 ```
 
 Android 客户端会在登录时、回到前台时以及应用活跃期间每分钟一次获取待处理消息和推荐。它会先将主动消息保存到对应伙伴的本地对话，再确认已收到。应用关闭后的通知送达需要配置推送服务，见[推送通知](push.md)；未配置时依赖前台同步。

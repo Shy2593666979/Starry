@@ -28,9 +28,9 @@
 
 本轮提供字体全集试用包，包体积会高于单字体版，选定后再移除未使用的字体资源和注册，不提前删除任何方案。
 
-- 手机 ARM64 release：`apps/mobile/build/distributions/bingo-phone-arm64-release-v6050-font-options.apk`，实际 Android versionCode 8050，签名校验通过。
+- 手机 ARM64 release：`apps/mobile/build/distributions/starry-phone-arm64-release-v6050-font-options.apk`，实际 Android versionCode 8050，签名校验通过。
 - 文件大小 74,526,945 字节，74.5 MB / 71.07 MiB；SHA-256 `2bf9606e61db479ece572c0a673d0ee9ad2851eaad16558d252fa9555d29cc80`。
-- 模拟器 debug：`apps/mobile/build/distributions/bingo-emulator-debug-v6049-font-options.apk`，已安装；实际验证从温柔手写切到清爽黑体，强制停止再打开后，设置仍显示清爽黑体。验证结束恢复原先温柔手写，字体选择页保持打开供体验。
+- 模拟器 debug：`apps/mobile/build/distributions/starry-emulator-debug-v6049-font-options.apk`，已安装；实际验证从温柔手写切到清爽黑体，强制停止再打开后，设置仍显示清爽黑体。验证结束恢复原先温柔手写，字体选择页保持打开供体验。
 - APK 内已核对五个完整字体文件与对应注册；混搭与系统默认不重复打包字库。旧 v6038 单字体手机包未覆盖。
 
-模拟器 debug 使用本地后端与 ADB 8000 端口反向转发，包含开发验证用的 JS 地图配置；手机 ARM64 release 使用公网 HTTPS `/bingo/api/v1`。生产 JS 地图安全代理尚未部署，release 不打包 JS 安全密钥，手机位置页保留静态地图回退，不把开发地图密钥方案作为生产方案。
+模拟器 debug 使用本地后端与 ADB 8000 端口反向转发，包含开发验证用的 JS 地图配置；手机 ARM64 release 使用公网 HTTPS `/starry/api/v1`。生产 JS 地图安全代理尚未部署，release 不打包 JS 安全密钥，手机位置页保留静态地图回退，不把开发地图密钥方案作为生产方案。

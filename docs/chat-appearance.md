@@ -35,7 +35,7 @@
 - `lib/core/appearance/bubble_art.dart`：可随文字尺寸伸展的矢量皮肤，独立绘制兔耳、猫爪、蝴蝶结、花边、胶带及果冻高光。正文使用预留内边距，普通消息、通话记录、输入中气泡和缩略图共用同一套皮肤。
 - `lib/core/appearance/raster_bubble.dart`：插画图片的九宫格绘制，按实际解码尺寸取样，伸展中部留白；预留正文边距、限制解码尺寸，维持人物和角落装饰的显示比例。长消息仍可能让贯穿整条边缘的局部插画产生一定伸展。
 - `lib/core/appearance/reference_bubble_sizes.dart`：24 款最终 PNG 的原始尺寸。插画 ID 与旧版样式 ID 分开，未知 ID 仍回退薄荷日常。
-- Android `ChatAppearanceStorage.kt`：后台任务队列中的本地偏好和私有壁纸文件操作，通道 `bingo/appearance`。
+- Android `ChatAppearanceStorage.kt`：后台任务队列中的本地偏好和私有壁纸文件操作，通道 `starry/appearance`。
 - 配置按用户 ID 隔离，伙伴覆盖项按稳定的伙伴 ID 保存，不依赖昵称或对话 ID。
 - 图片复制到应用私有 `files/wallpapers/<账号哈希>/`，按内容哈希命名，不依赖相册临时权限或缓存目录。
 - 保存时清理当前账号未被已保存配置引用的图片；注销账号时清理对应配置与壁纸。取消导入后的未引用文件会在下次保存或注销时清理。

@@ -107,6 +107,6 @@ Android 客户端会将每个 `segment` 渲染为独立的助手气泡。在 `do
 
 ## 实时语音通话
 
-`WS /realtime/calls/stream` 可以通过查询参数接收 `conversation_id`。鉴权使用与 HTTP API 相同的 Bearer 请求头。Android 客户端发送 16 kHz、16-bit、单声道 PCM 二进制帧。Bingo 将音频代理到 Qwen-Audio-Realtime，并以 24 kHz、16-bit、单声道 PCM 二进制帧返回。JSON 文本帧携带 `ready`、转写、说话中、错误和结束事件。客户端发送 `{"type":"hangup"}` JSON 帧即可结束通话。
+`WS /realtime/calls/stream` 可以通过查询参数接收 `conversation_id`。鉴权使用与 HTTP API 相同的 Bearer 请求头。Android 客户端发送 16 kHz、16-bit、单声道 PCM 二进制帧。Starry 将音频代理到 Qwen-Audio-Realtime，并以 24 kHz、16-bit、单声道 PCM 二进制帧返回。JSON 文本帧携带 `ready`、转写、说话中、错误和结束事件。客户端发送 `{"type":"hangup"}` JSON 帧即可结束通话。
 
 服务端持有 DashScope API Key，根据用户当前角色和记忆构建实时指令，注入最近的对话历史，并保存最终的用户和助手转写内容。原始通话音频不会被存储。

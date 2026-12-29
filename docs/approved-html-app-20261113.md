@@ -17,6 +17,6 @@
 
 静态检查通过；全量 301 项 Flutter 测试通过，包含 1～9 人群头像边界/不重叠检查、较大字体和窄屏、搜索、创建入口、社区添加、详情、四页滑动和返回状态。之后对图标轮廓的数据边界做了校正，并重新编译、实机复核。
 
-模拟器使用独立的 `com.example.bingo.preview` 与原有本地 UI 预览账号；正式应用、旧 release 包未覆盖，未推送或部署。修改前源码快照位于 `.tmp/before-approved-html-app-20261113/`。实机截图位于 `artifacts/approved-html-app-20261113/`。
+模拟器使用独立的 `cloud.agentchat.starry.preview` 与原有本地 UI 预览账号；正式应用、旧 release 包未覆盖，未推送或部署。修改前源码快照位于 `.tmp/before-approved-html-app-20261113/`。实机截图位于 `artifacts/approved-html-app-20261113/`。
 
 HTML 与 Android 系统字体字形、屏幕可用高度、实际数据不同，不能把设计稿渲染与真机截图称为逐像素相同；本轮提供逐页截图供核对，不隐藏这些差异。

@@ -15,9 +15,9 @@
 
 | 名称 | 用途 |
 | --- | --- |
-| `BINGO_AMAP_JS_KEY` | Web端 JS API Key |
-| `BINGO_AMAP_JS_PROXY` | 官方 `serviceHost` HTTPS 安全代理地址，生产必须配置 |
-| `BINGO_AMAP_JS_SECURITY_CODE` | 仅用于本次本机 debug 验证；release 中强制清空 |
+| `STARRY_AMAP_JS_KEY` | Web端 JS API Key |
+| `STARRY_AMAP_JS_PROXY` | 官方 `serviceHost` HTTPS 安全代理地址，生产必须配置 |
+| `STARRY_AMAP_JS_SECURITY_CODE` | 仅用于本次本机 debug 验证；release 中强制清空 |
 
 生产代理应按照高德官方说明部署，安全密钥仅保留在代理服务端，限制转发路径与调用频率。此次没有修改服务器配置或部署代理，也没有生成手机 release 包。原生地图 SDK 依赖已移除，不再使用 Android SDK Key；JS 动态地图没有有效配置时保留静态回退。
 

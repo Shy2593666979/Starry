@@ -1,6 +1,23 @@
-# Qwen-Audio-Realtime 声音复刻操作指南
+# 星语声音复刻与通话
 
-本文记录 Bingo 项目为 `qwen-audio-3.1-realtime-plus` 创建角色音色的完整流程，包括准备音频、临时发布公网地址、调用阿里云百炼接口、验证音色、写入角色数据库和清理临时文件。
+## 当前服务端流程（2026-12-28）
+
+新录音在确认授权后由服务端封装成 WAV，通过 `audio` 字段以 Base64 Data URI 直接交给百炼。无需公开录音地址。复刻目标为 `cosyvoice-v3.5-flash`，中文提示，参考时长上限 30 秒，未开启云端预处理。服务端合成试听并验证成功后才更新角色绑定。已有音色沿用原来的模型路径。
+
+| 场景 | CosyVoice 音色的处理方式 |
+| --- | --- |
+| 单聊、群聊的语音条 | 用匹配的 Flash 音色生成 MP3 并保存到消息 |
+| 自动朗读、群聊电话、游戏、试听 | 通过 WebSocket 输出 24 kHz PCM |
+| 单人电话 | Qwen Realtime 接收麦克风输入、判断轮次、调用工具并输出文字。CosyVoice 接收文字增量后合成语音，用户插话时取消当前合成。 |
+
+社区的一二和布布使用两份独立的公开音色。跨百炼工作空间部署时，需在目标空间重新创建有授权的音色并更新社区目录中的标识。不要把原始录音或密钥加入仓库。
+
+接口说明见[百炼复刻参数](https://help.aliyun.com/zh/model-studio/voice-clone-design-http-api)和[CosyVoice 流式协议](https://help.aliyun.com/zh/model-studio/cosyvoice-websocket-api/)。
+
+<details>
+<summary>历史记录：旧版 Qwen-Audio-Realtime 复刻操作（不适用于当前新建音色）</summary>
+
+本文记录 Starry 项目为 `qwen-audio-3.1-realtime-plus` 创建角色音色的完整流程，包括准备音频、临时发布公网地址、调用阿里云百炼接口、验证音色、写入角色数据库和清理临时文件。
 
 参考文档：
 
@@ -97,7 +114,7 @@ https://llm-82csv4ok6e6xu5cp.cn-beijing.maas.aliyuncs.com
 先建立一个临时目录，并将文件复制为纯英文文件名。英文文件名可以避免中文 URL 编码或终端编码问题。
 
 ```powershell
-$publicDir = "D:\Python-Project\Bingo\.tmp\voice-clone\public"
+$publicDir = "D:\Python-Project\Starry\.tmp\voice-clone\public"
 New-Item -ItemType Directory -Force -Path $publicDir | Out-Null
 
 Copy-Item -LiteralPath "D:\Python-Project\新建文件夹\男朋友.wav" `
@@ -115,7 +132,7 @@ Copy-Item -LiteralPath "D:\Python-Project\新建文件夹\同事.wav" `
 打开第一个终端，在临时目录启动只监听本机的 HTTP 服务：
 
 ```powershell
-Set-Location "D:\Python-Project\Bingo\.tmp\voice-clone\public"
+Set-Location "D:\Python-Project\Starry\.tmp\voice-clone\public"
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
@@ -337,9 +354,9 @@ asyncio.run(main())
 
 进一步验证时，可以发送一条文本消息和 `response.create`，确认收到了非空的 `response.audio.delta`，这样可以证明该音色不仅被配置接受，而且能够实际生成 PCM 音频。
 
-## 8. 接入 Bingo 角色数据库
+## 8. 接入 Starry 角色数据库
 
-Bingo 的 YAML 只保存全局兜底音色：
+Starry 的 YAML 只保存全局兜底音色：
 
 ```yaml
 realtime_call:
@@ -350,7 +367,7 @@ realtime_call:
 每个角色自己的音色定义在：
 
 ```text
-apps/server/bingo/roles/catalog.py
+apps/server/starry/roles/catalog.py
 ```
 
 角色定义示例：
@@ -371,8 +388,8 @@ RoleDefinition(
 修改目录后启动或重启服务：
 
 ```powershell
-Set-Location "D:\Python-Project\Bingo\apps\server"
-& ".venv\Scripts\python.exe" -m bingo
+Set-Location "D:\Python-Project\Starry\apps\server"
+& ".venv\Scripts\python.exe" -m starry
 ```
 
 验证 SQLite 数据：
@@ -381,7 +398,7 @@ Set-Location "D:\Python-Project\Bingo\apps\server"
 @'
 import sqlite3
 
-connection = sqlite3.connect(r"D:\Python-Project\Bingo\apps\server\data\bingo.db")
+connection = sqlite3.connect(r"D:\Python-Project\Starry\apps\server\data\starry.db")
 for code, voice in connection.execute(
     "SELECT code, voice FROM roles ORDER BY sort_order"
 ):
@@ -462,3 +479,5 @@ qwen-audio-3.1-realtime-plus
 - 免费隧道只用于短时测试，并在创建完成后立即关闭。
 - 正式环境优先使用私有 OSS 和短时签名 URL。
 - 不再使用的复刻音色应通过百炼删除接口移除。
+
+</details>

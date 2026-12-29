@@ -17,7 +17,7 @@
   `tests/test_onboarding_media.py` 校验角色音色、文案、WAV 母版和 AAC 成品，防止旧介绍混入。
 - 本地 AAC 使用已有 Android MediaPlayer 解码，保留语音的临时音频焦点，
   切换卡片、离开页面、后台与焦点丢失时停止。
-- 最新交付文件为 `../dist/Bingo-LAN-20261101/Bingo-LAN-arm64-compact.apk`；
+- 最新交付文件为 `../dist/Starry-LAN-20261101/Starry-LAN-arm64-compact.apk`；
   包内语音、字体、架构和局域网地址已核验，详情 `compact-report.json`。
 - 最终版本在雷电逐张验证 12 张卡片播放，确认 Android AAC 解码正常；
   音频临时焦点和切至后台停止已检查，测试账号原状态已恢复。
@@ -38,7 +38,7 @@
 
 ```powershell
 $env:JAVA_HOME = 'D:/DevTools/jdk-17.0.20+8'
-$env:BINGO_ALLOW_CLEARTEXT = 'true'
+$env:STARRY_ALLOW_CLEARTEXT = 'true'
 D:/DevTools/flutter/bin/flutter.bat build apk --release --no-pub --split-per-abi --target-platform android-arm64 --dart-define=API_BASE_URL=http://192.168.1.4:8000
 ```
 
@@ -46,7 +46,7 @@ D:/DevTools/flutter/bin/flutter.bat build apk --release --no-pub --split-per-abi
 这版用于 ARM64 安卓手机；雷电等 x86 模拟器需要支持 ARM64 转译，或者单独构建 x86 包。
 
 资产体积与逐像素验证报告：`mobile-asset-optimization.json`。
-交付 APK 的字节数、架构与 SHA256：`../dist/Bingo-LAN-20261101/slim-report.json`。
+交付 APK 的字节数、架构与 SHA256：`../dist/Starry-LAN-20261101/slim-report.json`。
 
 验证：头像、表情、外观、气泡、社区、新用户选择及相关页面共 34 项测试通过；
 Flutter 静态分析无问题。原始 APK 保留用于对比。

@@ -1,4 +1,4 @@
-# Bingo 新版视觉标准
+# Starry 新版视觉标准
 
 本轮以用户提供的 `多面板AI陪伴应用界面设计.png` 为主标准，原图保存为 [product-standard.png](product-standard.png)。
 
@@ -8,4 +8,4 @@
 
 热门搭子按点赞数 + 收藏数 + 未删除评论数排序，平分时按分享时间从新到旧，首页仅展示前三。加入人数不参与热门排序。加入后得到独立角色 ID，可以聊天、编辑和再次分享。
 
-App 图标使用用户提供的 `bingo-logo.png`，通过 flutter_launcher_icons 生成 Android 标准及自适应图标。
+App 图标使用用户提供的 `starry-logo.png`，通过 flutter_launcher_icons 生成 Android 标准及自适应图标。

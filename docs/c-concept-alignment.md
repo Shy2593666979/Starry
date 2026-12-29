@@ -16,7 +16,7 @@ Corrections from direct comparison:
 
 Validation: full 301 tests passed before final spacing-only pass; latest 20 relevant tests passed; Flutter analyze clean. Local preview package only; no backend/public deployment or commit.
 
-Reference text/people are generated sample content. Native review uses actual Bingo fixture data, including a user's initials avatar when no photo has been set; no fake account photos are injected to improve a comparison.
+Reference text/people are generated sample content. Native review uses actual Starry fixture data, including a user's initials avatar when no photo has been set; no fake account photos are injected to improve a comparison.
 
 ## Bottom navigation review
 

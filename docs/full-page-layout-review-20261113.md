@@ -25,7 +25,7 @@
 | 来电/单聊通话 | 姓名字重统一，保留通话场景与原音频流程 |
 | 确认弹窗/生日选择 | 保持按钮与系统区域可见，统一色彩；不强制所有弹层显示拖拽条 |
 
-新增 `BingoSection`、`BingoActionBar`、`BingoEmptyState`，用于可复用的分组、固定操作和状态展示。
+新增 `StarrySection`、`StarryActionBar`、`StarryEmptyState`，用于可复用的分组、固定操作和状态展示。
 
 ## 图片问题
 
@@ -34,7 +34,7 @@
 ## 验证与边界
 
 - Flutter 静态检查通过；全量 **301 项测试通过**。
-- 模拟器安装独立 `com.example.bingo.preview`，使用原本的本地界面预览账号；正式应用未覆盖。
+- 模拟器安装独立 `cloud.agentchat.starry.preview`，使用原本的本地界面预览账号；正式应用未覆盖。
 - 原生截图见 `artifacts/full-page-review-20261113/`；图集展示的是实际 Flutter 页面，并非概念稿。
 - 本轮修改前的 `lib/` 快照在 `.tmp/before-full-page-refinement-20261113/`；没有重置原有未提交工作。
 - 全局规范覆盖应用，逐页实机抽查与重排不等于已验证所有账号状态、权限状态、通话音频和空/满数据组合。地图、计时器等专用场景保留自身布局，本轮未重做这些业务界面。

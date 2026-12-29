@@ -2,12 +2,12 @@
 
 ## 数据归属
 
-- `bingo/roles/catalog.py` 只定义原来的 12 位默认 Bingo 官方搭子。
-- `bingo/roles/community_catalog.py` 定义预置社区帖子及其人物资料。
-- `bingo/db/seeds/community.py` 在数据库初始化末尾发布社区内容，和默认搭子初始化分开。
+- `starry/roles/catalog.py` 只定义原来的 12 位默认 星语官方搭子。
+- `starry/roles/community_catalog.py` 定义预置社区帖子及其人物资料。
+- `starry/db/seeds/community.py` 在数据库初始化末尾发布社区内容，和默认搭子初始化分开。
 
 这些人物不会出现在注册选搭子名单，也不会自动加入新用户或现有用户的搭子列表。
-它们通过普通社区列表和首页推荐展示，发布者名称为“Bingo 社区”。
+它们通过普通社区列表和首页推荐展示，发布者名称为“星语社区”。
 发布者使用稳定的内容身份 ID，不创建可登录用户，也不增加真实注册账号数量。
 
 ## 用户添加
@@ -36,14 +36,14 @@
 
 ### 电竞搭子与社区音色
 
-`bingo/roles/community_voices.py` 登记已复刻并验证的五个独立音色，名称保留
+`starry/roles/community_voices.py` 登记已复刻并验证的五个独立音色，名称保留
 `Wei`、`Meiko`、`TheShy`、`Rookie`、`Jiaqi` 的指定拼写。
 `community_catalog.py` 中的五个人物直接引用 `COMMUNITY_VOICES[名称]`，
 初始化时发布社区帖子，用户添加后生成个性化欢迎语，不改变默认的 12 位搭子。
 关系统一为“电竞搭子”，分别围绕打野、辅助、上路、中路、下路设置聊天侧重；
 五位电竞搭子使用按参考照片生成的专属透明卡通头像：
 `ig_wei.png`、`ig_meiko.png`、`ig_shy.png`、`ig_rookie.png`、`ig_jiaqi.png`。
-资源位于 `bingo/roles/avatars/`，统一为 768×768 RGBA PNG；社区初始化和用户添加继续复用原有头像链路。
+资源位于 `starry/roles/avatars/`，统一为 768×768 RGBA PNG；社区初始化和用户添加继续复用原有头像链路。
 生成工具、参考图对应关系和完整提示词记录在 `design/avatars/ig-20261107/generation.json`。
 人物背景采用维护者配置的选手履历与赛事场景；社区标题、介绍和标签侧重各自的聊天方向。
 原始录音、参考片段及试听文件不作为运行资源入库；服务端使用已登记的远端音色 ID。

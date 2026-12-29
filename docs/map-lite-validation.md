@@ -42,7 +42,7 @@
 
 ## 下一步需要的 Key
 
-官方轻量 Android SDK 使用 Android 平台 Key：包名 `com.example.bingo`，当前签名 SHA-1 `51:BC:0E:0D:A8:F2:6F:41:2C:FE:B1:5D:A3:E5:9D:52:09:E2:63:F9`。它不是后端 Web 服务 Key。
+官方轻量 Android SDK 使用 Android 平台 Key：包名 `cloud.agentchat.starry`，当前签名 SHA-1 `51:BC:0E:0D:A8:F2:6F:41:2C:FE:B1:5D:A3:E5:9D:52:09:E2:63:F9`。它不是后端 Web 服务 Key。
 
 若改走直接 WebView + JS API 2.0 的另一条方案，则需要 Web端（JS API）Key 和 `securityJsCode`（正式环境优先使用安全代理）。这是另一种接入方式，不能把已有 Web 服务 Key 或 Android Key 随意混用。相关官方说明：https://developer.amap.com/api/javascript-api-v2/getting-started
 
