@@ -36,6 +36,11 @@ Thumbs.db
 .tmp/
 
 # Local UI prototypes, device captures and generated design/optimization reports
+/docs/handdrawn/
+/docs/starry-review-20261219.html
+/docs/today-compare/
+/docs/ui-audit-1224/
+/docs/xingyu-compare/
 /docs/previews/
 /docs/promo/
 /docs/designs/*
