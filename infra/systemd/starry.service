@@ -1,12 +1,12 @@
 [Unit]
-Description=Bingo personal assistant backend
+Description=Starry personal assistant backend
 After=network-online.target redis.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/root/Bingo/apps/server
-ExecStart=/root/Bingo/apps/server/.venv/bin/python -m bingo
+WorkingDirectory=/root/Starry/apps/server
+ExecStart=/root/Starry/apps/server/.venv/bin/python -m starry
 Restart=always
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1

@@ -17,7 +17,7 @@ ASSETS = ROOT / "apps/mobile/assets"
 
 
 def sources():
-    yield ASSETS / "images/bingo_logo.png"
+    yield ASSETS / "images/starry_logo.png"
     yield from sorted((ASSETS / "avatars_square").glob("*.png"))
     yield from (p for p in sorted((ASSETS / "chat_bubbles").glob("*.png"))
                 if p.name not in {"pot.png", "truck.png"})
