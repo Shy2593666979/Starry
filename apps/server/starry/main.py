@@ -41,6 +41,7 @@ from starry.background import EngagementService
 from starry.background.agreements import worker
 from starry.config import Settings, get_settings
 from starry.db.session import Database
+from starry.official import install as install_website
 from starry.push import PushService, create_push_provider
 from starry.services.chat_runs import ChatRunService
 from starry.services.chat_speech import ChatSpeechService
@@ -239,4 +240,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(maps.router, prefix=resolved_settings.server.api_prefix)
     application.include_router(guest.router, prefix=resolved_settings.server.api_prefix)
     application.mount(f"{resolved_settings.server.api_prefix}/visit", guest.ui)
+    install_website(application, resolved_settings)
     return application

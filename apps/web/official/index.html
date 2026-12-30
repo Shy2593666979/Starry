@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e3f2ff">
+<title>星语 Starry · 每个人，都能成为你的搭子</title>
+<meta name="description" content="在星语，遇见有自己声音、性格和故事的 AI 搭子。聊聊今天，约个电话，或者一起玩一局。">
+<link rel="icon" href="assets/launch.webp">
+<link rel="stylesheet" href="style.css">
+<script defer src="main.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="spark" viewBox="0 0 40 40"><path d="M20 2Q23 17 37 20Q23 23 20 38Q17 23 3 20Q17 17 20 2Z" fill="#ffda66" stroke="#ce872a" stroke-width="2.1" stroke-linejoin="round"/></symbol>
+<symbol id="android" viewBox="0 0 24 24"><path fill="currentColor" d="M1 18a11 11 0 0 1 22 0Z"/><path d="m7 10-3-5m13 5 3-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle fill="#5679e7" cx="7" cy="14" r="1.1"/><circle fill="#5679e7" cx="17" cy="14" r="1.1"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<div class="sky" id="top">
+<header class="wrap">
+<a class="brand" href="#top"><img src="assets/launch.webp" alt="">星语 <em>Starry</em></a>
+<nav id="nav" aria-label="主导航"><a href="#top">首页</a><a href="#friends">遇见搭子</a><a href="#moments">陪伴日常</a><a href="#games">一起玩</a></nav>
+<a class="btn small" href="#download">下载 App <svg><use href="#arrow"/></svg></a>
+<button class="menu" aria-controls="nav" aria-expanded="false" aria-label="导航菜单"><i></i><i></i></button>
+</header>
+<main class="hero wrap">
+<div class="intro">
+<h1>每个人，<br>都能成为<span>你的搭子<svg viewBox="0 0 270 20" preserveAspectRatio="none"><path d="M4 13Q105 -2 262 9M33 17Q125 5 222 12" stroke="#ffbf4c" stroke-width="6" fill="none" stroke-linecap="round"/></svg></span></h1>
+<p>给你的 AI 搭子取个名字，选一种喜欢的声音。<br>聊聊今天的心事，打个电话，或一起玩一局。</p>
+<div class="actions"><a class="btn" href="#download"><svg><use href="#android"/></svg>Android 下载</a><button class="btn white" data-image="create-1230.webp" data-label="创建搭子"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 7.7 16.7 12 10 16.3Z" fill="currentColor"/></svg>创建搭子</button></div>
+</div>
+<div class="scene">
+<svg class="plane" viewBox="0 0 420 144" aria-hidden="true"><path d="M8 106C100 172 205 106 167 74C128 40 86 134 202 116Q276 104 332 49" fill="none" stroke="#769ad6" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 10"/><g stroke="#426399" stroke-width="2.6" stroke-linejoin="round"><path d="m315 30 93-21-38 70-17-30-38-19Z" fill="#fffef2"/><path d="m347 46 61-37-51 46-13 14Z" fill="#98b9f7"/><path d="m344 69 13-14 6 10Z" fill="#7590cf"/></g></svg>
+<img class="cat" src="assets/login.webp" alt="橘猫在云朵上抱着星语的小星星" fetchpriority="high">
+<svg class="heart" viewBox="0 0 74 66" aria-hidden="true"><path d="M35 58C31 50 2 30 11 15Q21 1 37 20C49 -4 74 11 61 32Q52 45 35 58Z" fill="#ffadb2" stroke="#d47478" stroke-width="3"/><path d="M17 23q-1-8 7-8" stroke="white" stroke-width="4" stroke-linecap="round" fill="none"/></svg>
+</div>
+<svg class="spark s1"><use href="#spark"/></svg><svg class="spark s2"><use href="#spark"/></svg><svg class="spark s3"><use href="#spark"/></svg>
+</main>
+<svg class="clouds" preserveAspectRatio="none" viewBox="0 0 1440 180" aria-hidden="true">
+<path fill="white" opacity=".54" d="M0 40Q72 -4 128 69Q202 33 229 93C276 58 349 89 379 130H1040Q1102 90 1150 107Q1204 41 1270 77Q1320 7 1375 52Q1400 20 1440 15V180H0Z"/>
+<path fill="#fffdf9" d="M0 81Q74 27 149 105Q208 86 250 126Q322 97 390 145Q482 107 563 151Q626 130 706 152Q805 115 883 143Q946 117 1006 134Q1060 91 1146 124Q1206 77 1274 106Q1319 46 1384 82Q1408 51 1440 58V180H0Z"/>
+</svg>
+</div>
+<section id="friends" class="wrap section">
+<h2><svg><use href="#spark"/></svg>今天，想和谁聊聊？<svg><use href="#spark"/></svg></h2>
+<p class="sub">选一位搭子，和 TA 说说话吧。</p>
+<div class="portraits" aria-label="选择搭子">
+<button data-who="0" aria-pressed="true"><img src="assets/girlfriend.webp" alt=""><b>甜甜</b><small>温柔体贴</small></button>
+<button data-who="1" aria-pressed="false"><img src="assets/boyfriend.webp" alt=""><b>暖暖</b><small>耐心倾听</small></button>
+<button data-who="2" aria-pressed="false"><img src="assets/yier.png" alt=""><b>一二</b><small>俏皮可爱</small></button>
+<button data-who="3" aria-pressed="false"><img src="assets/bubu.png" alt=""><b>布布</b><small>温柔体贴</small></button>
+</div>
+<div class="talk">
+  <div class="chat-head"><img id="portrait" src="assets/girlfriend.webp" alt=""><div><b id="who">甜甜</b><span id="presence">AI 搭子</span></div><button type="button" id="clear">清空对话</button></div>
+  <div class="messages" id="thread" role="log" aria-label="聊天内容" aria-live="off"></div>
+  <div id="announce" class="sr" role="status"></div>
+  <div class="questions"><button>今天有点累了</button><button>周末去哪儿玩？</button><button>我有个好消息！</button></div>
+  <form id="composer"><textarea id="question" maxlength="240" rows="1" placeholder="和甜甜说点什么…" aria-label="给搭子发消息"></textarea>
+  <button id="send" type="submit" aria-label="发送" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+  <small class="notice">回复由 AI 生成，请勿发送个人隐私信息。</small>
+</div>
+</section>
+<section id="moments" class="tint"><div class="wrap split">
+<div class="phone"><img id="screen" loading="lazy" src="assets/chat-single-1230.webp" alt="星语单聊"></div>
+<div><h2>把日常，聊成故事</h2>
+<div class="features">
+<button aria-pressed="true" data-screen="chat-single-1230.webp">聊聊今天<span>从一张照片、一段语音开始。点开「＋」，还可以和搭子约好明天要做的事。</span></button>
+<button aria-pressed="false" data-screen="chat-group-1230.webp">大家一起聊<span>拉几位搭子进群，听听不同的想法。想说话时，拨一通群电话。</span></button>
+<button aria-pressed="false" data-screen="community-1230.webp">把搭子介绍给朋友<span>在社区遇见新搭子，也可以分享图片名片。朋友扫码后能独立聊天，看不到你的聊天记录。</span></button>
+</div><button class="link" data-image="create-1230.webp" data-label="创建搭子">看看如何创建搭子 →</button>
+</div></div></section>
+<section id="games" class="section wrap">
+<h2>换个心情，一起玩</h2><p class="sub">两个人的棋盘，或是一群人的热闹。</p>
+<div class="games">
+<button data-image="gomoku.png"><img loading="lazy" src="assets/gomoku.png" alt=""><b>五子棋</b><span>猜拳定先手，来一盘？</span></button>
+<button data-image="quiz.png"><img loading="lazy" src="assets/quiz-cloud.webp" alt=""><b>性格测试</b><span>10 道题，看看你的性格画像</span></button>
+<button data-image="play.png"><img loading="lazy" src="assets/wolf.webp" alt=""><b>多人小聚</b><span>真心话大冒险、狼人杀、斗地主</span></button>
+</div><button class="link" data-image="wolf-1230.webp" data-label="狼人杀组局">看看狼人杀如何组局 →</button></section>
+<section id="download"><img src="assets/launch.webp" alt="" loading="lazy"><h2>来星语，认识你的搭子</h2>
+<p>Android · ARM64</p>
+<a class="btn" id="apk" href="./download/android">下载 Android 版 <svg><use href="#arrow"/></svg></a>
+<small id="status"></small>
+</section>
+<footer class="wrap"><a class="brand" href="#top"><img src="assets/launch.webp" alt="">星语 <em>Starry</em></a>
+<div><a href="privacy.html">隐私政策</a><a href="terms.html">用户协议</a><a href="mailto:starry202610@126.com">联系我们</a><a href="https://github.com/Shy2593666979/Starry">GitHub ↗</a></div>
+<small>© 2026 星语 Starry · 搭子由 AI 驱动，回复可能有误。</small></footer>
+<dialog aria-label="应用演示"><button class="close" aria-label="关闭">×</button><div id="media"></div><p id="caption"></p></dialog>
+</body></html>
