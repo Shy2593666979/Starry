@@ -7,7 +7,12 @@
 <p align="center"><strong>每个人，都能成为你的搭子。</strong></p>
 
 <p align="center">
-  给搭子取个名字，选一种声音，写下你们是怎么认识的。<br />
+  <a href="https://starry.agentchat.cloud/">体验星语官网</a> ·
+  <a href="https://starry.agentchat.cloud/download/android">下载 Android 版（ARM64）</a>
+</p>
+
+<p align="center">
+  星语是一款 Android AI 陪伴应用。你可以为搭子设定性格、声音和共同经历。<br />
   想说心事时聊两句，想热闹时打个群电话，或叫上两位搭子来一局斗地主。
 </p>
 
@@ -18,18 +23,27 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-5A9378" /></a>
 </p>
 
-## 看看现在的星语
 
-星语是 Starry 项目的 Android 客户端。新版换上了手绘头像和星星图标。打开首页就能接着上次的话题聊，也可以从底部导航进入聊天、娱乐、社区和「我的」。
+<p align="center">
+  <a href="#演示">看演示</a> · <a href="#本地运行">本地运行</a> · <a href="apps/mobile/README.md">Android 开发</a> · <a href="apps/server/README.md">服务端配置</a> · <a href="docs/media/README.md">素材库</a>
+</p>
+
+## 从一段聊天开始
 
 <table>
   <tr>
     <td align="center" width="25%"><img src="docs/media/20261226-home.webp" width="210" alt="小晴的介绍卡和最近聊天" /><br /><sub><b>首页</b></sub></td>
     <td align="center" width="25%"><img src="docs/media/20261226-messages.webp" width="210" alt="按未读、单聊或群聊筛选会话" /><br /><sub><b>聊天</b></sub></td>
-    <td align="center" width="25%"><img src="docs/media/20261226-games.webp" width="210" alt="真心话大冒险、狼人杀和斗地主" /><br /><sub><b>娱乐</b></sub></td>
+    <td align="center" width="25%"><img src="docs/media/20261229-play.png" width="210" alt="五子棋、性格测试和三款多人游戏" /><br /><sub><b>娱乐</b></sub></td>
     <td align="center" width="25%"><img src="docs/media/20261226-community.webp" width="210" alt="按分类浏览搭子并添加" /><br /><sub><b>社区</b></sub></td>
   </tr>
 </table>
+
+**聊到一半，约好明天再聊。** 在单聊里点「＋」打开「搭子约定」，写下想一起做的事。想留住今天的心情，可以打开「今日小记」。聊天时还可以发送照片、位置和语音，或开启自动朗读。
+
+**把搭子介绍给朋友。** 分享带二维码的图片名片，朋友扫码就能在浏览器里聊天，无需安装 App。访客看不到你的聊天记录。选择「停用分享链接」后，之前发出的链接和二维码会一起失效。
+
+**让几位搭子一起接话。** 从群聊发起群电话，选择要参加的搭子。你可以点名问其中一位，也可以直接插话换个话题。[了解群聊如何选人](docs/decision-model-routing.md)
 
 ## 演示
 
@@ -50,109 +64,79 @@
 
 <p align="center"><sub>2026-12-26 · Android 模拟器实录 · 无声 · <a href="docs/media/README.md">素材说明与历史演示</a></sub></p>
 
-## 可以一起做什么
+### 和搭子下五子棋，或做一份性格测试
 
-| 场景 | 在星语里试试 |
-| --- | --- |
-| **认识搭子** | 从已有搭子中选一位，或在社区按朋友、学习、生活等分类浏览。喜欢的搭子可以收藏，也可以添加后直接聊天。 |
-| **创建搭子** | 设置头像、名称和关系，选 2～3 个性格标签，再写下人物故事。说话风格和音色都能调整，也可以试听自己的复刻音色。 |
-| **单聊与通话** | 发送文字、语音、照片或位置。搭子可以分几条消息回复。你可以把语音转成文字、开启自动朗读，或直接打电话。 |
-| **群聊与群电话** | 每位搭子按自己的设定接话。配置决策模型后，系统会结合点名、提问和最近的对话决定谁接着说。通话中可以随时插话或换话题。 |
-| **一起玩** | 真心话大冒险轮流接题，狼人杀可选 5 人小局或 7 人标准局，斗地主由你和两位搭子凑成三人桌。可以从「我的搭子」选人，也可以从已有群聊组局。 |
-| **记忆与日常** | 从聊天框旁的「＋」打开搭子约定或今日小记。搭子也能结合之前聊过的事，在早安问候或回访时接着聊。 |
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/20261229-gomoku.png" width="260" alt="与甜甜对弈，棋盘上已有十二手，轮到我执黑落子" /></td>
+    <td align="center" width="50%"><img src="docs/media/20261229-quiz.png" width="260" alt="性格测试第一题，聚餐时大家意见不合怎么办" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>五子棋</b><br />猜拳定先手，和一位搭子轮流落子。</td>
+    <td align="center"><b>性格测试</b><br />回答 10 道日常情境题，查看自己的性格画像。</td>
+  </tr>
+</table>
 
-### 从一句话开始
+首页、聊天和社区来自 12 月 26 日的 Android 模拟器。娱乐、棋局和测试由 12 月 29 日的 Flutter 组件渲染，棋局使用示例落子。想看聊天和通话过程，也可以看早期版本的[图文对话](docs/media/20261211-image-chat-demo.mp4)和[语音来电](docs/media/incoming-call-demo.mp4)。
 
-- **“周末想去看海，能给我看看那边的风景吗？”** 配好联网搜索后，搭子可以把文字和图片一起发来。图片能否加载取决于来源站点。
-- **“给我推荐一首适合散步听的歌。”** 收到歌曲卡片后，点播放按钮即可尝试用手机上的音乐应用或浏览器打开。
-- **“大家周末想去哪儿？”** 把问题发到群里，听听各位搭子的想法。想直接聊就拨群电话，连续自主发言次数由服务端的 `group_call.max_silent_turns` 控制，默认 30 次。
+<details>
+<summary>还能和搭子做什么？</summary>
 
-## 技术结构
+- **“下次散步时，提醒我带上相机。”** 用「搭子约定」记下计划，或在「今日小记」里记录当天发生的事。
+- **“周末想去看海，能看看附近的风景吗？”** 配好联网搜索后，搭子可以把文字和图片一起发来。图片能否显示取决于来源站点。
+- **“给我推荐一首适合散步听的歌。”** 收到歌曲卡片后，可以尝试用手机上的音乐应用或浏览器打开。
+- **想多叫几位朋友？** 在娱乐页选择真心话大冒险、狼人杀或斗地主。狼人杀可选 5 人或 7 人局，斗地主由你和两位搭子组成一桌。
+
+</details>
+
+## 本地运行
+
+下面以 Windows PowerShell 和 Android 官方模拟器为例。先准备 Python 3.12+、uv、Flutter、Android SDK 和 JDK 17。两个终端都从仓库根目录开始。
+
+**终端一 · 启动服务端**
+
+```powershell
+Set-Location apps/server
+uv sync --extra dev
+uv run --extra dev python -m starry
+```
+
+启动后直接打开[星语官网](http://127.0.0.1:8000/)。官网、App 接口和访客分享页共用这一服务。
+
+全新检出时，服务端会读取[示例配置](apps/server/config/config.example.yaml)，自动创建 SQLite 数据目录和日志目录。默认的 `echo` 模式用于验证收发流程，不需要模型密钥或 Redis。已有本地配置时，以本地配置为准。
+
+**终端二 · 检查连接并启动客户端**
+
+```powershell
+(Invoke-RestMethod http://127.0.0.1:8000/api/v1/health).data.status
+flutter devices
+./scripts/run_mobile.ps1 -DeviceId emulator-5554 -ApiBaseUrl http://10.0.2.2:8000 -ApiPrefix /api/v1
+```
+
+健康检查应返回 `ok`。将 `emulator-5554` 换成设备列表中的实际 ID。模拟器通过 `10.0.2.2` 访问电脑，真机请按[连接指南](apps/mobile/README.md)配置。
+
+## 代码与文档
 
 ```mermaid
 flowchart LR
     App[Flutter Android] <-->|HTTP / WebSocket| API[FastAPI]
-    API --> Agents[独立角色 Agent / 群聊调度 / 游戏流程]
-    Agents --> Models[通用模型 / 决策模型]
-    Agents --> Tools[联网搜索等工具]
-    API <--> Voice[ASR / 流式 TTS / 实时语音]
-    API --> Data[(SQLite / Redis)]
-    API --> Jobs[欢迎任务 / 回访 / 推荐 / 推送]
+    Web[访客聊天网页] <-->|访客接口| API
+    API --> Chat[角色对话与群聊调度]
+    Chat --> Models[通用模型与决策模型]
+    Chat --> Tools[搜索与工具]
+    API <--> Voice[语音识别、合成与通话]
+    API --> DB[(SQLite)]
+    API --> Jobs[回访与推送]
+    Jobs -. 可选 .-> Redis[(Redis)]
 ```
 
-客户端负责消息、播放和交互；服务端负责人物上下文、模型调用、工具、持久化和后台任务。通用模型与决策模型分别配置，语音能力也可按服务单独接入。详见[系统架构](docs/architecture.md)。
-
-```text
-apps/mobile   Flutter Android 客户端
-apps/server   Python / FastAPI 智能体服务
-docs          架构、协议、功能文档与展示素材
-infra         Redis 等基础设施配置
-scripts       本地开发和移动端辅助脚本
-```
-
-## 本地运行
-
-需要 Python 3.12+、uv、Flutter、Android SDK 和 JDK 17。具体依赖见[服务端说明](apps/server/README.md)和[客户端说明](apps/mobile/README.md)。
-
-**1. 启动 Redis**
-
-```powershell
-docker compose -f infra/docker/docker-compose.yml up -d
-```
-
-**2. 配置并启动服务端**
-
-```powershell
-if (-not (Test-Path apps/server/config/config.yaml)) {
-    Copy-Item apps/server/config/config.example.yaml apps/server/config/config.yaml
-}
-Set-Location apps/server
-uv sync --extra dev
-uv run python -m starry
-```
-
-默认 `echo` 提供商无需模型 Key，仅用于基础联调。接入兼容 OpenAI 的接口时，将 `model.provider` 改为 `openai_compat`，填入接口地址、模型名和密钥；决策选人需配置 `decision_model`，当前模型名为 `decision-model`，使用独立 HTTP 接口。ASR、TTS、实时通话与声音复刻按需配置对应服务。凭证放在本地配置或环境变量中，不提交到仓库。
-
-服务启动后访问 `http://127.0.0.1:8000/docs`，或检查：
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
-```
-
-**3. 运行 Android 客户端**
-
-另开一个 PowerShell 窗口，在仓库根目录运行。示例使用 Android 官方模拟器访问宿主机。真机请换成电脑的局域网地址和实际设备 ID。
-
-```powershell
-./scripts/run_mobile.ps1 `
-  -DeviceId emulator-5554 `
-  -ApiBaseUrl http://10.0.2.2:8000 `
-  -ApiPrefix /api/v1
-```
-
-公网自托管时，将基础地址换成自己的 HTTPS 域名；API 前缀可单独配置。
-
-## 开发检查
-
-```powershell
-Set-Location apps/server
-uv run ruff check .
-uv run pytest
-
-Set-Location ../mobile
-flutter analyze
-flutter test
-```
-
-## 文档
-
-- [系统架构](docs/architecture.md) · [API 与通信协议](docs/protocol.md)
-- [人物七项核心字段](docs/character-fields.md) · [自定义搭子与声音复刻](docs/custom-roles.md)
-- [聊天外观](docs/chat-appearance.md) · [聊天信息](docs/chat-info.md) · [群聊选人](docs/decision-model-routing.md)
-- [群聊](docs/group-chat.md) · [群聊电话实现](docs/group-call-implementation.md)
-- [工具扩展](docs/tools.md) · [API 与地区信息](docs/api-and-location.md)
-- [后台任务](docs/background-jobs.md) · [回访与早安](docs/proactive-greetings.md) · [推送](docs/push.md)
-- [声音复刻指南](docs/voice-cloning.md) · [展示素材与演示来源](docs/media/README.md)
+| 想了解什么 | 从哪里开始 |
+| --- | --- |
+| 运行与打包 | [Android 客户端](apps/mobile/README.md) · [FastAPI 服务端](apps/server/README.md) · [访客网页源码](apps/web/guest/) |
+| 对话与工具 | [系统架构](docs/architecture.md) · [通信协议](docs/protocol.md) · [群聊](docs/group-chat.md) · [工具扩展](docs/tools.md) · [位置服务](docs/api-and-location.md) |
+| 搭子与声音 | [人物字段](docs/character-fields.md) · [自定义搭子](docs/custom-roles.md) · [声音复刻](docs/voice-cloning.md) · [群电话](docs/group-call-implementation.md) |
+| 主动陪伴 | [后台任务](docs/background-jobs.md) · [早安与回访](docs/proactive-greetings.md) · [推送](docs/push.md) |
+| 界面与素材 | [视觉规范](docs/designs/README.md) · [聊天外观](docs/chat-appearance.md) · [聊天信息](docs/chat-info.md) · [截图与录屏](docs/media/README.md) |
 
 ## 数据与使用边界
 

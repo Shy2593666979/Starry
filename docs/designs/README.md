@@ -1,11 +1,35 @@
-# Starry 新版视觉标准
+# 星语界面参考
 
-本轮以用户提供的 `多面板AI陪伴应用界面设计.png` 为主标准，原图保存为 [product-standard.png](product-standard.png)。
+[项目首页](../../README.md) · [客户端开发](../../apps/mobile/README.md) · [截图与演示](../media/README.md)
 
-使用内置 imagegen，根据原图生成了 [community-detail-v2.png](community-detail-v2.png)，用于明确社区与搭子详情的布局、留白、圆角和配色。核心提示词：沿用参考图的浅薄荷白、淡紫粉横幅与圆角方形角色头像；社区包含分类、热门三个真实角色卡、用户发布动态；详情包含角色大图、作者、介绍、人设、相册与评论，唯一主操作为“加入我的搭子”；不得出现公开群聊、加入别人的群、试聊、预览对话。
+当前界面使用浅色纸纹、深蓝描边和手绘插图。对照页面时先看对应 Flutter 组件，再看标注日期的截图。早期概念图保留用于追溯设计过程。
 
-实现时卡片和详情使用实际角色头像、用户上传图片与服务端数据。生成图仅作为视觉参考及横幅装饰，标题、按钮和交互均由原生组件实现。
+## 当前界面
 
-热门搭子按点赞数 + 收藏数 + 未删除评论数排序，平分时按分享时间从新到旧，首页仅展示前三。加入人数不参与热门排序。加入后得到独立角色 ID，可以聊天、编辑和再次分享。
+<table>
+<tr>
+<td width="33%" align="center"><img src="../media/20261226-home.webp" width="210" alt="首页搭子卡片与最近会话" /><br />首页</td>
+<td width="33%" align="center"><img src="../media/20261229-play.png" width="210" alt="带有五子棋和性格测试入口的娱乐页" /><br />娱乐</td>
+<td width="33%" align="center"><img src="../media/20261226-community.webp" width="210" alt="社区分类和搭子列表" /><br />社区</td>
+</tr>
+</table>
 
-App 图标使用用户提供的 `starry-logo.png`，通过 flutter_launcher_icons 生成 Android 标准及自适应图标。
+| 要修改的部分 | 首先查看 | 检查重点 |
+| --- | --- | --- |
+| 页面底色、卡片、深色模式 | [主题与材质](../../apps/mobile/lib/core/theme/today_theme.dart) | 在明暗两种背景上检查文字、边界和选中态 |
+| 手绘插图和底部导航 | [绘图资源](../../apps/mobile/assets/ink/) · [导航实现](../../apps/mobile/lib/core/design/ink_style.dart) | 留意图像本身的透明边距，比较可见轮廓的中心 |
+| 弹出菜单与操作反馈 | [菜单容器](../../apps/mobile/lib/core/design/ink_menu.dart) · [点击反馈](../../apps/mobile/lib/shared/widgets/icon_feedback.dart) | 图标与文字都能触发操作，按下时反馈不遮挡标题 |
+| 输入栏、气泡和背景 | [消息输入](../../apps/mobile/lib/features/chat/presentation/widgets/message_input.dart) · [聊天外观](../chat-appearance.md) | 检查单聊和群聊、键盘与语音切换、面板收起后的滚动位置 |
+| 娱乐页与游戏 | [娱乐首页](../../apps/mobile/lib/features/entertainment/presentation/party_home.dart) · [游戏场景](../../apps/mobile/lib/features/entertainment/presentation/play_scene.dart) | 检查不同屏宽下的插图比例、按钮位置和底部导航遮挡 |
+
+## 交付前检查
+
+- 在窄屏和常用屏宽下分别查看浅色与深色界面。相邻图标要比较实际绘制边缘，不能只看组件尺寸。
+- 涉及人物卡片时，用长昵称、缺省头像和真实比例的图片检查裁切与换行。
+- 将用于项目首页的截图、GIF 和录屏放到 [docs/media](../media/README.md)，注明来源、日期以及是否使用示例数据。
+
+## 历史设计稿
+
+[多面板产品参考](product-standard.png)和[社区与详情概念稿](community-detail-v2.png)记录了早期薄荷色方案。前者来自用户提供的原图，后者按参考风格生成。图中的热门排行、卡片和操作入口仅代表当时方案。
+
+其他资料包括[群聊设计记录](group-chat-v2-implementation.md)和[文件存储说明](file-storage-current.md)。
