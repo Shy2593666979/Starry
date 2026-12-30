@@ -20,11 +20,16 @@ def public_download():
     path = Path(configured)
     if not path.is_absolute() or path.suffix.lower() != ".apk" or not path.is_file():
         raise HTTPException(404)
+    # Pin the symlink target so HEAD and GET describe the file actually served.
+    path = path.resolve()
+    headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+    if match := re.fullmatch(r"v([1-9]\d{0,2})\.apk", path.name):
+        headers["X-Starry-Build"] = match[1]
     return FileResponse(
         path,
         filename="Starry-Android-arm64.apk",
         media_type="application/vnd.android.package-archive",
-        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+        headers=headers,
     )
 
 

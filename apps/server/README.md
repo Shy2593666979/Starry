@@ -21,6 +21,7 @@ FastAPI 为 Android 客户端提供角色、会话、群聊、语音和娱乐接
 - 本机预览从仓库 `artifacts/android` 选择构建号最大的 `星语-版本-日期-arm64-v构建号.apk`。如需指定预览文件，设置 `STARRY_OFFICIAL_APK` 为 APK 的绝对路径。未找到文件时按钮指向公网正式版。
 - 公网官网位于 [星语](https://starry.agentchat.cloud/)，[Android 下载](https://starry.agentchat.cloud/download/android) 仅提供 `STARRY_PUBLIC_APK` 指定的文件。生产服务使用 `/var/lib/starry/releases/current.apk`，它是指向同目录版本包的相对软链接。缺少配置或文件时接口返回 404。反向代理见 [子域名配置](../../infra/nginx/starry-domain.conf) 和 [原路径配置](../../infra/nginx/starry-site.conf)。
 - `/official/local.apk` 和 `/official/local.apk/info` 仅供 127.0.0.1 本机预览。公网反向代理需保留 Host、转发语音 WebSocket，并禁用聊天流缓冲。请勿对外转发本机下载接口。
+- 发布脚本将 `current.apk` 指向 `v构建号.apk`（例如 `v108.apk`）。下载接口从实际文件名读取 1 至 999 的构建号，通过 `X-Starry-Build` 返回。请用 `curl -I https://starry.agentchat.cloud/download/android` 检查版本与文件大小。
 
 ## 首次启动
 

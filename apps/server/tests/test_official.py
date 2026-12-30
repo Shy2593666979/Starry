@@ -99,7 +99,7 @@ def test_microphone_worklet_mime_type(website):
 def test_public_android_download(website, tmp_path, monkeypatch):
     client, _ = website
     url = "/download/android"
-    apk = tmp_path / "current.apk"
+    apk = tmp_path / "v107.apk"
     apk.write_bytes(b"release")
     monkeypatch.setenv("STARRY_OFFICIAL_APK", str(apk))
     monkeypatch.delenv("STARRY_PUBLIC_APK", raising=False)
@@ -112,6 +112,8 @@ def test_public_android_download(website, tmp_path, monkeypatch):
     assert response.headers["content-type"] == "application/vnd.android.package-archive"
     assert "attachment" in response.headers["content-disposition"]
     assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-starry-build"] == "107"
+    assert not response.content
     assert client.get(url, headers={"Range": "bytes=2-4"}).content == b"lea"
     apk.write_bytes(b"next release")
     assert client.get(url).content == b"next release"
