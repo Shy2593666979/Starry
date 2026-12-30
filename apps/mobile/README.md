@@ -68,6 +68,8 @@ flutter build apk --release --split-per-abi --target-platform android-arm64 --bu
 
 ### 更新官网下载包
 
+从 v108 起，公网脚本会把同一个构建号写入 APK 和设置页。点击「设置 → 检查更新」会向官网下载地址发送 HEAD 请求，通过 `X-Starry-Build` 比较构建号。只有用户确认后才打开系统浏览器下载。v107 需先从官网手动更新一次。自行构建且未传入 `STARRY_PUBLIC_BUILD` 的版本不显示此入口。
+
 1. 构建通过后，在仓库根目录运行 `(Get-FileHash apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk).Hash`，记录 APK 的 SHA-256。
 2. 通过 SFTP 将该 APK 和 [发布脚本](../../scripts/publish_android.sh) 上传到服务器的私有工作目录。密钥库和密码始终留在本机。
 3. 在服务器该目录运行 `bash publish_android.sh 108 app-arm64-v8a-release.apk <文件的SHA256>`，将最后一项连同尖括号替换为实际摘要。脚本核对文件、拒绝旧版本，再原子切换下载链接，保留上一版本，无需重启服务。

@@ -13,7 +13,8 @@ try {
         try {
             $ErrorActionPreference = 'Continue'
             & $flutter build apk --release --split-per-abi --target-platform android-arm64 `
-                "--build-number=$BuildNumber" "--dart-define=API_BASE_URL=$origin" "--dart-define=API_PREFIX=$prefix" 2>&1 |
+                "--build-number=$BuildNumber" "--dart-define=STARRY_PUBLIC_BUILD=$BuildNumber" `
+                "--dart-define=API_BASE_URL=$origin" "--dart-define=API_PREFIX=$prefix" 2>&1 |
                 ForEach-Object { $_.ToString() }
             $buildExit = $LASTEXITCODE
         } finally {

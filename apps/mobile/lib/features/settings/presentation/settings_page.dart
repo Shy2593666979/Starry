@@ -1,5 +1,6 @@
 import 'package:starry/core/design/ink_style.dart';
 import 'dart:async';
+import 'dart:io';
 import 'package:starry/core/device/region_location_service.dart';
 
 import 'package:starry/core/design/apricot_scaffold.dart';
@@ -24,6 +25,25 @@ AppBar _settingsAppBar(String title, {Widget? leading}) => AppBar(
       elevation: 0,
       scrolledUnderElevation: 0,
     );
+
+Future<int> latestStarryBuild(HttpClient client) async {
+  final request = await client
+      .headUrl(Uri.https('starry.agentchat.cloud', '/download/android'));
+  request.followRedirects = false;
+  final response = await request.close();
+  await response.drain<void>();
+  return parseStarryBuild(
+      response.statusCode, response.headers.value('x-starry-build'));
+}
+
+int parseStarryBuild(int status, String? value) {
+  if (status != 200 ||
+      value == null ||
+      !RegExp(r'^[1-9][0-9]{0,2}$').hasMatch(value)) {
+    throw const FormatException('Invalid Starry release');
+  }
+  return int.parse(value);
+}
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -54,6 +74,49 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  static const _build = int.fromEnvironment('STARRY_PUBLIC_BUILD');
+  bool _checkingUpdate = false;
+
+  Future<void> _checkUpdate() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final client = HttpClient();
+    try {
+      final latest =
+          await latestStarryBuild(client).timeout(const Duration(seconds: 10));
+      if (!mounted) return;
+      if (latest <= _build) {
+        showCenterToast(context, '当前已是最新版');
+        return;
+      }
+      final download = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('发现新版本 v$latest'),
+          content: const Text('将在浏览器中下载星语安装包，下载完成后请打开安装。'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('稍后再说')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('去下载')),
+          ],
+        ),
+      );
+      if (download == true && mounted) {
+        await const MethodChannel('starry/device_tools')
+            .invokeMethod<void>('openStarryDownload');
+      }
+    } on PlatformException {
+      if (mounted) showCenterToast(context, '无法打开浏览器，请前往星语官网下载');
+    } on Exception {
+      if (mounted) showCenterToast(context, '暂时无法检查更新，请稍后重试');
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+  }
+
   bool _checking = false;
   bool? _online;
   late bool _callCaptionsEnabled;
@@ -452,6 +515,14 @@ class _SettingsPageState extends State<SettingsPage> {
                       onTap: () => Navigator.of(context).push<void>(
                           MaterialPageRoute(
                               builder: (_) => const _StoragePage()))),
+                  if (_build > 0)
+                    ApricotRow(
+                      title: '检查更新',
+                      subtitle: '当前版本 v$_build',
+                      trailingText: _checkingUpdate ? '检查中…' : null,
+                      leading: const Icon(Icons.system_update_rounded, size: 28),
+                      onTap: _checkUpdate,
+                    ),
                   ApricotRow(
                       title: '用户协议与隐私政策',
                       subtitle: _online == true

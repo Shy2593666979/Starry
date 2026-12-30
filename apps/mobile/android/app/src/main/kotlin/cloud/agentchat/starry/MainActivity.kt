@@ -217,6 +217,12 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "openStarryDownload" -> runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://starry.agentchat.cloud/download/android")))
+                    }.fold({ result.success(null) }, {
+                        result.error("browser_unavailable", "无法打开浏览器", null)
+                    })
                     "musicProvider" -> result.success(musicProvider())
                     "openMusic" -> result.success(openMusic(
                         call.argument<String>("platform"), call.argument<String>("id")
