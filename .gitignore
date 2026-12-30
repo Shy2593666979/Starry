@@ -61,3 +61,11 @@ Thumbs.db
 /design/
 /artifacts/
 .zed/
+
+# Android release signing
+*.jks
+*.keystore
+*.p12
+*.pfx
+key.properties
+signing.properties

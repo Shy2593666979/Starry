@@ -17,6 +17,20 @@ fun pushProperty(name: String): String = providers.gradleProperty(name)
     .orElse(providers.environmentVariable(name))
     .getOrElse("")
 
+val signingFile = file(providers.environmentVariable("STARRY_SIGNING_FILE")
+    .getOrElse("D:/Starry-Keys/key.properties"))
+val releaseKeys = Properties().apply {
+    if (signingFile.isFile) signingFile.inputStream().use { load(it) }
+}
+val signingReady = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .all { !releaseKeys.getProperty(it).isNullOrBlank() }
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    if (!signingReady) doFirst {
+        throw GradleException("Missing release signing settings. Set STARRY_SIGNING_FILE to a complete key.properties file.")
+    }
+}
+
 android {
     namespace = "cloud.agentchat.starry"
     compileSdk = flutter.compileSdkVersion
@@ -57,13 +71,25 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        create("release") {
+            if (signingReady) {
+                storeType = "JKS"
+                storeFile = signingFile.parentFile.resolve(releaseKeys.getProperty("storeFile"))
+                storePassword = releaseKeys.getProperty("storePassword")
+                keyAlias = releaseKeys.getProperty("keyAlias")
+                keyPassword = releaseKeys.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             manifestPlaceholders["allowCleartextTraffic"] = "true"
         }
         release {
             buildConfigField("String", "AMAP_JS_SECURITY_CODE", "\"\"")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -36,6 +36,20 @@ with ZipFile(argv[1]) as package:
         raise SystemExit('Public API origin or prefix missing from APK')
 '@ | python - $apk $origin $prefix
     if ($LASTEXITCODE -ne 0) { throw 'APK verification failed.' }
+    $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+    if (!$sdk) { throw 'Set ANDROID_HOME to the Android SDK directory.' }
+    $signer = Get-ChildItem "$sdk/build-tools/*/apksigner.bat" -File |
+        Where-Object { $_.Directory.Name -match '^\d+\.\d+\.\d+$' } |
+        Sort-Object { [version]$_.Directory.Name } -Descending | Select-Object -First 1
+    if (!$signer) { throw 'Install Android SDK Build Tools with apksigner.' }
+    $certs = & $signer.FullName verify --print-certs $apk
+    if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
+    $expected = '42FF2B1C50F0C9693C52D9172299D061980266401DD22F10CAC6C7CD6DFF8124'
+    $digests = @($certs -match '^Signer #\d+ certificate SHA-256 digest:')
+    if ($digests.Count -ne 1 -or $digests[0] -ne "Signer #1 certificate SHA-256 digest: $expected") {
+        throw 'Unexpected APK signing certificate.'
+    }
+    Write-Output "Verified Starry release certificate $expected"
     $health = Invoke-RestMethod -Uri "$origin$prefix/health" -TimeoutSec 12
     if ($health.data.status -ne 'ok') { throw 'Public API health check failed.' }
     Write-Output "Verified $origin$prefix in $apk"
