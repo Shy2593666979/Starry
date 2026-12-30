@@ -230,6 +230,34 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('hand drawn actions fit a narrow chat and keep captions tappable',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 680));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    String? selected;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: MessageInput(
+                enabled: true,
+                handDrawn: true,
+                referenceStyle: true,
+                speechGateway: _FakeSpeechGateway(),
+                onSend: (_) {},
+                onCall: () {},
+                onMoment: (kind) => selected = kind.title))));
+    expect(find.text('按住说话'), findsOneWidget);
+    await tester.tap(find.byTooltip('更多功能'));
+    await tester.pumpAndSettle();
+    expect(find.byWidgetPredicate((w) => w is ChatMenuIcon && w.handDrawn),
+        findsNWidgets(6));
+    expect(tester.getCenter(find.text('搭子约定')).dy,
+        tester.getCenter(find.text('今日小记')).dy);
+    await tester.tap(find.text('今日小记'));
+    await tester.pumpAndSettle();
+    expect(selected, '今日小记');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('opens the more panel and starts a call', (tester) async {
     var called = false;
     await tester.pumpWidget(

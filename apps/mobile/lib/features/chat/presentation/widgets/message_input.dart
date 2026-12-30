@@ -1,3 +1,4 @@
+import 'package:starry/features/chat/presentation/widgets/composer_art.dart';
 import 'package:starry/shared/widgets/icon_feedback.dart';
 import 'package:starry/core/design/ink_style.dart';
 import 'package:starry/features/stickers/chat_emoji.dart';
@@ -610,6 +611,7 @@ class MessageInputState extends State<MessageInput> {
                 onBackspace: _backspace))
         : _showMore
             ? _MoreActionsPanel(
+                handDrawn: widget.handDrawn,
                 groupMenu: widget.groupMenu,
                 onMoment: (kind) {
                   _hideMore();
@@ -651,19 +653,22 @@ class MessageInputState extends State<MessageInput> {
         TapRegion(
             groupId: _composerTapRegionGroup,
             child: SizedBox(
-              width: todayGlass ? 32 : 43,
+              width:
+                  todayGlass ? (widget.handDrawn && _voiceMode ? 34 : 32) : 43,
               height: todayGlass ? 40 : 43,
               child: IconButton(
                 padding: EdgeInsets.zero,
                 onPressed: widget.enabled ? _toggleVoiceMode : null,
                 tooltip: _voiceMode ? '键盘输入' : '语音输入',
                 icon: _voiceMode
-                    ? ChatComposerIcon(ChatComposerSymbol.keyboard,
-                        color: todayGlass
-                            ? c.textPrimary
-                            : widget.referenceStyle
-                                ? refMuted
-                                : skin.accent)
+                    ? widget.handDrawn
+                        ? const ComposerArt(ComposerDrawing.keyboard, 30)
+                        : ChatComposerIcon(ChatComposerSymbol.keyboard,
+                            color: todayGlass
+                                ? c.textPrimary
+                                : widget.referenceStyle
+                                    ? refMuted
+                                    : skin.accent)
                     : todayGlass
                         ? widget.handDrawn
                             ? Transform.scale(
@@ -676,7 +681,8 @@ class MessageInputState extends State<MessageInput> {
                             color: refInk),
               ),
             )),
-        SizedBox(width: todayGlass ? 11 : 7),
+        SizedBox(
+            width: todayGlass ? (widget.handDrawn && _voiceMode ? 8 : 11) : 7),
         Expanded(
           child: _voiceMode
               ? Listener(
@@ -698,9 +704,20 @@ class MessageInputState extends State<MessageInput> {
                               _VoiceReleaseAction.send =>
                                 dark ? const Color(0xFF3A2D5E) : c.navSelected,
                             }
-                          : dark
-                              ? const Color(0xFF232940)
-                              : c.buttonBg,
+                          : widget.handDrawn
+                              ? (dark
+                                  ? const Color(0xff313955)
+                                  : const Color(0xffe8edff))
+                              : dark
+                                  ? const Color(0xFF232940)
+                                  : c.buttonBg,
+                      image: widget.handDrawn && !dark ? inkPaperTexture : null,
+                      border: widget.handDrawn && !_recording
+                          ? Border.all(
+                              color: dark
+                                  ? const Color(0xff536089)
+                                  : const Color(0xffccd6fb))
+                          : null,
                       borderRadius: BorderRadius.circular(23),
                     ),
                     child: _transcribing
@@ -719,11 +736,14 @@ class MessageInputState extends State<MessageInput> {
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.mic_rounded,
-                                color: refInk,
-                                size: 20,
-                              ),
+                              if (widget.handDrawn)
+                                inkArt('mini-microphone', 21)
+                              else
+                                Icon(
+                                  Icons.mic_rounded,
+                                  color: refInk,
+                                  size: 20,
+                                ),
                               const SizedBox(width: 8),
                               Text(
                                 voiceLabel,
@@ -732,6 +752,7 @@ class MessageInputState extends State<MessageInput> {
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
+                              if (widget.handDrawn) const SizedBox(width: 29),
                             ],
                           ),
                   ),
@@ -883,23 +904,23 @@ class MessageInputState extends State<MessageInput> {
                             key: const ValueKey('more'),
                             turns: _showMore ? 0.125 : 0,
                             duration: const Duration(milliseconds: 180),
-                            child: todayGlass
-                                ? widget.handDrawn
-                                    ? inkArt('plus', 30)
-                                    : ChatComposerIcon(
+                            child: widget.handDrawn
+                                ? inkArt('plus', 30)
+                                : todayGlass
+                                    ? ChatComposerIcon(
                                         ChatComposerSymbol.addOutlined,
                                         size: 30,
                                         color: c.textPrimary.withValues(
                                             alpha: widget.enabled ? 1 : .4))
-                                : ChatComposerIcon(
-                                    widget.referenceStyle
-                                        ? ChatComposerSymbol.addOutlined
-                                        : ChatComposerSymbol.add,
-                                    size: widget.referenceStyle ? 25 : 26,
-                                    color: widget.referenceStyle
-                                        ? refMuted.withValues(
-                                            alpha: widget.enabled ? 1 : .4)
-                                        : skin.accent),
+                                    : ChatComposerIcon(
+                                        widget.referenceStyle
+                                            ? ChatComposerSymbol.addOutlined
+                                            : ChatComposerSymbol.add,
+                                        size: widget.referenceStyle ? 25 : 26,
+                                        color: widget.referenceStyle
+                                            ? refMuted.withValues(
+                                                alpha: widget.enabled ? 1 : .4)
+                                            : skin.accent),
                           ),
               ),
             ),
@@ -985,7 +1006,9 @@ class MessageInputState extends State<MessageInput> {
 }
 
 class _MoreActionsPanel extends StatelessWidget {
+  final bool handDrawn;
   const _MoreActionsPanel({
+    required this.handDrawn,
     required this.onGallery,
     required this.onLocation,
     required this.onCamera,
@@ -1003,50 +1026,105 @@ class _MoreActionsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final actions = [
+      (ChatMenuSymbol.photo, groupMenu ? '照片' : '相册', onGallery),
+      (ChatMenuSymbol.camera, '相机', onCamera),
+      (ChatMenuSymbol.call, '电话', onCall),
+      (ChatMenuSymbol.point, '位置', onLocation),
+    ];
     return TodayGlassCard(
       radius: 23,
       margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      padding: handDrawn
+          ? const EdgeInsets.fromLTRB(10, 14, 10, 14)
+          : const EdgeInsets.fromLTRB(18, 18, 18, 16),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _MoreAction(
-              icon: ChatMenuSymbol.photo,
-              label: groupMenu ? '照片' : '相册',
-              onTap: onGallery,
-            ),
-            _MoreAction(
-              icon: ChatMenuSymbol.camera,
-              label: '相机',
-              onTap: onCamera,
-            ),
-            _MoreAction(
-              icon: ChatMenuSymbol.call,
-              label: '电话',
-              onTap: onCall,
-            ),
-            _MoreAction(
-                icon: ChatMenuSymbol.point, label: '位置', onTap: onLocation),
-          ],
-        ),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          for (final (symbol, title, tap) in actions)
+            if (handDrawn)
+              Expanded(child: _InkAction(symbol, title, tap))
+            else
+              _MoreAction(icon: symbol, label: title, onTap: tap),
+        ]),
         if (!groupMenu) ...[
-          const SizedBox(height: 18),
+          SizedBox(height: handDrawn ? 14 : 18),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             for (final kind in const [
               CompanionMoment.promise,
               CompanionMoment.diary
             ])
-              _MoreAction(
-                  icon: kind.icon,
-                  label: kind.title,
-                  onTap: () => onMoment(kind)),
-            const SizedBox(width: 64),
-            const SizedBox(width: 64),
+              if (handDrawn)
+                Expanded(
+                    child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        child: _InkAction(
+                            kind.icon, kind.title, () => onMoment(kind),
+                            wide: true)))
+              else
+                _MoreAction(
+                    icon: kind.icon,
+                    label: kind.title,
+                    onTap: () => onMoment(kind)),
+            if (!handDrawn) ...[
+              const SizedBox(width: 64),
+              const SizedBox(width: 64)
+            ],
           ]),
         ]
       ]),
     );
+  }
+}
+
+class _InkAction extends StatelessWidget {
+  const _InkAction(this.icon, this.label, this.onTap, {this.wide = false});
+  final ChatMenuSymbol icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = TodayColors.of(context);
+    final calendar = icon == ChatMenuSymbol.promise;
+    final art = ChatMenuIcon(
+        symbol: icon, menuTile: true, handDrawn: true, size: wide ? 32 : 39);
+    final caption = Text(label,
+        style: TextStyle(
+            fontSize: wide ? 14 : 13,
+            height: 1.2,
+            fontWeight: FontWeight.w500,
+            color: colors.textPrimary));
+    return IconFeedback(
+        size: wide ? const Size(double.infinity, 50) : const Size.square(46),
+        radius: 16,
+        onTap: onTap,
+        child: wide
+            ? Container(
+                height: 50,
+                decoration: BoxDecoration(
+                    color: colors.isDark
+                        ? (calendar
+                            ? const Color(0xff463746)
+                            : const Color(0xff303c57))
+                        : (calendar
+                            ? const Color(0xffffebeb)
+                            : const Color(0xffe7efff)),
+                    image: colors.isDark ? null : inkPaperTexture,
+                    borderRadius: BorderRadius.circular(16)),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child:
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  SizedBox(width: 34, child: Center(child: art)),
+                  const SizedBox(width: 7),
+                  Flexible(
+                      child: FittedBox(fit: BoxFit.scaleDown, child: caption))
+                ]))
+            : Column(mainAxisSize: MainAxisSize.min, children: [
+                SizedBox.square(dimension: 46, child: Center(child: art)),
+                const SizedBox(height: 5),
+                caption
+              ]));
   }
 }
 

@@ -1,3 +1,5 @@
+import 'package:starry/core/design/ink_style.dart';
+import 'package:starry/features/chat/presentation/widgets/composer_art.dart';
 import 'package:starry/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -9,16 +11,36 @@ class ChatMenuIcon extends StatelessWidget {
     required this.symbol,
     this.size = 22,
     this.menuTile = false,
+    this.handDrawn = false,
     this.color = StarryPalette.chatMenuInk,
   });
 
   final ChatMenuSymbol symbol;
   final double size;
-  final bool menuTile;
+  final bool menuTile, handDrawn;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    if (handDrawn) {
+      switch (symbol) {
+        case ChatMenuSymbol.photo:
+          return ComposerArt(ComposerDrawing.photo, size);
+        case ChatMenuSymbol.camera:
+          return ComposerArt(ComposerDrawing.camera, size);
+        case ChatMenuSymbol.call:
+          return ComposerArt(ComposerDrawing.phone, size);
+        case ChatMenuSymbol.point:
+          return ComposerArt(ComposerDrawing.location, size);
+        case ChatMenuSymbol.promise:
+          return inkArt('mini-calendar', size * .86);
+        case ChatMenuSymbol.diary:
+          return ComposerArt(ComposerDrawing.diary, size);
+        case ChatMenuSymbol.focus:
+        case ChatMenuSymbol.sleep:
+          break;
+      }
+    }
     return CustomPaint(
       size: Size.square(size),
       painter: menuTile
